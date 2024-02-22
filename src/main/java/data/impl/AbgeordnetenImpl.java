@@ -1,6 +1,6 @@
-package implementations;
+package data.impl;
 
-import interfaces.AbgeordneterInterface;
+import data.api.AbgeordneterInterface;
 
 import javax.swing.text.Document;
 import java.util.Date;

@@ -1,7 +1,7 @@
-package nlp;
+package helper.nlp;
 
-import implementations.RedeImpl;
-import interfaces.NLPHandlerInterface;
+import data.impl.RedeImpl;
+import data.api.NLPHandlerInterface;
 import org.apache.uima.jcas.JCas;
 import org.bson.Document;
 

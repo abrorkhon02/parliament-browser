@@ -1,6 +1,6 @@
-package implementations;
+package data.impl;
 
-import interfaces.RedeInterface;
+import data.api.RedeInterface;
 
 import java.util.Date;
 

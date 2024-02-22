@@ -1,6 +1,6 @@
-package interfaces;
+package data.api;
 
-import implementations.RedeImpl;
+import data.impl.RedeImpl;
 import org.apache.uima.jcas.JCas;
 import org.bson.Document;
 

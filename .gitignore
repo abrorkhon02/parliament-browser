@@ -1,3 +1,5 @@
+/target/
+/.idea/
 # Default ignored files
 /shelf/
 /workspace.xml
@@ -7,4 +9,3 @@
 /dataSources/
 /dataSources.local.xml
 
-.idea/

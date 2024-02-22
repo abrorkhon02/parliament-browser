@@ -1,6 +1,6 @@
-package rest;
+package helper.rest;
 
-import interfaces.RestHandlerInterface;
+import data.api.RestHandlerInterface;
 
 import java.util.List;
 import java.util.Map;

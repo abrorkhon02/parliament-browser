@@ -1,6 +1,6 @@
-package implementations;
+package data.impl;
 
-import interfaces.TagesordnungspunktInterface;
+import data.api.TagesordnungspunktInterface;
 
 public class TagesordnungspunktImpl implements TagesordnungspunktInterface {
 

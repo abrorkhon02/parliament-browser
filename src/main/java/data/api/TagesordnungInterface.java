@@ -1,6 +1,6 @@
-package interfaces;
+package data.api;
 
-import implementations.TagesordnungspunktImpl;
+import data.impl.TagesordnungspunktImpl;
 
 import java.util.Date;
 import java.util.List;

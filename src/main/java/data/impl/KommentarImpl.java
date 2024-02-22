@@ -1,6 +1,6 @@
-package implementations;
+package data.impl;
 
-import interfaces.KommentarInterface;
+import data.api.KommentarInterface;
 
 public class KommentarImpl implements KommentarInterface {
     @Override

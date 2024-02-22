@@ -1,4 +1,4 @@
-package interfaces;
+package data.api;
 
 import java.util.List;
 import java.util.Map;

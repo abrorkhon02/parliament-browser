@@ -1,4 +1,4 @@
-package interfaces;
+package data.api;
 
 public interface KommentarInterface {
 

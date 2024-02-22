@@ -1,4 +1,4 @@
-package dataimport;
+package data.dataimport;
 
 public class AbgeordnetenImport {
 }

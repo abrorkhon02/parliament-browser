@@ -1,4 +1,4 @@
-package interfaces;
+package data.api;
 
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;

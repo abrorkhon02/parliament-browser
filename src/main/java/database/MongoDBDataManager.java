@@ -1,7 +1,7 @@
 package database;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
-import interfaces.MongoDBDataManagerInterface;
+import data.api.MongoDBDataManagerInterface;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 

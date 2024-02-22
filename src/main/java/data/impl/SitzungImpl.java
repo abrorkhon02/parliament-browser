@@ -1,6 +1,6 @@
-package implementations;
+package data.impl;
 
-import interfaces.SitzungInterface;
+import data.api.SitzungInterface;
 import java.util.Date;
 
 public class SitzungImpl implements SitzungInterface {

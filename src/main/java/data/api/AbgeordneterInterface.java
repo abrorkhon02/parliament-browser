@@ -1,4 +1,4 @@
-package interfaces;
+package data.api;
 
 import javax.swing.text.Document;
 import java.util.Date;

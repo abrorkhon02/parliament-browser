@@ -1,4 +1,4 @@
-package interfaces;
+package data.api;
 import java.util.Date;
 
 public interface SitzungInterface {

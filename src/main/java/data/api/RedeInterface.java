@@ -1,6 +1,6 @@
-package interfaces;
+package data.api;
 
-import implementations.SitzungImpl;
+import data.impl.SitzungImpl;
 
 import java.util.Date;
 
