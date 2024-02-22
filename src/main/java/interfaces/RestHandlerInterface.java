@@ -1,0 +1,36 @@
+package interfaces;
+
+import java.util.List;
+import java.util.Map;
+
+public interface RestHandlerInterface {
+
+    /**
+     * Initialisiert die Datenbankverbindung und setzt Spark für die Darstellung im Browser auf.
+     * Definiert Routen für die Anzeige der extrahierten Daten.
+     *
+     * @throws Exception bei Fehlern während der Initialisierung.
+     */
+    void init() throws Exception;
+
+    /**
+     * Konfiguriert die FreeMarker-Template-Engine für die Darstellung der Daten.
+     *
+     * @throws Exception bei Fehlern beim Laden der Template-Konfiguration.
+     */
+    void setupFreeMarker() throws Exception;
+
+    /**
+     * Extrahiert Stammdaten der Abgeordneten aus der Datenbank und bereitet sie für die Anzeige vor.
+     *
+     * @return Eine Liste von Maps, die die Stammdaten der Abgeordneten enthalten.
+     */
+    List<Map<String, Object>> getStammdaten();
+
+    /**
+     * Extrahiert die Reden aus der Datenbank und bereitet sie für die Anzeige vor.
+     *
+     * @return Eine Liste von Maps, die die Daten der Reden enthalten.
+     */
+    List<Map<String, Object>> getReden();
+}
