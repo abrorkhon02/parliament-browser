@@ -9,8 +9,5 @@
         <module name="abschluss_projekt" />
       </profile>
     </annotationProcessing>
-    <bytecodeTargetLevel>
-      <module name="abschluss_projekt" target="11" />
-    </bytecodeTargetLevel>
   </component>
 </project>
