@@ -1,4 +1,4 @@
-package data.dataimport;
+package data.importing;
 
 public class BildScraper {
 }
