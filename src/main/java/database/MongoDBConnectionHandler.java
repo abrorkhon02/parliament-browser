@@ -7,6 +7,7 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import org.bson.Document;
 
+import javax.print.Doc;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.List;
@@ -21,6 +22,8 @@ public class MongoDBConnectionHandler {
     public MongoCollection<Document> abgeordneteCollection;
     public MongoCollection<Document> redeCollection;
     public MongoCollection<Document> nlpCollection;
+    public MongoCollection<Document> tagesordnungenCollection;
+    public MongoCollection<Document> sitzungCollection;
     private MongoClient mongoClient;
     private MongoDatabase database;
 
@@ -52,6 +55,8 @@ public class MongoDBConnectionHandler {
             this.abgeordneteCollection = database.getCollection("abgeordnete");
             this.redeCollection = database.getCollection("reden");
             this.nlpCollection = database.getCollection("NLPResults");
+            this.tagesordnungenCollection = database.getCollection("Tagesordnungen");
+            this.sitzungCollection = database.getCollection("Sitzungen");
 
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -75,5 +80,43 @@ public class MongoDBConnectionHandler {
      */
     public MongoDatabase getDatabase() {
         return database;
+    }
+
+    /**
+     * Getter für die Abgeordnetencollection
+     *
+     * @return die Collection für die Abgeordneten
+     */
+    public MongoCollection<Document> getAbgeordnetenCollection() {
+        return this.abgeordneteCollection;
+    }
+
+
+    /**
+     * Getter für die Redecolelction
+     *
+     * @return die Collection für die Reden
+     */
+    public MongoCollection<Document> getRedeCollection() {
+        return this.redeCollection;
+    }
+
+
+    /**
+     * Getter für die NLPCollection
+     *
+     * @return NLPCollection
+     */
+    public MongoCollection<Document> getNlpCollection() {
+        return  this.nlpCollection;
+    }
+
+    /**
+     * Getter für die TagesordnungCollection
+     *
+     * @return TagesordnungCollection
+     */
+    public MongoCollection<Document> getTagesordnungenCollection() {
+        return  this.tagesordnungenCollection;
     }
 }
