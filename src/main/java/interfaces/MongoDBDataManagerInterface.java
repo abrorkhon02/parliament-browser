@@ -2,66 +2,43 @@ package interfaces;
 
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
+import implementations.AbgeordnetenImpl;
+import implementations.RedeImpl;
+import implementations.TagesordnungImpl;
 import org.bson.Document;
 import org.bson.conversions.Bson;
+
+import java.util.Set;
 
 public interface MongoDBDataManagerInterface {
 
     /**
      * Fügt einen neuen Abgeordneten zur entsprechenden Collection hinzu.
      *
-     * @param abgeordneter Das Dokument, das den Abgeordneten repräsentiert.
+     * @param abgeordnetenSet Das Dokument, das den Abgeordneten repräsentiert.
      */
-    void addAbgeordneter(Document abgeordneter);
+    void addAbgeordnete(Set<AbgeordnetenImpl> abgeordnetenSet);
 
     /**
      * Fügt eine neue Tagesordnung zur entsprechenden Collection hinzu.
      *
-     * @param tagesordnung Das Dokument, das die Tagesordnung repräsentiert.
+     * @param tagesordnungenSet Das Dokument, das die Tagesordnung repräsentiert.
      */
-    void addTagesordnung(Document tagesordnung);
+    void addTagesordnung(Set<TagesordnungImpl> tagesordnungenSet);
 
     /**
      * Fügt eine neue Rede zur entsprechenden Collection hinzu.
      *
-     * @param rede Das Dokument, das die Rede repräsentiert.
+     * @param redenSet Das Dokument, das die Rede repräsentiert.
      */
-    void addRede(Document rede);
+    void addRede(Set<RedeImpl> redenSet);
 
     /**
      * Fügt ein neues NLP-Ergebnis zur entsprechenden Collection hinzu.
      *
      * @param nlpResult Das Dokument, das das NLP-Ergebnis repräsentiert.
      */
-    void addNLPResult(Document nlpResult);
-
-    /**
-     * Gibt die Collection von Abgeordneten zurück.
-     *
-     * @return Die MongoCollection für Abgeordnete.
-     */
-    MongoCollection<Document> getAbgeordnetenCollection();
-
-    /**
-     * Gibt die Collection von Tagesordnungen zurück.
-     *
-     * @return Die MongoCollection für Tagesordnungen.
-     */
-    MongoCollection<Document> getTagesordnungenCollection();
-
-    /**
-     * Gibt die Collection von Reden zurück.
-     *
-     * @return Die MongoCollection für Reden.
-     */
-    MongoCollection<Document> getRedenCollection();
-
-    /**
-     * Gibt die Collection von NLP-Ergebnissen zurück.
-     *
-     * @return Die MongoCollection für NLP-Ergebnisse.
-     */
-    MongoCollection<Document> getNLPResultsCollection();
+    //void addNLPResult(Set<> nlpResult);
 
     /**
      * Zählt die Anzahl der Dokumente in einer Collection, die einem bestimmten Filter entsprechen.
@@ -70,5 +47,5 @@ public interface MongoDBDataManagerInterface {
      * @param filter Der Filter für die Zählung.
      * @return Die Anzahl der Dokumente, die den Filterkriterien entsprechen.
      */
-    int countDocuments(String collectionName, Bson filter);
+    long countDocuments(String collectionName, Bson filter);
 }
