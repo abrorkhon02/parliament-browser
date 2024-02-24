@@ -16,5 +16,7 @@ public class Main {
         MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
         connectionHandler.getAbgeordnetenCollection();
         connectionHandler.close();
+        restHandler.initTest();
+
     }
 }
