@@ -1,5 +1,7 @@
 package data.api;
 
+import database.MongoDBDataManager;
+
 import java.util.List;
 import java.util.Map;
 
@@ -11,7 +13,7 @@ public interface RestHandlerInterface {
      *
      * @throws Exception bei Fehlern während der Initialisierung.
      */
-    void init() throws Exception;
+    void init(MongoDBDataManager dataManager) throws Exception;
 
     /**
      * Konfiguriert die FreeMarker-Template-Engine für die Darstellung der Daten.
