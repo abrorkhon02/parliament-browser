@@ -8,18 +8,6 @@ import org.bson.conversions.Bson;
 public interface MongoDBDataManagerInterface {
 
     /**
-     * Gibt die MongoDatabase-Instanz zurück, um Operationen auf der Datenbank auszuführen.
-     *
-     * @return Die Instanz von MongoDatabase, die für Datenbankoperationen verwendet wird.
-     */
-    MongoDatabase getDatabase();
-
-    /**
-     * Schließt die Verbindung zur MongoDB-Datenbank.
-     */
-    void closeConnection();
-
-    /**
      * Fügt einen neuen Abgeordneten zur entsprechenden Collection hinzu.
      *
      * @param abgeordneter Das Dokument, das den Abgeordneten repräsentiert.

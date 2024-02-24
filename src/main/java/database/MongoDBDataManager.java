@@ -8,16 +8,6 @@ import org.bson.conversions.Bson;
 public class MongoDBDataManager implements MongoDBDataManagerInterface {
 
     @Override
-    public MongoDatabase getDatabase() {
-        return null;
-    }
-
-    @Override
-    public void closeConnection() {
-
-    }
-
-    @Override
     public void addAbgeordneter(Document abgeordneter) {
 
     }
