@@ -5,148 +5,47 @@
     <title>${title}</title>
     <script src="https://d3js.org/d3.v6.min.js"></script>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 20px;
-            background-color: #f4f4f4;
-        }
-        .selectors-container {
-            display: flex;
-            align-items: end;
-            justify-content: space-around;
-            margin-bottom: 20px;
-            padding-left: 12%;
-        }
-        .selector, .date-selector {
-            display: flex;
-            flex-direction: column;
-            margin-right: 10px;
-        }
-        .date-selector {
-            display: flex;
-            flex-direction: row;
-            align-items: end;
-        }
-        .date-selector > div {
-            margin-right: 10px;
-        }
-        label {
-            font-size: 14px;
-            margin-bottom: 5px;
-        }
-        select, input, button {
-            padding: 8px;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-            font-size: 14px;
-        }
-        button {
-            background-color: #007bff;
-            color: white;
-            cursor: pointer;
-            border: none;
-        }
-        button:hover {
-            background-color: #0056b3;
-        }
-        .section {
-            padding-left: 200px;
-            background-color: white;
-            padding: 20px;
-            border-radius: 5px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            max-height: 600px; /* Adjust based on your content */
-            overflow: auto; /* Enables scrolling within the section if content exceeds max-height */
-            display: none; /* Hide sections initially */
-        }
-        h1 {
-            font-size: 24px;
-            color: #333;
+        #chart-selector{
+            padding-top: 2.5%;
+            padding-left: 20%;
         }
     </style>
 </head>
 <body id="page-body">
 <#include "navbar.ftl">
-<div class="selectors-container">
-    <div class="selector">
-        <label for="chartType">Choose a chart:</label>
-        <select name="chartType" id="chartType">
-            <option value="sunburst">Sunburst (Topics)</option>
-            <option value="bar-chart-POS">Bar Chart (POS)</option>
-            <option value="radar-chart">Radar Chart (Sentiments)</option>
-            <option value="bubble-chart">Bubble Chart (Named Entities)</option>
-            <option value="bar-chart-redenProRedner">Bar Chart (Häufigkeit der Reden pro Redner)</option>
-        </select>
-    </div>
-    <div class="date-selector">
-        <div>
-            <label for="start-date">Start Date:</label>
-            <input type="date" id="start-date" name="start-date">
-        </div>
-        <div>
-            <label for="end-date">End Date:</label>
-            <input type="date" id="end-date" name="end-date">
-        </div>
-        <button id="submit-time-filter">Submit</button>
-    </div>
+<div id="chart-selector">
+    <label for="chartType">Choose a chart:</label>
+    <select name="chartType" id="chartType">
+        <option value="sunburst">Sunburst (Topics)</option>
+        <option value="bar-chart-POS">Bar Chart (POS)</option>
+        <option value="radar-chart">Radar Chart (Sentiments)</option>
+        <option value="bubble-chart">Bubble Chart (Named Entities)</option>
+        <option value="bar-chart-redenProRedner">Bar Chart (Häufigkeit der Reden pro Redner)</option>
+    </select>
 </div>
-<div id="sunburst" class="section"><h1>Topics</h1></div>
-<div id="bar-chart-POS" class="section"><h1>POS</h1></div>
-<div id="radar-chart" class="section"><h1>Sentiments</h1></div>
-<div id="bubble-chart" class="section"><h1>Named Entities</h1></div>
-<div id="bar-chart-redenProRedner" class="section"><h1>Häufigkeit der Reden pro Redner</h1></div>
-
+<div id="sunburst" class="section"><h1>Topics</h1><br></div>
+<div id="bar-chart-POS" class="section"><h1>POS</h1><br></div>
+<div id="radar-chart" class="section"><h1>Sentiments</h1><br></div>
+<div id="bubble-chart" class="section"><h1>Named Entities</h1><br></div>
+<div id="bar-chart-redenProRedner" class="section"><h1>Häufigkeit der Reden pro Redner</h1><br></div>
 </body>
 <script>
-    // Hide all diagrams except for the Sunburst diagram on initial load
-    function hideAllExceptSunburst() {
-        document.querySelectorAll('.section').forEach(function(section) {
-            if (section.id !== 'date-selector') { // Keep the date-selector visible
-                section.style.display = 'none';
-            }
-        });
-        document.getElementById('sunburst').style.display = 'block';
-    }
-    hideAllExceptSunburst();
-
+    // Dropdown window logic for diagrams
     document.getElementById('chartType').addEventListener('change', function() {
+        // Hide all sections first
         document.querySelectorAll('.section').forEach(function(section) {
-            if (section.id !== 'date-selector') { // Keep the date-selector visible
-                section.style.display = 'none';
-            }
+            section.style.display = 'none';
         });
+
+        // Get selected chart type
         var selectedChart = this.value;
+
+        // Show the selected chart section
         document.getElementById(selectedChart).style.display = 'block';
     });
 
-    function updateVisualization() {
-        var startDate = document.getElementById('start-date').value;
-        var endDate = document.getElementById('end-date').value;
-        var selectedChart = document.getElementById('chartType').value;
-
-        console.log("Updating" + selectedChart + "with data from" + startDate + "to" + endDate);
-        switch(selectedChart) {
-            case 'sunburst':
-                updateSunburst(startDate, endDate);
-                break;
-            case 'bar-chart-POS':
-                // Implement update function for bar-chart-POS
-                break;
-            // Implement cases for other chart types
-        }
-    }
-
-    // Attach an event listener to the submit button
-    document.getElementById('submit-time-filter').addEventListener('click', function() {
-        updateVisualization();
-    });
-
-    function updateSunburst(startDate, endDate) {
-        // Placeholder: Implement the logic to update the Sunburst diagram
-        console.log("Updating Sunburst diagram for range:" + startDate + "to" + endDate);
-    }
-
-    // Implement similar update functions for other diagrams...
+    // Initially display the first chart
+    document.getElementById('sunburst').style.display = 'block';
 
     // Sunburst example ------------------------------------------------------------------------------------------------
     var data = {
@@ -169,8 +68,8 @@
         ]
     };
 
-    var width = 480;
-    var height = 480;
+    var width = 500;
+    var height = 500;
     var radius = Math.min(width, height) / 2;
 
     var svg = d3.select('#sunburst').append('svg')
@@ -366,8 +265,8 @@
         {name: "Entity F", value: 0}
     ];
 
-    var bubbleWidth = 480,
-        bubbleHeight = 480;
+    var bubbleWidth = 500,
+        bubbleHeight = 500;
 
     var bubbleSvg = d3.select('#bubble-chart').append('svg')
         .attr('width', bubbleWidth)
