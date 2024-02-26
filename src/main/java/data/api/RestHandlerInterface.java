@@ -35,4 +35,6 @@ public interface RestHandlerInterface {
      * @return Eine Liste von Maps, die die Daten der Reden enthalten.
      */
     List<Map<String, Object>> getReden();
+
+    List<Map<String, Object>> getNLP();
 }

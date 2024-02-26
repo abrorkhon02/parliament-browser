@@ -18,7 +18,6 @@ public class RestHandler implements RestHandlerInterface {
     private MongoDBDataManager dataManager;
 
     public void initTest() throws Exception {
-        this.dataManager = dataManager;
         Spark.port(8080);
         Spark.init();
         setupFreeMarker();
@@ -36,13 +35,13 @@ public class RestHandler implements RestHandlerInterface {
     public void setupFreeMarker() throws Exception {
         cf.setDirectoryForTemplateLoading(new File("src/main/resources/templates/"));
 
-        Spark.redirect.get("/", "/html/home");
+        Spark.redirect.get("/", "/home");
 
         Spark.get("/home", "text/html", (req, res) -> {
 
             Map<String, Object> attributes = new HashMap<>();
             attributes.put("title", "Parliament Browser");
-            attributes.put("author", "na raz dva");
+            attributes.put("author", "Yoda Coding");
 
             return new ModelAndView(attributes, "index.ftl");
         }, new FreeMarkerEngine(cf));
@@ -50,6 +49,7 @@ public class RestHandler implements RestHandlerInterface {
         Spark.get("/settings", "text/html", (req, res) -> {
 
             Map<String, Object> attributes = new HashMap<>();
+            attributes.put("title", "Settings");
 
             return new ModelAndView(attributes, "settings.ftl");
         }, new FreeMarkerEngine(cf));
@@ -71,6 +71,7 @@ public class RestHandler implements RestHandlerInterface {
         Spark.get("/diagrams", "text/html", (req, res) -> {
 
             Map<String, Object> attributes = new HashMap<>();
+            attributes.put("title", "Diagrams");
 
             return new ModelAndView(attributes, "d3-diagrams.ftl");
         }, new FreeMarkerEngine(cf));
@@ -88,7 +89,6 @@ public class RestHandler implements RestHandlerInterface {
 
             return new ModelAndView(attributes, "edit-export.ftl");
         }, new FreeMarkerEngine(cf));
-
     }
 
     @Override
@@ -98,6 +98,11 @@ public class RestHandler implements RestHandlerInterface {
 
     @Override
     public List<Map<String, Object>> getReden() {
+        return null;
+    }
+
+    @Override
+    public List<Map<String, Object>> getNLP() {
         return null;
     }
 }
