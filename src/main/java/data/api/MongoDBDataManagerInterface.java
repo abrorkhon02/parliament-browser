@@ -2,9 +2,9 @@ package data.api;
 
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
-import implementations.AbgeordnetenImpl;
-import implementations.RedeImpl;
-import implementations.TagesordnungImpl;
+import data.impl.AbgeordnetenImpl;
+import data.impl.RedeImpl;
+import data.impl.TagesordnungImpl;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 

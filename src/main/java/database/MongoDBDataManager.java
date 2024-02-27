@@ -1,15 +1,11 @@
 package database;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
-<<<<<<< HEAD
 import data.api.MongoDBDataManagerInterface;
-=======
 import com.mongodb.client.model.Filters;
-import implementations.AbgeordnetenImpl;
-import implementations.RedeImpl;
-import implementations.TagesordnungImpl;
-import interfaces.MongoDBDataManagerInterface;
->>>>>>> 382a912 (MongoDBManager: Einige der Add Methoden implementiert und nötige Änderungen an den Klassen vorgenommen)
+import data.impl.AbgeordnetenImpl;
+import data.impl.RedeImpl;
+import data.impl.TagesordnungImpl;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 
