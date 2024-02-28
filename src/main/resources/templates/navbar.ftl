@@ -128,11 +128,6 @@
             padding-left: 20%;
         }
 
-        .title {
-            padding-left: 37.5%;
-            display: flex;
-        }
-
     </style>
 </head>
 
