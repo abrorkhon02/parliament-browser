@@ -399,9 +399,4 @@ public class RestHandler implements RestHandlerInterface {
         }
         return speechesData;
     }
-
-    @Override
-    public List<Map<String, Object>> getNLP() {
-        return null;
-    }
 }
