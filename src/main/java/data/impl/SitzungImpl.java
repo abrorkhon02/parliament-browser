@@ -5,23 +5,28 @@ import java.util.Date;
 
 public class SitzungImpl implements SitzungInterface {
 
+    private Date datum;
+    private Integer sitzungsnummer;
+    private Date sitzungsstart;
+    private Date sitzungsende;
+
     @Override
     public Date getDate() {
-        return null;
+        return datum;
     }
 
     @Override
     public Integer getSitzungsnummer() {
-        return null;
+        return sitzungsnummer;
     }
 
     @Override
     public Date getSitzungsstart() {
-        return null;
+        return sitzungsstart;
     }
 
     @Override
     public Date getSitzungsende() {
-        return null;
+        return sitzungsende;
     }
 }
