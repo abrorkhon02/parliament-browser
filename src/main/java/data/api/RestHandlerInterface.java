@@ -36,5 +36,4 @@ public interface RestHandlerInterface {
      */
     List<Map<String, Object>> getReden();
 
-    List<Map<String, Object>> getNLP();
 }

@@ -100,9 +100,4 @@ public class RestHandler implements RestHandlerInterface {
     public List<Map<String, Object>> getReden() {
         return null;
     }
-
-    @Override
-    public List<Map<String, Object>> getNLP() {
-        return null;
-    }
 }
