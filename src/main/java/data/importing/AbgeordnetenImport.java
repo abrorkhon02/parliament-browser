@@ -63,7 +63,7 @@ public class AbgeordnetenImport {
                     String religion = XMLHelper.getTagValue("RELIGION", abgeordneterElement);
                     String beruf = XMLHelper.getTagValue("BERUF", abgeordneterElement);
                     String vita = XMLHelper.getTagValue("VITA_KURZ", abgeordneterElement);
-                    Object ID = XMLHelper.getTagValue("ID", abgeordneterElement);
+                    String ID = XMLHelper.getTagValue("ID", abgeordneterElement);
                     String parteiName = XMLHelper.getTagValue("PARTEI_KURZ", abgeordneterElement);
 
                     String stringGeschlecht = XMLHelper.getTagValue("GESCHLECHT", abgeordneterElement)

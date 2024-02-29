@@ -20,7 +20,7 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
     private String religion;
     private String beruf;
     private String vita;
-    private Object Id;
+    private String Id;
     private String partei;
     private Set<Fraktion> fraktionen;
     private Set<RedeImpl> reden;
@@ -28,7 +28,7 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
 
     public AbgeordnetenImpl(String name, String vorname, String ortszusatz, String adelssuffix, String anrede,
                                   String akadTitel, java.sql.Date geburtsDatum, String geburtsOrt, java.sql.Date sterbeDatum,
-                                  String geschlecht, String religion, String beruf, String vita, Object ID,
+                                  String geschlecht, String religion, String beruf, String vita, String ID,
                                   String partei, List<Integer> wahlperioden) {
         this.name = name;
         this.vorname = vorname;
@@ -65,7 +65,7 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
         this.religion = doc.getString("Religion");
         this.beruf = doc.getString("Beruf");
         this.vita = doc.getString("Vita");
-        this.Id = doc.get("ID");
+        this.Id = doc.getString("ID");
         this.partei = doc.getString("Partei");
 
     }
@@ -236,7 +236,7 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
     }
 
 
-    public void setId(Object ID) {
+    public void setId(String ID) {
         this.Id = ID;
     }
 
