@@ -17,7 +17,7 @@
         }
 
         :root {
-            --primary-color: #f5f5f5;
+            --primary-color: #F1F4F8;
             --secondary-color: #222222;
         }
 

@@ -8,7 +8,7 @@
         body {
             font-family: Arial, sans-serif;
             margin: 20px;
-            background-color: #f4f4f4;
+            background-color: #F1F4F8;
         }
         .selectors-container {
             display: flex;
@@ -41,7 +41,7 @@
             font-size: 14px;
         }
         button {
-            background-color: #007bff;
+            background-color: #3086FF;
             color: white;
             cursor: pointer;
             border: none;

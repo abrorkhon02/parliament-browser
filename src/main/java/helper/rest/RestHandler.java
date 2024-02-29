@@ -15,7 +15,6 @@ import java.util.Map;
 public class RestHandler implements RestHandlerInterface {
 
     private static Configuration cf = Configuration.getDefaultConfiguration();
-    private MongoDBDataManager dataManager;
 
     public void initTest() throws Exception {
         Spark.port(8080);
@@ -25,7 +24,6 @@ public class RestHandler implements RestHandlerInterface {
 
     @Override
     public void init(MongoDBDataManager dataManager) throws Exception {
-        this.dataManager = dataManager;
         Spark.port(8080);
         Spark.init();
         setupFreeMarker();
