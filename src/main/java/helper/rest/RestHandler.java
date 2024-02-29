@@ -3,6 +3,7 @@ package helper.rest;
 import data.api.RestHandlerInterface;
 import database.MongoDBDataManager;
 import freemarker.template.Configuration;
+import helper.nlp.NLPHandler;
 import spark.ModelAndView;
 import spark.Spark;
 import spark.template.freemarker.FreeMarkerEngine;
@@ -16,9 +17,9 @@ public class RestHandler implements RestHandlerInterface {
 
     private static Configuration cf = Configuration.getDefaultConfiguration();
     private MongoDBDataManager dataManager;
+    private NLPHandler nlpHandler;
 
     public void initTest() throws Exception {
-        this.dataManager = dataManager;
         Spark.port(8080);
         Spark.init();
         setupFreeMarker();
@@ -27,6 +28,7 @@ public class RestHandler implements RestHandlerInterface {
     @Override
     public void init(MongoDBDataManager dataManager) throws Exception {
         this.dataManager = dataManager;
+        this.nlpHandler = new NLPHandler();
         Spark.port(8080);
         Spark.init();
         setupFreeMarker();
@@ -41,24 +43,22 @@ public class RestHandler implements RestHandlerInterface {
         Spark.get("/home", "text/html", (req, res) -> {
 
             Map<String, Object> attributes = new HashMap<>();
-            attributes.put("title", "Parliament Browser");
-            attributes.put("author", "na raz dva");
 
             return new ModelAndView(attributes, "index.ftl");
         }, new FreeMarkerEngine(cf));
 
-        Spark.get("/settings", "text/html", (req, res) -> {
+        Spark.get("/dashboard", "text/html", (req, res) -> {
 
             Map<String, Object> attributes = new HashMap<>();
 
-            return new ModelAndView(attributes, "settings.ftl");
+            return new ModelAndView(attributes, "dashboard.ftl");
         }, new FreeMarkerEngine(cf));
 
-        Spark.get("/search-filter", "text/html", (req, res) -> {
+        Spark.get("/abgeordnete", "text/html", (req, res) -> {
 
             Map<String, Object> attributes = new HashMap<>();
 
-            return new ModelAndView(attributes, "search-filter.ftl");
+            return new ModelAndView(attributes, "abgeordnete.ftl");
         }, new FreeMarkerEngine(cf));
 
         Spark.get("/reden", "text/html", (req, res) -> {
@@ -68,28 +68,21 @@ public class RestHandler implements RestHandlerInterface {
             return new ModelAndView(attributes, "reden.ftl");
         }, new FreeMarkerEngine(cf));
 
-        Spark.get("/diagrams", "text/html", (req, res) -> {
+        Spark.get("/meineDaten", "text/html", (req, res) -> {
 
             Map<String, Object> attributes = new HashMap<>();
 
-            return new ModelAndView(attributes, "d3-diagrams.ftl");
+            return new ModelAndView(attributes, "meineDaten.ftl");
         }, new FreeMarkerEngine(cf));
 
-        Spark.get("/administration", "text/html", (req, res) -> {
+        Spark.get("/login", "text/html", (req, res) -> {
 
             Map<String, Object> attributes = new HashMap<>();
 
-            return new ModelAndView(attributes, "administration.ftl");
+            return new ModelAndView(attributes, "login.ftl");
         }, new FreeMarkerEngine(cf));
 
-        Spark.get("/edit-export", "text/html", (req, res) -> {
-
-            Map<String, Object> attributes = new HashMap<>();
-
-            return new ModelAndView(attributes, "edit-export.ftl");
-        }, new FreeMarkerEngine(cf));
-
-        Spark.post("/login", (req, res) -> {
+        Spark.post("/login-authentication", (req, res) -> {
             // Authentication logic here
             return null;
         });
@@ -124,7 +117,7 @@ public class RestHandler implements RestHandlerInterface {
             return null;
         });
 
-        Spark.post("/export/latex", (req, res) -> {
+        Spark.post("/export-latex", (req, res) -> {
             // Logic to export debates to LaTeX
             return null;
         });
@@ -142,6 +135,11 @@ public class RestHandler implements RestHandlerInterface {
 
     @Override
     public List<Map<String, Object>> getReden() {
+        return null;
+    }
+
+    @Override
+    public List<Map<String, Object>> getNLP() {
         return null;
     }
 }
