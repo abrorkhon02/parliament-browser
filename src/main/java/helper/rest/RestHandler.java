@@ -89,6 +89,50 @@ public class RestHandler implements RestHandlerInterface {
             return new ModelAndView(attributes, "edit-export.ftl");
         }, new FreeMarkerEngine(cf));
 
+        Spark.post("/login", (req, res) -> {
+            // Authentication logic here
+            return null;
+        });
+
+        Spark.post("/debates-add", (req, res) -> {
+            // Logic to add a new debate
+            return null;
+        });
+
+        Spark.put("/debates-update/:id", (req, res) -> {
+            // Logic to update debate by id
+            return null;
+        });
+
+        Spark.delete("/debates-delete/:id", (req, res) -> {
+            // Logic to delete debate by id
+            return null;
+        });
+
+        Spark.post("/user-add", (req, res) -> {
+            // Logic to add a new user
+            return null;
+        });
+
+        Spark.put("/user-update/:id", (req, res) -> {
+            // Logic to update user by id
+            return null;
+        });
+
+        Spark.delete("/user-delete/:id", (req, res) -> {
+            // Logic to delete user by id
+            return null;
+        });
+
+        Spark.post("/export/latex", (req, res) -> {
+            // Logic to export debates to LaTeX
+            return null;
+        });
+
+        Spark.get("/export/preview/:id", (req, res) -> {
+            // Logic to generate and return a preview of the export
+            return null;
+        });
     }
 
     @Override
