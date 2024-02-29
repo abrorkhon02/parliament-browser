@@ -1,6 +1,8 @@
 package database;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
+import com.mongodb.client.result.DeleteResult;
+import com.mongodb.client.result.UpdateResult;
 import data.api.MongoDBDataManagerInterface;
 import com.mongodb.client.model.Filters;
 import data.impl.AbgeordnetenImpl;
@@ -104,13 +106,52 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         }
     }
 
-    //@Override
-    //public void addNLPResult(Document nlpResult) {}
-
+    /*
+    @Override
+    public void addNLPResult(Document nlpResult) {
+    }
+     */
 
     @Override
-    public long countDocuments(String collectionName, Bson filter) {
+    public long countDocs(String collectionName, Bson filter) {
         MongoCollection<Document> collection = database.getCollection(collectionName);
         return collection.countDocuments(filter);
+    }
+
+    /**
+     * Zum Auslesen eines oder mehrerer gesuchter Einträge aus der DB
+     *
+     * @param collectionName Name der Collection mit dem Doc
+     * @param filter Filter um die gewünschten Einträge herauszusuchen
+     * @return Liste der gesuchten Docs
+     */
+    public List<Document> findDocs(String collectionName, Bson filter) {
+        MongoCollection<Document> collection = database.getCollection(collectionName);
+        return collection.find(filter).into(new ArrayList<>());
+    }
+
+    /**
+     * Updaten eines Docs aus mit dem gegebenen Filter
+     *
+     * @param collectionName Name der Collection mit dem Doc
+     * @param filter Filter um den gewünschten Eintrag zu finden
+     * @param updateData was an dem Doc geändert werden soll
+     * @return das geupdatete Doc
+     */
+    public UpdateResult updateDoc(String collectionName, Bson filter, Bson updateData) {
+        MongoCollection<Document> collection = database.getCollection(collectionName);
+        return collection.updateOne(filter, updateData);
+    }
+
+    /**
+     * Löschen eines Docs mit dem gegebenen Filter
+     *
+     * @param collectionName Name der Collection mit dem Doc
+     * @param filter Filter um den gewünschten Eintrag zu finden
+     * @return Ergebnis des Löschens
+     */
+    public DeleteResult deleteDoc(String collectionName, Bson filter) {
+        MongoCollection<Document> collection = database.getCollection(collectionName);
+        return collection.deleteOne(filter);
     }
 }

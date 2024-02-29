@@ -38,7 +38,7 @@ public interface MongoDBDataManagerInterface {
      *
      * @param nlpResult Das Dokument, das das NLP-Ergebnis repräsentiert.
      */
-    //void addNLPResult(Set<> nlpResult);
+    //void addNLPResult(Document nlpResult);
 
     /**
      * Zählt die Anzahl der Dokumente in einer Collection, die einem bestimmten Filter entsprechen.
@@ -47,5 +47,5 @@ public interface MongoDBDataManagerInterface {
      * @param filter Der Filter für die Zählung.
      * @return Die Anzahl der Dokumente, die den Filterkriterien entsprechen.
      */
-    long countDocuments(String collectionName, Bson filter);
+    long countDocs(String collectionName, Bson filter);
 }
