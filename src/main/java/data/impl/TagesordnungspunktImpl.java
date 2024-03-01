@@ -4,23 +4,26 @@ import data.api.TagesordnungspunktInterface;
 
 public class TagesordnungspunktImpl implements TagesordnungspunktInterface {
 
+    private Integer nummer;
+    private String eintrag;
+
     @Override
-    public String getNummer() {
-        return null;
+    public Integer getNummer() {
+        return nummer;
     }
 
     @Override
     public String getEintrag() {
-        return null;
+        return eintrag;
     }
 
     @Override
-    public void setNummer(String nummer) {
-
+    public void setNummer(Integer nummer) {
+        this.nummer = nummer;
     }
 
     @Override
     public void setEintrag(String eintrag) {
-
+        this.eintrag = eintrag;
     }
 }

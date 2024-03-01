@@ -14,7 +14,7 @@ public interface RedeInterface {
      *
      * @return Die ID der Rede.
      */
-    String getId();
+    Object getId();
 
     /**
      * Gibt den Text der Rede zurück.
@@ -28,7 +28,7 @@ public interface RedeInterface {
      *
      * @return Die ID des Redners der Rede.
      */
-    String getRednerId();
+    Object getRednerId();
 
     /**
      * Gibt die Sitzung der Rede zurück.
