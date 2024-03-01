@@ -129,10 +129,18 @@
             case 'sunburst':
                 updateSunburst(startDate, endDate);
                 break;
-            case 'bar-chart-POS':
-                // Implement update function for bar-chart-POS
+            case 'sunburst':
+                updateBarChart1(startDate, endDate);
                 break;
-            // Implement cases for other chart types
+            case 'sunburst':
+                updateRadarChart(startDate, endDate);
+                break;
+            case 'sunburst':
+                updateBubbleChart(startDate, endDate);
+                break;
+            case 'sunburst':
+                updateBarChart2(startDate, endDate);
+                break;
         }
     }
 
@@ -146,7 +154,25 @@
         console.log("Updating Sunburst diagram for range:" + startDate + "to" + endDate);
     }
 
-    // Implement similar update functions for other diagrams...
+    function updateBarChart1(startDate, endDate) {
+        // Placeholder: Implement the logic to update the Sunburst diagram
+        console.log("Updating BarChart1 diagram for range:" + startDate + "to" + endDate);
+    }
+
+    function updateRadarChart(startDate, endDate) {
+        // Placeholder: Implement the logic to update the Sunburst diagram
+        console.log("Updating RadarChart diagram for range:" + startDate + "to" + endDate);
+    }
+
+    function updateBubbleChart(startDate, endDate) {
+        // Placeholder: Implement the logic to update the Sunburst diagram
+        console.log("Updating BubbleChart diagram for range:" + startDate + "to" + endDate);
+    }
+
+    function updateBarChart2(startDate, endDate) {
+        // Placeholder: Implement the logic to update the Sunburst diagram
+        console.log("Updating BarChart2 diagram for range:" + startDate + "to" + endDate);
+    }
 
     // Sunburst example ------------------------------------------------------------------------------------------------
     var data = {
