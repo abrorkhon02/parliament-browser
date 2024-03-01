@@ -1,6 +1,7 @@
 package data.api;
 
-import javax.swing.text.Document;
+import org.bson.Document;
+
 import java.util.Date;
 
 /**

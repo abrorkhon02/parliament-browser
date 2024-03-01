@@ -3,23 +3,29 @@ package data.impl;
 import data.api.KommentarInterface;
 
 public class KommentarImpl implements KommentarInterface {
+
+    private String id;
+    private String text;
+    private String rednerId;
+    private String redeID;
+
     @Override
     public String getId() {
-        return null;
+        return id;
     }
 
     @Override
     public String getText() {
-        return null;
+        return text;
     }
 
     @Override
     public String getRednerId() {
-        return null;
+        return rednerId;
     }
 
     @Override
     public String getRedeId() {
-        return null;
+        return redeID;
     }
 }

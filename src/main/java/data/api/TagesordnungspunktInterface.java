@@ -8,7 +8,7 @@ public interface TagesordnungspunktInterface {
      *
      * @return Die Nummer des Tagesordnungspunktes.
      */
-    String getNummer();
+    Integer getNummer();
 
     /**
      * Gibt den Eintrag des Tagesordnungspunktes zurück.
@@ -24,7 +24,7 @@ public interface TagesordnungspunktInterface {
      *
      * @param nummer Die neue Nummer des Tagesordnungspunktes.
      */
-    void setNummer(String nummer);
+    void setNummer(Integer nummer);
 
     /**
      * Setzt den Eintrag des Tagesordnungspunktes.

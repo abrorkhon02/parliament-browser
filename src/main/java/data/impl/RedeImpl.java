@@ -1,32 +1,70 @@
 package data.impl;
 
 import data.api.RedeInterface;
-
+import org.apache.uima.UIMAException;
+import org.apache.uima.fit.factory.JCasFactory;
+import org.apache.uima.jcas.JCas;
+import org.bson.Document;
 import java.util.Date;
 
 public class RedeImpl implements RedeInterface {
+
+    private Object id;
+    private String text;
+    private Object rednerId;
+    private SitzungImpl sitzung;
+    private Date datum;
+
+    public RedeImpl(Object id, String text, Object rednerId, SitzungImpl sitzung, Date datum){
+
+        this.id = id;
+        this.text = text;
+        this.rednerId = rednerId;
+        this.sitzung = sitzung;
+        this.datum = datum;
+    }
+
+    public JCas toCAS() throws UIMAException {
+        JCas jCas = JCasFactory.createJCas();
+        jCas.setDocumentText(this.text);
+        jCas.setDocumentLanguage("de");
+        return jCas;
+    }
+
+    public Document toDoc() {
+
+        Document redeDoc = new Document()
+                .append("Datum", this.getDatum())
+                .append("RednerID", this.getRednerId())
+                .append("Text", this.getText())
+                .append("ID", this.getId())
+                .append("Sitzung", this.getSitzung());
+
+        return redeDoc;
+    }
+
     @Override
-    public String getId() {
-        return null;
+    public Object getId() {
+        return id;
     }
 
     @Override
     public String getText() {
-        return null;
+        return text;
     }
 
     @Override
-    public String getRednerId() {
-        return null;
+    public Object getRednerId() {
+        return rednerId;
     }
 
     @Override
     public SitzungImpl getSitzung() {
-        return null;
+        return sitzung;
     }
 
     @Override
     public Date getDatum() {
-        return null;
+        return datum;
     }
 }
