@@ -1,17 +1,24 @@
 package helper.rest;
 
+import com.mongodb.client.FindIterable;
+import com.mongodb.client.MongoCollection;
+import com.mongodb.client.model.Filters;
+import com.mongodb.client.model.Projections;
 import data.api.RestHandlerInterface;
 import database.MongoDBDataManager;
 import freemarker.template.Configuration;
 import helper.nlp.NLPHandler;
+import org.bson.Document;
+import org.bson.conversions.Bson;
 import spark.ModelAndView;
 import spark.Spark;
 import spark.template.freemarker.FreeMarkerEngine;
 
 import java.io.File;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 public class RestHandler implements RestHandlerInterface {
 
@@ -61,9 +68,31 @@ public class RestHandler implements RestHandlerInterface {
             return new ModelAndView(attributes, "abgeordnete.ftl");
         }, new FreeMarkerEngine(cf));
 
+        Spark.get("/searchAbgeordnete", "text/html", (req, res) -> {
+
+            String searchTerm = req.queryParams("search");
+            List<Map<String, Object>> searchResults = searchAbgeordnete(searchTerm);
+            Map<String, Object> attributes = new HashMap<>();
+
+            attributes.put("searchResults", searchResults);
+
+            return new ModelAndView(attributes, "reden.ftl");
+        }, new FreeMarkerEngine(cf));
+
         Spark.get("/reden", "text/html", (req, res) -> {
 
             Map<String, Object> attributes = new HashMap<>();
+
+            return new ModelAndView(attributes, "reden.ftl");
+        }, new FreeMarkerEngine(cf));
+
+        Spark.get("/searchReden", "text/html", (req, res) -> {
+
+            String searchTerm = req.queryParams("search");
+            List<Map<String, Object>> searchResults = searchSpeechById(searchTerm);
+            Map<String, Object> attributes = new HashMap<>();
+
+            attributes.put("searchResults", searchResults);
 
             return new ModelAndView(attributes, "reden.ftl");
         }, new FreeMarkerEngine(cf));
@@ -81,11 +110,6 @@ public class RestHandler implements RestHandlerInterface {
 
             return new ModelAndView(attributes, "login.ftl");
         }, new FreeMarkerEngine(cf));
-
-        Spark.post("/login-authentication", (req, res) -> {
-            // Authentication logic here
-            return null;
-        });
 
         Spark.post("/debates-add", (req, res) -> {
             // Logic to add a new debate
@@ -126,6 +150,26 @@ public class RestHandler implements RestHandlerInterface {
             // Logic to generate and return a preview of the export
             return null;
         });
+    }
+
+    /**
+     * Sucht nach Abgeordneten in der Datenbank anhand eines Suchbegriffs.
+     *
+     * @param searchQuery Der Suchbegriff.
+     * @return Eine Liste von Abgeordnetendaten, die dem Suchbegriff entsprechen.
+     */
+    public List<Map<String, Object>> searchAbgeordnete(String searchQuery) {
+        return null;
+    }
+
+    /**
+     * Sucht nach einer parlamentarischen Rede anhand ihrer ID in der Datenbank.
+     *
+     * @param speechId Die ID der gesuchten Rede.
+     * @return Eine Liste von Rededaten, die der gesuchten ID entsprechen.
+     */
+    public List<Map<String, Object>> searchSpeechById(String speechId) {
+        return null;
     }
 
     @Override
