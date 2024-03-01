@@ -36,7 +36,7 @@ public class MongoDBConnectionHandler {
 
         Properties connectionInfo = new Properties();
 
-        try (FileInputStream inputInfo = new FileInputStream("./src/main/resources/ConfigFile.txt")) {
+        try (FileInputStream inputInfo = new FileInputStream("./src/main/resources/database_config/ConfigFile.txt")) {
             connectionInfo.load(inputInfo);
 
             String hostName = connectionInfo.getProperty("remote_host");
