@@ -4,4 +4,3 @@ remote_user = Project_002_02
 remote_password = CHANGE_ME
 remote_port = 27020
 remote_collection = insight
-
