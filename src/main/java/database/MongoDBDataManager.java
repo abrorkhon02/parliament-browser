@@ -21,11 +21,9 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
 
     /**
      * Konstruktor, der eine Verbindung zur MongoDB-Datenbank herstellt und die Datenbank initialisiert.
-     *
-     * @param properties Die Konfigurationseigenschaften für die Datenbankverbindung.
      */
-    public MongoDBDataManager(Properties properties) {
-        this.connectionHandler = new MongoDBConnectionHandler();
+    public MongoDBDataManager(MongoDBConnectionHandler connectionHandler) {
+        this.connectionHandler = connectionHandler;
         this.database = this.connectionHandler.getDatabase();
     }
 
