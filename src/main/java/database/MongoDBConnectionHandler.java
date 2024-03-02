@@ -49,9 +49,9 @@ public class MongoDBConnectionHandler {
             MongoCredential credential = MongoCredential.createCredential(userName, databaseName,
                     password.toCharArray());
 
-            MongoClient mongoClient = new MongoClient(new ServerAddress(hostName, port), List.of(credential));
+            this.mongoClient = new MongoClient(new ServerAddress(hostName, port), List.of(credential));
+            this.database = this.mongoClient.getDatabase(databaseName);
 
-            MongoDatabase database = mongoClient.getDatabase(databaseName);
             this.abgeordneteCollection = database.getCollection("abgeordnete");
             this.redeCollection = database.getCollection("reden");
             this.nlpCollection = database.getCollection("NLPResults");
