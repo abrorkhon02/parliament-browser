@@ -81,7 +81,6 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         if (!fehlendeTagesordnungenDocs.isEmpty()) {
             tagesordnungenCollection.insertMany(fehlendeTagesordnungenDocs);
         }
-
     }
 
     @Override
