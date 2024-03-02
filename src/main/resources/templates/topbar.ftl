@@ -43,7 +43,7 @@
         h1  {
             flex-grow: 1; /* Allows the title to take up flex space */
             position: absolute;
-            left: 30%;
+            left: 20%;
         }
     </style>
 </head>

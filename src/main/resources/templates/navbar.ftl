@@ -43,13 +43,16 @@
             text-align: center;
             display: flex;
             transition: all 0.5s ease;
-            margin: 10px 0 0 10px;
+            margin: 0;
+            height: 75px;
         }
 
         .logo img {
             width: 45px;
             height: 45px;
             border-radius: 50%;
+            margin-top: 5px;
+            margin-left: 15px;
         }
 
         .logo span {
@@ -57,6 +60,7 @@
             padding-left: 15px;
             font-size: 18px;
             text-transform: uppercase;
+            margin-top: 5px;
         }
 
         a {
