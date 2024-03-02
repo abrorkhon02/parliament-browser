@@ -10,8 +10,7 @@ import freemarker.template.Configuration;
 import helper.nlp.NLPHandler;
 import org.bson.Document;
 import org.bson.conversions.Bson;
-import spark.ModelAndView;
-import spark.Spark;
+import spark.*;
 import spark.template.freemarker.FreeMarkerEngine;
 
 import java.io.File;
@@ -19,6 +18,7 @@ import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
+import static spark.Spark.post;
 
 public class RestHandler implements RestHandlerInterface {
 
@@ -30,11 +30,6 @@ public class RestHandler implements RestHandlerInterface {
     private MongoCollection<Document> redenCollection;
     private MongoCollection<Document> nlpCollection;
 
-    public void initTest() throws Exception {
-        Spark.port(8080);
-        Spark.init();
-        setupFreeMarker();
-    }
 
     @Override
     public void init(MongoDBDataManager dataManager) throws Exception {
@@ -125,16 +120,64 @@ public class RestHandler implements RestHandlerInterface {
             return new ModelAndView(attributes, "meineDaten.ftl");
         }, new FreeMarkerEngine(cf));
 
-        Spark.get("/login", "text/html", (req, res) -> {
+        post("/guest-add", (req, res) -> {
+            String login = req.queryParams("login");
+            String password = req.queryParams("password");
+            Map<String, Object> model = new HashMap<>();
 
+            if (login != null && !login.isEmpty() && password != null && !password.isEmpty()) {
+                boolean userCreated = dataManager.createGuestUser(login, password);
+                if (userCreated) {
+                    res.redirect("/login");
+                    return null;
+                } else {
+                    model.put("error", "User with this login already exists");
+                    return new ModelAndView(model, "createUser.ftl");
+                }
+            } else {
+                res.status(400);
+                model.put("error", "Invalid login or password.");
+                return new ModelAndView(model, "createUser.ftl");
+            }
+        }, new FreeMarkerEngine(cf));
+
+
+        Spark.get("/create-user", (req, res) -> {
             Map<String, Object> attributes = new HashMap<>();
+            return new ModelAndView(attributes, "createUser.ftl");
+        }, new FreeMarkerEngine(cf));
 
+
+        Spark.get("/login", (req, res) -> {
+            Map<String, Object> attributes = new HashMap<>();
             return new ModelAndView(attributes, "login.ftl");
         }, new FreeMarkerEngine(cf));
 
+        post("/login", (Request req, Response res) -> {
+            String login = req.queryParams("login");
+            String password = req.queryParams("password");
+
+            if (dataManager.authenticateUser(login, password)) {
+                Session session = req.session(true);
+                session.attribute("user", login);
+                res.redirect("/home");
+            } else {
+                Map<String, Object> model = new HashMap<>();
+                model.put("error", "Invalid login or password.");
+                return new ModelAndView(model, "login.ftl");
+            }
+            return null;
+        }, new FreeMarkerEngine(cf));
+
+        Spark.get("/logout", (req, res) -> {
+            req.session().invalidate();
+            res.redirect("/login");
+            return null;
+        });
+
         //--------------------------------------------------------------------------------------------------------------
 
-        Spark.post("/debates-add", (req, res) -> {
+        post("/debates-add", (req, res) -> {
             // Logic to add a new debate
             return null;
         });
@@ -149,7 +192,7 @@ public class RestHandler implements RestHandlerInterface {
             return null;
         });
 
-        Spark.post("/user-add", (req, res) -> {
+        post("/user-add", (req, res) -> {
             // Logic to add a new user
             return null;
         });
@@ -164,7 +207,7 @@ public class RestHandler implements RestHandlerInterface {
             return null;
         });
 
-        Spark.post("/export-latex", (req, res) -> {
+        post("/export-latex", (req, res) -> {
             // Logic to export debates to LaTeX
             return null;
         });

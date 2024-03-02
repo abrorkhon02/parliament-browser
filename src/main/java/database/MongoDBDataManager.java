@@ -10,6 +10,7 @@ import data.impl.RedeImpl;
 import data.impl.TagesordnungImpl;
 import org.bson.Document;
 import org.bson.conversions.Bson;
+import org.mindrot.jbcrypt.BCrypt;
 
 import javax.print.Doc;
 import java.util.*;
@@ -22,10 +23,9 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
     /**
      * Konstruktor, der eine Verbindung zur MongoDB-Datenbank herstellt und die Datenbank initialisiert.
      *
-     * @param properties Die Konfigurationseigenschaften für die Datenbankverbindung.
      */
-    public MongoDBDataManager(Properties properties) {
-        this.connectionHandler = new MongoDBConnectionHandler();
+    public MongoDBDataManager(MongoDBConnectionHandler connectionHandler) {
+        this.connectionHandler = connectionHandler;
         this.database = this.connectionHandler.getDatabase();
     }
 
@@ -154,4 +154,65 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         MongoCollection<Document> collection = database.getCollection(collectionName);
         return collection.deleteOne(filter);
     }
+
+    /**
+     * Authentifiziert einen Benutzer anhand von Login und Passwort.
+     *
+     * @author Abrorkhon Azimov
+     * @param login    Der Login des Benutzers, die zur Authentifizierung verwendet wird.
+     * @param password Das Passwort des Benutzers für die Authentifizierung.
+     * @return True, wenn die Authentifizierung erfolgreich ist, sonst False.
+     */
+    public boolean authenticateUser(String login, String password) {
+        MongoCollection<Document> users = connectionHandler.getUserCollection();
+        Document user = users.find(Filters.eq("login", login)).first();
+        if (user != null) {
+            String storedPasswordHash = user.getString("passwordHash");
+            return BCrypt.checkpw(password, storedPasswordHash);
+        }
+        return false;
+    }
+
+    /**
+     * Erstellt einen neuen Benutzer mit einem gehashten Passwort und speichert ihn in der Datenbank.
+     *
+     * @param login    Der Login des Benutzers.
+     * @param password Das Passwort des Benutzers.
+     */
+    public boolean createAdminUser(String login, String password) {
+        MongoCollection<Document> userCollection = connectionHandler.getUserCollection();
+        Document existingUser = userCollection.find(Filters.eq("login", login)).first();
+        if (existingUser == null) {
+            String hashedPassword = BCrypt.hashpw(password, BCrypt.gensalt());
+            Document adminUser = new Document("login", login)
+                    .append("passwordHash", hashedPassword)
+                    .append("role", "admin");
+            userCollection.insertOne(adminUser);
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    /**
+     * Erstellt einen neuen Gast-Benutzer mit einem gehashten Passwort und speichert ihn in der Datenbank.
+     *
+     * @param login    Der Login des Benutzers.
+     * @param password Das Passwort des Benutzers.
+     */
+    public boolean createGuestUser(String login, String password) {
+        MongoCollection<Document> userCollection = connectionHandler.getUserCollection();
+        Document existingUser = userCollection.find(Filters.eq("login", login)).first();
+        if (existingUser == null) {
+            String hashedPassword = BCrypt.hashpw(password, BCrypt.gensalt());
+            Document guestUser = new Document("login", login)
+                    .append("passwordHash", hashedPassword)
+                    .append("role", "guest");
+            userCollection.insertOne(guestUser);
+            return true;
+        } else {
+            return false;
+        }
+    }
+
 }

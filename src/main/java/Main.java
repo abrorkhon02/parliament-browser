@@ -1,4 +1,5 @@
 
+import database.MongoDBDataManager;
 import helper.rest.RestHandler;
 
 import database.MongoDBConnectionHandler;
@@ -14,8 +15,9 @@ public class Main {
         System.out.println("Visit Web Server through: http://localhost:8080/home");
 
         MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
+        MongoDBDataManager dataManager = new MongoDBDataManager(connectionHandler);
         connectionHandler.getAbgeordnetenCollection();
-        connectionHandler.close();
-        restHandler.initTest();
+//        dataManager.createAdminUser("asimov", "123456");
+        restHandler.init(dataManager);
     }
 }

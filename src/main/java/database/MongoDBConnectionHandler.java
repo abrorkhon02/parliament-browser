@@ -24,6 +24,7 @@ public class MongoDBConnectionHandler {
     public MongoCollection<Document> nlpCollection;
     public MongoCollection<Document> tagesordnungenCollection;
     public MongoCollection<Document> sitzungCollection;
+    public MongoCollection<Document> userCollection;
     private MongoClient mongoClient;
     private MongoDatabase database;
 
@@ -49,14 +50,15 @@ public class MongoDBConnectionHandler {
             MongoCredential credential = MongoCredential.createCredential(userName, databaseName,
                     password.toCharArray());
 
-            MongoClient mongoClient = new MongoClient(new ServerAddress(hostName, port), List.of(credential));
+            this.mongoClient = new MongoClient(new ServerAddress(hostName, port), List.of(credential));
+            this.database = this.mongoClient.getDatabase(databaseName);
 
-            MongoDatabase database = mongoClient.getDatabase(databaseName);
             this.abgeordneteCollection = database.getCollection("abgeordnete");
             this.redeCollection = database.getCollection("reden");
             this.nlpCollection = database.getCollection("NLPResults");
             this.tagesordnungenCollection = database.getCollection("Tagesordnungen");
             this.sitzungCollection = database.getCollection("Sitzungen");
+            this.userCollection = database.getCollection("users");
 
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -118,5 +120,16 @@ public class MongoDBConnectionHandler {
      */
     public MongoCollection<Document> getTagesordnungenCollection() {
         return  this.tagesordnungenCollection;
+    }
+
+    /**
+     * @author Abrorkhon Azimov
+     * Ruft die Collection von Benutzerdokumenten aus der MongoDB.
+     * Diese Methode gibt die Collection zurück, die die Benutzerdaten enthält.
+     *
+     * @return Die MongoCollection von Benutzerdokumenten.
+     */
+    public MongoCollection<Document> getUserCollection() {
+        return this.userCollection;
     }
 }
