@@ -1,5 +1,122 @@
 package database;
 
+import com.mongodb.MongoClient;
+import com.mongodb.MongoCredential;
+import com.mongodb.ServerAddress;
+import com.mongodb.client.MongoCollection;
+import com.mongodb.client.MongoDatabase;
+import org.bson.Document;
+
+import javax.print.Doc;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.util.List;
+import java.util.Properties;
+
+/**
+ * Connection handler für die Mongo Datenbank. Liest die relevanten Verbindungsinfos aus der ConfigFile.txt aus dem
+ * Resource Ordner ein.
+ */
 public class MongoDBConnectionHandler {
 
+    public MongoCollection<Document> abgeordneteCollection;
+    public MongoCollection<Document> redeCollection;
+    public MongoCollection<Document> nlpCollection;
+    public MongoCollection<Document> tagesordnungenCollection;
+    public MongoCollection<Document> sitzungCollection;
+    private MongoClient mongoClient;
+    private MongoDatabase database;
+
+    /**
+     * Konstruktor für die MongoDBConnection. Liest die Daten für die Datenbank aus einer Datei "ConfigFile.txt"
+     * ein und stellt mit diesen Informationen eine Verbindung zur Datenbank her. Initialisiert außerdem die
+     * Collections für die Objekte.
+     */
+    public MongoDBConnectionHandler() {
+
+        Properties connectionInfo = new Properties();
+
+        try (FileInputStream inputInfo = new FileInputStream("./src/main/resources/database_config/ConfigFile.txt")) {
+            connectionInfo.load(inputInfo);
+
+            String hostName = connectionInfo.getProperty("remote_host");
+            String databaseName = connectionInfo.getProperty("remote_database");
+            String userName = connectionInfo.getProperty("remote_user");
+            String password = connectionInfo.getProperty("remote_password");
+            int port = Integer.parseInt(connectionInfo.getProperty("remote_port"));
+            String collection = connectionInfo.getProperty("remote_collection");
+
+            MongoCredential credential = MongoCredential.createCredential(userName, databaseName,
+                    password.toCharArray());
+
+            MongoClient mongoClient = new MongoClient(new ServerAddress(hostName, port), List.of(credential));
+
+            MongoDatabase database = mongoClient.getDatabase(databaseName);
+            this.abgeordneteCollection = database.getCollection("abgeordnete");
+            this.redeCollection = database.getCollection("reden");
+            this.nlpCollection = database.getCollection("NLPResults");
+            this.tagesordnungenCollection = database.getCollection("Tagesordnungen");
+            this.sitzungCollection = database.getCollection("Sitzungen");
+
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+    }
+
+    /**
+     * Schließt die Verbindung zur MongoDB-Datenbank.
+     */
+    public void close() {
+        if (mongoClient != null) {
+            mongoClient.close();
+        }
+    }
+
+    /**
+     * Gibt die MongoDatabase-Instanz zurück, um Operationen auszuführen.
+     *
+     * @return Die MongoDatabase-Instanz.
+     */
+    public MongoDatabase getDatabase() {
+        return database;
+    }
+
+    /**
+     * Getter für die Abgeordnetencollection
+     *
+     * @return die Collection für die Abgeordneten
+     */
+    public MongoCollection<Document> getAbgeordnetenCollection() {
+        return this.abgeordneteCollection;
+    }
+
+
+    /**
+     * Getter für die Redecolelction
+     *
+     * @return die Collection für die Reden
+     */
+    public MongoCollection<Document> getRedeCollection() {
+        return this.redeCollection;
+    }
+
+
+    /**
+     * Getter für die NLPCollection
+     *
+     * @return NLPCollection
+     */
+    public MongoCollection<Document> getNlpCollection() {
+        return  this.nlpCollection;
+    }
+
+    /**
+     * Getter für die TagesordnungCollection
+     *
+     * @return TagesordnungCollection
+     */
+    public MongoCollection<Document> getTagesordnungenCollection() {
+        return  this.tagesordnungenCollection;
+    }
 }

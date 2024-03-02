@@ -1,4 +1,8 @@
+
 import helper.rest.RestHandler;
+
+import database.MongoDBConnectionHandler;
+
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -8,6 +12,9 @@ public class Main {
         //Testing REST--------------------------------------------------------------------------------------------------
         RestHandler restHandler = new RestHandler();
         System.out.println("Visit Web Server through: http://localhost:8080/home");
-        restHandler.initTest();
+
+        MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
+        connectionHandler.getAbgeordnetenCollection();
+        connectionHandler.close();
     }
 }
