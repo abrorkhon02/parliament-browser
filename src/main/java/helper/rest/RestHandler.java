@@ -1,6 +1,9 @@
 package helper.rest;
 
+import com.google.gson.Gson;
 import com.mongodb.client.*;
+import com.mongodb.client.model.Accumulators;
+import com.mongodb.client.model.Aggregates;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Projections;
 import data.api.RestHandlerInterface;
@@ -16,6 +19,7 @@ import spark.template.freemarker.FreeMarkerEngine;
 
 import java.io.File;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
@@ -26,15 +30,11 @@ public class RestHandler implements RestHandlerInterface {
     private MongoDBDataManager dataManager;
     private NLPHandler nlpHandler;
 
+    public static Gson gson = new Gson();
+
     private MongoCollection<Document> abgeordnetenCollection;
     private MongoCollection<Document> redenCollection;
     private MongoCollection<Document> nlpCollection;
-
-    public void initTest() throws Exception {
-        Spark.port(8080);
-        Spark.init();
-        setupFreeMarker();
-    }
 
     @Override
     public void init(MongoDBDataManager dataManager) throws Exception {
@@ -72,6 +72,9 @@ public class RestHandler implements RestHandlerInterface {
         Spark.get("/dashboard", "text/html", (req, res) -> {
 
             Map<String, Object> attributes = new HashMap<>();
+            attributes.put("speechCountData", gson.toJson(fetchSpeechCountBySpeaker()));
+            attributes.put("sentimentData", gson.toJson(fetchSentimentsFromDB()));
+            attributes.put("namedEntitieData", gson.toJson(fetchNamedEntitiesFromDB()));
 
             return new ModelAndView(attributes, "dashboard.ftl");
         }, new FreeMarkerEngine(cf));
@@ -398,5 +401,84 @@ public class RestHandler implements RestHandlerInterface {
             speechesData.add(speechMap);
         }
         return speechesData;
+    }
+
+    public Map<String, Long> fetchSpeechCountBySpeaker() {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("speech");
+        Map<String, Long> speechCount = new HashMap<>();
+        collection.aggregate(
+                Arrays.asList(
+                        Aggregates.group("$speaker", Accumulators.sum("count", 1))
+                )
+        ).forEach((Consumer<? super Document>) doc -> {
+            Number count = (Number) doc.get("count"); // Retrieve count as Number
+            speechCount.put(doc.getString("_id"), count.longValue()); // Convert to Long
+        });
+        return speechCount;
+    }
+
+    public List<Map<String, Object>> fetchNamedEntitiesFromDB() {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_results_abrami");
+
+        // Adjust the projection to only include ID and NamedEntities
+        Bson projectionFields = Projections.fields(
+                Projections.include("ID", "NamedEntities")
+        );
+
+        FindIterable<Document> documents = collection.find().projection(projectionFields);
+        List<Map<String, Object>> namedEntitiesData = new ArrayList<>();
+
+        for (Document doc : documents) {
+            String id = doc.getString("ID");
+            // Directly retrieve NamedEntities without fetching Sentences
+            List<String> namedEntities = (List<String>) doc.get("NamedEntities");
+
+            Map<String, Object> entitiesMap = new HashMap<>();
+            entitiesMap.put("ID", id);
+            entitiesMap.put("NamedEntities", namedEntities);
+
+            namedEntitiesData.add(entitiesMap);
+        }
+        return namedEntitiesData;
+    }
+
+    public List<Map<String, Object>> fetchSentimentsFromDB() {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_results_abrami");
+
+        // Adjust projection to only include Sentences (assuming Sentiment data is within Sentences)
+        Bson projectionFields = Projections.fields(
+                Projections.include("ID", "Sentences.Sentiment")
+        );
+
+        FindIterable<Document> documents = collection.find().projection(projectionFields);
+        List<Map<String, Object>> sentimentsData = new ArrayList<>();
+
+        for (Document doc : documents) {
+            String id = doc.getString("ID");
+            List<Map<String, Object>> sentences = (List<Map<String, Object>>) doc.get("Sentences");
+
+            List<Map<String, Object>> sentencesWithSentiment = new ArrayList<>();
+            if (sentences != null) {
+                for (Map<String, Object> sentenceDoc : sentences) {
+                    // Extract only the Sentiment data
+                    if(sentenceDoc.containsKey("Sentiment")) {
+                        Map<String, Object> sentimentMap = new HashMap<>();
+                        sentimentMap.put("Sentiment", sentenceDoc.get("Sentiment"));
+                        sentencesWithSentiment.add(sentimentMap);
+                    }
+                }
+            }
+            Map<String, Object> sentimentDataMap = new HashMap<>();
+            sentimentDataMap.put("ID", id);
+            sentimentDataMap.put("Sentences", sentencesWithSentiment);
+
+            sentimentsData.add(sentimentDataMap);
+        }
+        return sentimentsData;
+    }
+
+    @Override
+    public List<Map<String, Object>> getNLP() {
+        return null;
     }
 }

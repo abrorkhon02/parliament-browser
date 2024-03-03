@@ -11,7 +11,6 @@ import data.impl.TagesordnungImpl;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 
-import javax.print.Doc;
 import java.util.*;
 
 public class MongoDBDataManager implements MongoDBDataManagerInterface {
@@ -24,7 +23,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      *
      * @param properties Die Konfigurationseigenschaften für die Datenbankverbindung.
      */
-    public MongoDBDataManager(Properties properties) {
+    public MongoDBDataManager(MongoDBConnectionHandler properties) {
         this.connectionHandler = new MongoDBConnectionHandler();
         this.database = this.connectionHandler.getDatabase();
     }
