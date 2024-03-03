@@ -6,9 +6,8 @@ import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.stream.Collectors;
 
 public class RedenScraper {
     /**
@@ -18,51 +17,61 @@ public class RedenScraper {
      * @throws Exception
      * @example use "https://www.bundestag.de/ajax/filterlist/de/services/opendata/866354-866354" and "https://www.bundestag.de/ajax/filterlist/de/services/opendata/543410-543410"
      */
-    public static Set<String> bundestagXmlLinkScraper(String rawUrl) throws Exception {
+    public static List<String> bundestagXmlLinkScraper(String rawUrl) throws Exception {
         Document initialDoc = Jsoup.connect(rawUrl + "?limit=10&noFilterSet=true&offset=0").get();
         int dataHits = Integer.parseInt(initialDoc.select("body").first().child(0).attr("data-hits"));
-        Set<String> xmlLinkSet = new HashSet<>(0);
+        List<String> xmlLinkList = new ArrayList<>(0);
         int offset = 0;
         while (offset < dataHits) {
             String fullUrl = rawUrl + "?limit=10&noFilterSet=true&offset=" + offset;
             Document doc = Jsoup.connect(fullUrl).get();
             Elements trRows = doc.select("table.bt-table-data tbody tr");
             for (Element row : trRows) {
-//                //descritption part --- maybe useful to check if it already exists?
-//                Element descriptionElement = row.selectFirst("div.bt-documents-description p strong");
-//                String xmlDescription = "";
-//                if (descriptionElement != null) {
-//                    xmlDescription = descriptionElement.text().trim();
-//                }
-                //link part
                 Element xmlLinkElement = row.selectFirst("a.bt-link-dokument");
                 if (xmlLinkElement != null) {
                     String xmlUrl = xmlLinkElement.attr("href");
-                    xmlLinkSet.add("https://www.bundestag.de" + xmlUrl);
+                    xmlLinkList.add("https://www.bundestag.de" + xmlUrl);
                 }
             }
             offset += 10; // Iterates through all offsets
         }
-        return xmlLinkSet;
+        return xmlLinkList;
     }
-
-//    public static Set<org.w3c.dom.Document> linkToDocSet(Set<String> linkSet) throws Exception {
-//        Set<org.w3c.dom.Document> xmlSet = new HashSet<>(0);
-//        for (String url : linkSet){
-//            try {
-//                URL fullUrl = new URL(url);
-//                InputStream stream = fullUrl.openStream();
-//                DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
-//                DocumentBuilder db = dbf.newDocumentBuilder();
-//                org.w3c.dom.Document dDoc = db.parse(stream);
-//                dDoc.getDocumentElement().normalize();
-//
-//                xmlSet.add(dDoc);
-//                stream.close();
-//            } catch (Exception e) {
-//                e.printStackTrace();
-//            }
-//        }
-//        return xmlSet;
-//    }
+    /**
+     * Scrapes a given Bundestag URL for XML file links, focusing on updates beyond a specified number of already processed files.
+     *
+     * @param rawUrl The base URL of the Bundestag filterlist page (without UTM parameters).
+     * @param alreadyProcessedProtocols The number of XML files already processed (likely from a previous data set).
+     * @return A List of Strings containing URLs directly pointing to XML files.
+     * @throws Exception If network or parsing errors occur.
+     * @example
+     *   To start with a fresh scrape:
+     *      bundestagXmlLinkScraperUpdate("https://www.bundestag.de/ajax/filterlist/de/services/opendata/866354-866354", 0);
+     *   To update a previous scrape where you processed 500 XML files:
+     *      bundestagXmlLinkScraperUpdate("https://www.bundestag.de/ajax/filterlist/de/services/opendata/866354-866354", 500);
+     */
+    public static List<String> bundestagXmlLinkScraperUpdate(String rawUrl, int alreadyProcessedProtocols) throws Exception {
+        alreadyProcessedProtocols -= 239; // number of protocols from the 19th period.
+        Document initialDoc = Jsoup.connect(rawUrl + "?limit=10&noFilterSet=true&offset=0").get();
+        int dataHits = Integer.parseInt(initialDoc.select("body").first().child(0).attr("data-hits"));
+        List<String> xmlLinkList = new ArrayList<>(0);
+        int offset = 0;
+        while (offset < dataHits) {
+            String fullUrl = rawUrl + "?limit=10&noFilterSet=true&offset=" + offset;
+            Document doc = Jsoup.connect(fullUrl).get();
+            Elements trRows = doc.select("table.bt-table-data tbody tr");
+            for (Element row : trRows) {
+                Element xmlLinkElement = row.selectFirst("a.bt-link-dokument");
+                if (xmlLinkElement != null) {
+                    String xmlUrl = xmlLinkElement.attr("href");
+                    xmlLinkList.add("https://www.bundestag.de" + xmlUrl);
+                }
+            }
+            offset += 10; // Iterates through all offsets
+        }
+        List<String> updateList = xmlLinkList.stream()
+                .limit(dataHits-alreadyProcessedProtocols)
+                .collect(Collectors.toList());
+        return updateList;
+    }
 }
