@@ -34,7 +34,7 @@ public class AbgeordnetenImport {
 
         Set<AbgeordnetenImpl> abgeordnetenSet = new HashSet<>();
 
-        Path directoryStammdaten = Paths.get("./src/main/resources/MdB-Stammdaten/");
+        Path directoryStammdaten = Paths.get("./src/main/resources/abgeordneten_stammdaten/MdB-Stammdaten/");
 
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(directoryStammdaten, "*xml")) {
             for (Path file : stream) {
@@ -105,9 +105,5 @@ public class AbgeordnetenImport {
         }
 
         return abgeordnetenSet;
-    }
-
-    public static class RedenScraper {
-
     }
 }

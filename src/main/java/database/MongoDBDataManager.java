@@ -6,10 +6,12 @@ import com.mongodb.client.result.UpdateResult;
 import data.api.MongoDBDataManagerInterface;
 import com.mongodb.client.model.Filters;
 import data.impl.AbgeordnetenImpl;
+import data.impl.KommentarImpl;
 import data.impl.RedeImpl;
 import data.impl.TagesordnungImpl;
 import org.bson.Document;
 import org.bson.conversions.Bson;
+import org.texttechnologylab.project.data.Rede;
 
 import javax.print.Doc;
 import java.util.*;
@@ -21,11 +23,9 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
 
     /**
      * Konstruktor, der eine Verbindung zur MongoDB-Datenbank herstellt und die Datenbank initialisiert.
-     *
-     * @param properties Die Konfigurationseigenschaften für die Datenbankverbindung.
      */
-    public MongoDBDataManager(Properties properties) {
-        this.connectionHandler = new MongoDBConnectionHandler();
+    public MongoDBDataManager(MongoDBConnectionHandler connectionHandler) {
+        this.connectionHandler = connectionHandler;
         this.database = this.connectionHandler.getDatabase();
     }
 
@@ -153,5 +153,25 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
     public DeleteResult deleteDoc(String collectionName, Bson filter) {
         MongoCollection<Document> collection = database.getCollection(collectionName);
         return collection.deleteOne(filter);
+    }
+
+    public List<KommentarImpl> fetchSomeComments(int limit) {
+        List<KommentarImpl> commentsList = new ArrayList<>();
+        MongoCollection<Document> collection = database.getCollection("Kommentare");
+        for (Document doc : collection.find().limit(limit)) {
+            KommentarImpl comment = new KommentarImpl(doc);
+            commentsList.add(comment);
+        }
+        return commentsList;
+    }
+
+    public List<RedeImpl> fetchSomeSpeeches(int limit) {
+        List<RedeImpl> speechesList = new ArrayList<>();
+        MongoCollection<Document> collection = database.getCollection("Reden");
+        for (Document doc : collection.find().limit(limit)) {
+            RedeImpl speech = new RedeImpl(doc);
+            speechesList.add(speech);
+        }
+        return speechesList;
     }
 }

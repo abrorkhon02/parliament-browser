@@ -24,6 +24,7 @@ public class MongoDBConnectionHandler {
     public MongoCollection<Document> nlpCollection;
     public MongoCollection<Document> tagesordnungenCollection;
     public MongoCollection<Document> sitzungCollection;
+    public MongoCollection<Document> kommentareCollection;
     private MongoClient mongoClient;
     private MongoDatabase database;
 
@@ -49,14 +50,15 @@ public class MongoDBConnectionHandler {
             MongoCredential credential = MongoCredential.createCredential(userName, databaseName,
                     password.toCharArray());
 
-            MongoClient mongoClient = new MongoClient(new ServerAddress(hostName, port), List.of(credential));
+            this.mongoClient = new MongoClient(new ServerAddress(hostName, port), List.of(credential));
+            this.database = this.mongoClient.getDatabase(databaseName);
 
-            MongoDatabase database = mongoClient.getDatabase(databaseName);
-            this.abgeordneteCollection = database.getCollection("abgeordnete");
-            this.redeCollection = database.getCollection("reden");
+            this.abgeordneteCollection = database.getCollection("Abgeordnete");
+            this.redeCollection = database.getCollection("Reden");
             this.nlpCollection = database.getCollection("NLPResults");
             this.tagesordnungenCollection = database.getCollection("Tagesordnungen");
             this.sitzungCollection = database.getCollection("Sitzungen");
+            this.kommentareCollection = database.getCollection("Kommentare");
 
         } catch (IOException e) {
             throw new RuntimeException(e);
