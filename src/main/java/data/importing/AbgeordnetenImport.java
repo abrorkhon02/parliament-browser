@@ -106,8 +106,4 @@ public class AbgeordnetenImport {
 
         return abgeordnetenSet;
     }
-
-    public static class RedenScraper {
-
-    }
 }
