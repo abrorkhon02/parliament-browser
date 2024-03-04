@@ -1,4 +1,6 @@
+import data.impl.RedeImpl;
 import data.importing.BildScraper;
+import data.importing.RedenImport;
 import data.importing.RedenScraper;
 import org.bson.Document;
 
@@ -31,6 +33,21 @@ public class MainTestMarius {
             List<Document> bildListe = new ArrayList<>(BildScraper.bundestagPictureLinkScraper("Lindner", "Christian"));
             for (Document d: bildListe) {
                 System.out.println(d);
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        //-------------------------------ParsingTest----------------------------------
+        try {
+            List<RedeImpl> redenListe = new ArrayList<>(0);
+            RedenImport redenImport = new RedenImport();
+            redenListe = redenImport.importReden(xmlLinkListTestUpdate);
+            System.out.println("ParsingTest hat geklappt");
+            System.out.println("Anzahl der geparsten Reden: "+ redenListe.size());
+            for (RedeImpl r:redenListe) {
+                System.out.println(r.getId());
+                System.out.println(r.getRednerId());
+                System.out.println(r.getText());
             }
         } catch (Exception e) {
             throw new RuntimeException(e);
