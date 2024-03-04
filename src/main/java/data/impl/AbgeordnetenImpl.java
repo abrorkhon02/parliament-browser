@@ -3,6 +3,8 @@ package data.impl;
 import data.api.AbgeordneterInterface;
 import org.bson.Document;
 import org.texttechnologylab.project.data.Fraktion;
+
+import javax.print.Doc;
 import java.util.*;
 
 public class AbgeordnetenImpl implements AbgeordneterInterface {
@@ -25,6 +27,7 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
     private Set<Fraktion> fraktionen;
     private Set<RedeImpl> reden;
     private List<Integer> wahlperioden;
+    private List<Document> bilder;
 
     public AbgeordnetenImpl(String name, String vorname, String ortszusatz, String adelssuffix, String anrede,
                                   String akadTitel, java.sql.Date geburtsDatum, String geburtsOrt, java.sql.Date sterbeDatum,
@@ -273,5 +276,15 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
 
     public List<Integer> getWahlperioden() {
         return wahlperioden;
+    }
+
+
+    public List<Document> getBilder() {
+        return bilder;
+    }
+
+
+    public void setBilder(List<Document> bilder) {
+        this.bilder = bilder;
     }
 }

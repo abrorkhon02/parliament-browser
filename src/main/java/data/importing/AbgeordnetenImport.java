@@ -30,7 +30,7 @@ public class AbgeordnetenImport {
      * @return Set mit den Abgeordneten
      * @throws IOException ist nötig hier
      */
-    public Set<AbgeordnetenImpl> importAbgeordnete() throws IOException {
+    public Set<AbgeordnetenImpl> importAbgeordnete() throws Exception {
 
         Set<AbgeordnetenImpl> abgeordnetenSet = new HashSet<>();
 
@@ -103,7 +103,21 @@ public class AbgeordnetenImport {
         } catch (ParserConfigurationException | SAXException | ParseException e) {
             throw new RuntimeException(e);
         }
+        abgeordnetenBilderMatchen(abgeordnetenSet);
 
         return abgeordnetenSet;
+    }
+
+    /**
+     * weißt den importierten Abgeordneten die gescrapten Bilder zu
+     *
+     * @param abgeordnetenSet importierte abgeordnete
+     * @throws Exception Wenn ein Fehler auftritt
+     */
+    public void abgeordnetenBilderMatchen(Set<AbgeordnetenImpl> abgeordnetenSet) throws Exception {
+        for (AbgeordnetenImpl abgeordneter : abgeordnetenSet) {
+            List<org.bson.Document> bilderListe = BildScraper.bundestagPictureLinkScraper(abgeordneter.getName(), abgeordneter.getVorname());
+            abgeordneter.setBilder(bilderListe);
+        }
     }
 }

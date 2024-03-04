@@ -21,7 +21,12 @@ public class Main {
             System.out.println("Datamanager falsch");
         }
         AbgeordnetenImport abgeordnetenImport = new AbgeordnetenImport();
-        Set<AbgeordnetenImpl> abgeordnetenSet = abgeordnetenImport.importAbgeordnete();
+        Set<AbgeordnetenImpl> abgeordnetenSet = null;
+        try {
+            abgeordnetenSet = abgeordnetenImport.importAbgeordnete();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
         if (abgeordnetenSet.isEmpty()) {
             System.out.println("import falsch");
         }
