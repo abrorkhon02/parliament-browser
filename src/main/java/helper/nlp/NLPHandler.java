@@ -12,24 +12,28 @@ import de.tudarmstadt.ukp.dkpro.core.api.segmentation.type.Sentence;
 import de.tudarmstadt.ukp.dkpro.core.api.segmentation.type.Token;
 import de.tudarmstadt.ukp.dkpro.core.api.syntax.type.dependency.Dependency;
 import org.apache.uima.UIMAException;
+import org.apache.uima.cas.impl.XCASDeserializer;
+import org.apache.uima.cas.impl.XmiCasSerializer;
 import org.apache.uima.fit.factory.JCasFactory;
 import org.apache.uima.fit.util.JCasUtil;
 import org.apache.uima.jcas.JCas;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
+import org.glassfish.hk2.api.messaging.Topic;
 import org.hucompute.textimager.uima.type.GerVaderSentiment;
+import org.hucompute.textimager.uima.type.category.CategoryCoveredTagged;
 import org.texttechnologylab.DockerUnifiedUIMAInterface.DUUIComposer;
 import org.texttechnologylab.DockerUnifiedUIMAInterface.driver.DUUIRemoteDriver;
 import org.texttechnologylab.DockerUnifiedUIMAInterface.lua.DUUILuaContext;
 import org.apache.uima.jcas.tcas.Annotation;
 import org.xml.sax.SAXException;
 
+import javax.print.Doc;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 public class NLPHandler implements NLPHandlerInterface {
@@ -198,7 +202,7 @@ public class NLPHandler implements NLPHandlerInterface {
      * @throws SAXException Wenn ein Fehler beim Deserialisieren auftritt.
      * @throws UIMAException Wenn ein Fehler bei der Verarbeitung auftritt.
      */
-    public static Document extractNLPResults(JCas jCas) throws IOException, SAXException, UIMAException {
+    public Document extractNLPResults(JCas jCas) throws Exception {
         Document nlpResults = new Document();
 
         // Extrahieren aller Annotationen
@@ -231,6 +235,14 @@ public class NLPHandler implements NLPHandlerInterface {
                         .append("dependent", dep.getDependent().getCoveredText()))
                 .collect(Collectors.toList());
         nlpResults.append("dependencies", dependencies);
+
+        //Topics
+        List<Document> topics = JCasUtil.select(jCas, CategoryCoveredTagged.class).stream()
+                .map(topic -> new Document("value", topic.getValue())
+                        .append("score", topic.getScore())
+                        .append("tags", topic.getTags()))
+                .collect(Collectors.toList());
+        nlpResults.append("topics", topics);
 
         String serializedJCas = serializeNLPData(jCas);
 //        JCas deserializedJCas = deserializeNLPResults(serializedJCas);
@@ -275,13 +287,18 @@ public class NLPHandler implements NLPHandlerInterface {
     }
 
     @Override
-    public void serializeNLPData(JCas jCas) throws Exception {
-
+    public String serializeNLPData(JCas jCas) throws Exception {
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        XmiCasSerializer.serialize(jCas.getCas(), outputStream);
+        return outputStream.toString();
     }
 
     @Override
-    public Document deserializeNLPData(String filePath) throws Exception, ClassNotFoundException {
-        return null;
+    public JCas deserializeNLPData(String serializedResult) throws Exception, ClassNotFoundException {
+        JCas jcas = JCasFactory.createJCas();
+        ByteArrayInputStream inputStream = new ByteArrayInputStream(serializedResult.getBytes());
+        XCASDeserializer.deserialize(inputStream, jcas.getCas());
+        return jcas;
     }
 
     /**
@@ -302,7 +319,7 @@ public class NLPHandler implements NLPHandlerInterface {
      * @param inDataManager  Ein MongoDBDataManager-Objekt für die Datenbankverbindung.
      */
     private static void updateMongoDBWithNLPResults(Document nlpResults, String documentId, MongoDBDataManager inDataManager) {
-        String inCollectionName = "nlp_results";
+        String inCollectionName = "NLPResults";
         MongoCollection<Document> collection = inDataManager.getDatabase().getCollection(inCollectionName);
 
         Document query = new Document("_id", documentId);

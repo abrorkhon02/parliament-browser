@@ -21,7 +21,7 @@ public interface NLPHandlerInterface {
      * @param jCas jcas was serialisiert werden soll
      * @throws Exception bei Fehlern während des Serialisierungsvorgangs.
      */
-    void serializeNLPData(JCas jCas) throws Exception;
+    String serializeNLPData(JCas jCas) throws Exception;
 
     /**
      * Deserialisiert die NLP-Analyseergebnisse von einer Datei.
@@ -31,5 +31,5 @@ public interface NLPHandlerInterface {
      * @throws Exception bei Fehlern während des Deserialisierungsvorgangs.
      * @throws ClassNotFoundException wenn die Klasse des serialisierten Objekts nicht gefunden wird.
      */
-    Document deserializeNLPData(String serializedResult) throws Exception, ClassNotFoundException;
+    JCas deserializeNLPData(String serializedResult) throws Exception, ClassNotFoundException;
 }
