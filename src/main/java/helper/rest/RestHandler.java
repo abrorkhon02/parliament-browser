@@ -19,6 +19,8 @@ import spark.*;
 import spark.template.freemarker.FreeMarkerEngine;
 
 import java.io.File;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
@@ -26,8 +28,7 @@ import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 import static helper.RoleChecker.hasRole;
-import static spark.Spark.halt;
-import static spark.Spark.post;
+import static spark.Spark.*;
 
 public class RestHandler implements RestHandlerInterface {
 
@@ -77,6 +78,14 @@ public class RestHandler implements RestHandlerInterface {
 
             return getModelAndViewWithSession(model, req, "dashboard.ftl");
         }, new FreeMarkerEngine(cf));
+
+        get("/speechesByDate", (req, res) -> {
+            String startDate = req.queryParams("start");
+            String endDate = req.queryParams("end");
+            Map<String, Long> speechesData = fetchSpeechCountByDate(startDate, endDate);
+            res.type("application/json");
+            return gson.toJson(speechesData);
+        });
 
         Spark.get("/abgeordnete", "text/html", (req, res) -> {
 
@@ -672,6 +681,42 @@ public class RestHandler implements RestHandlerInterface {
             sentimentsData.add(sentimentDataMap);
         }
         return sentimentsData;
+    }
+
+    public Map<String, Long> fetchSpeechCountByDate(String startDate, String endDate) {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("speech");
+
+        // Convert startDate and endDate from String to long
+        long startMillis = LocalDate.parse(startDate).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        long endMillis = LocalDate.parse(endDate).plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+
+        Bson matchStage = Aggregates.match(
+                Filters.and(
+                        Filters.gte("protocol.date", startMillis),
+                        Filters.lt("protocol.date", endMillis)
+                )
+        );
+
+        Bson groupStage = Aggregates.group("$speaker", Accumulators.sum("count", 1));
+
+        List<Bson> pipeline = Arrays.asList(matchStage, groupStage);
+        AggregateIterable<Document> result = collection.aggregate(pipeline);
+
+        Map<String, Long> speechCountBySpeaker = new HashMap<>();
+        for (Document doc : result) {
+            String speakerId = doc.getString("_id");
+            long count;
+            Object countObj = doc.get("count");
+            if (countObj instanceof Integer) {
+                count = ((Integer) countObj).longValue();
+            } else if (countObj instanceof Long) {
+                count = (Long) countObj;
+            } else {
+                throw new IllegalArgumentException("Count is not a recognized number type");
+            }
+            speechCountBySpeaker.put(speakerId, count);
+        }
+        return speechCountBySpeaker;
     }
 
     @Override
