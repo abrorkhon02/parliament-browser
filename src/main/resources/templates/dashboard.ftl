@@ -83,9 +83,22 @@
             stroke: #000;
             shape-rendering: crispEdges;
         }
+        .radar-chart .axis-label {
+            fill: #333;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+        }
+        .radar-area {
+            fill-opacity: 0.7;
+        }
+        .radar-area:hover {
+            fill-opacity: 0.9;
+        }
     </style>
 </head>
 <body id="page-body">
+<#include "topbar.ftl">
+<#include "navbar.ftl">
 <div class="selectors-container">
     <div class="selector">
         <label for="chartType">Choose a chart:</label>
@@ -189,8 +202,27 @@
     }
 
     function updateBarChart2(startDate, endDate) {
-        // Placeholder: Implement the logic to update the Sunburst diagram
-        console.log("Updating BarChart2 diagram for range:" + startDate + "to" + endDate);
+        // Construct the URL with query parameters for start and end dates
+        const url = "/speechesByDate?start=" + startDate + "&end=" + endDate;
+
+        // Fetch new data
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                // Convert the fetched data into the required format for drawing the bar chart
+                // Assuming data is in the format: { "speakerID1": count1, "speakerID2": count2, ... }
+                var updatedData = Object.keys(data).map(speakerID => ({
+                    speaker: speakerID,
+                    speeches: data[speakerID]
+                }));
+
+                // Remove previous chart before drawing a new one
+                d3.select("#bar-chart-redenProRedner svg").remove();
+
+                // Draw the bar chart with the new data
+                drawBarChartRedenProRedner(updatedData);
+            })
+            .catch(error => console.error('Error fetching speech data:', error));
     }
 
     // Sunburst example ------------------------------------------------------------------------------------------------
@@ -199,7 +231,6 @@
 
     // Radar-Chart example --------------------------------------------------------------------------------------------
 
-    // Assuming sentimentData is an array of objects structured as shown in your example
     let sentimentData = ${sentimentDataJson}; // This should be replaced by the actual function call that fetches data
 
     // Categorize sentiments
@@ -224,46 +255,109 @@
 
     // Function to draw the radar chart
     function drawRadarChart(sentimentData) {
-        const width = 400,
-            height = 400,
-            radius = Math.min(width, height) / 2;
+        const width = 800, height = 400;
+        const radius = Math.min(width, height) / 2;
 
+        const angleSlice = Math.PI * 2 / sentimentData.length;
+
+        const rScale = d3.scaleLinear()
+            .range([0, radius])
+            .domain([0, d3.max(sentimentData, d => d.value)]);
+
+        // Setup the SVG container
         const svg = d3.select("#radar-chart").append("svg")
             .attr("width", width)
             .attr("height", height)
             .append("g")
-            .attr("transform", 'translate(' + (width / 2) + ',' + (height / 2) + ')');
+            .attr("transform", "translate(" + (width / 2) + "," + (height / 2) + ")");
 
-        const angleSlice = Math.PI * 2 / sentimentData.length;
+        // Create a tooltip
+        var tooltip = d3.select("body").append("div")
+            .attr("class", "tooltip")
+            .style("opacity", 0)
+            .style("position", "absolute")
+            .style("text-align", "center")
+            .style("width", "auto")
+            .style("padding", "10px")
+            .style("background", "rgba(255, 255, 255, 0.8)")
+            .style("border", "1px solid #000")
+            .style("border-radius", "5px")
+            .style("pointer-events", "none");
 
-        // Radar chart scales
-        const rScale = d3.scaleLinear()
-            .domain([0, d3.max(sentimentData, d => d.value)]) // Use the max value in your data as the domain
-            .range([0, radius]);
+        // Calculate the total sum of all values
+        const totalSum = sentimentData.reduce((acc, cur) => acc + cur.value, 0);
 
-        // Create the radar chart path
-        const radarLine = d3.lineRadial()
+        // Circular grid
+        const levels = 5;
+        const levelFactor = radius / levels;
+        for (let j = 0; j <= levels; j++) {
+            let levelGroup = svg.append("g");
+            levelGroup.selectAll(".grid-circle")
+                .data([1])
+                .enter()
+                .append("circle")
+                .attr("class", "grid-circle")
+                .attr("r", levelFactor * j)
+                .style("fill", "none")
+                .style("stroke", "#CDCDCD")
+                .style("stroke-opacity", 0.5)
+                .style("stroke-dasharray", "2,2");
+        }
+
+        // Radial lines
+        svg.selectAll(".radial-line")
+            .data(sentimentData)
+            .enter()
+            .append("line")
+            .attr("x1", 0)
+            .attr("y1", 0)
+            .attr("x2", (d, i) => rScale(rScale.domain()[1]) * Math.cos(angleSlice * i - Math.PI/2))
+            .attr("y2", (d, i) => rScale(rScale.domain()[1]) * Math.sin(angleSlice * i - Math.PI/2))
+            .attr("class", "radial-line")
+            .style("stroke", "grey")
+            .style("stroke-width", "1px");
+
+        // Radar chart area with hover functionality to display percentages
+        const radarLine = d3.radialLine()
             .curve(d3.curveLinearClosed)
             .radius(d => rScale(d.value))
-            .angle((d,i) => i * angleSlice);
+            .angle((d, i) => i * angleSlice);
 
-        // Append the radar chart
-        svg.append("path")
-            .datum(sentimentData)
+        svg.selectAll(".radar-area")
+            .data([sentimentData])
+            .enter()
+            .append("path")
+            .attr("class", "radar-area")
             .attr("d", radarLine)
-            .attr("fill", "steelblue")
-            .attr("fill-opacity", 0.1)
-            .attr("stroke", "steelblue")
-            .attr("stroke-width", 2);
+            .style("fill", "#1a75ff")
+            .style("fill-opacity", 0.3)
+            .style("stroke", "#002db3")
+            .style("stroke-width", 2)
+            .on('mouseover', function(event, d) {
+                tooltip.transition().duration(200).style("opacity", 1);
+                let tooltipHtml = "Values:<br/>";
+                d.forEach(data => {
+                    const percentage = ((data.value / totalSum) * 100).toFixed(2); // Calculate percentage
+                    tooltipHtml += data.axis + ": " + percentage + "%<br/>";
+                });
+                tooltip.html(tooltipHtml)
+                    .style("left", (event.pageX + 10) + "px")
+                    .style("top", (event.pageY - 10) + "px");
+            })
+            .on('mouseout', function() {
+                tooltip.transition().duration(500).style("opacity", 0);
+            });
 
-        // Add labels for each sentiment category
-        sentimentData.forEach((d, i) => {
-            svg.append("text")
-                .attr("x", (rScale(d3.max(sentimentData, d => d.value)) + 10) * Math.sin(angleSlice * i))
-                .attr("y", (rScale(d3.max(sentimentData, d => d.value)) + 10) * Math.cos(angleSlice * i))
-                .attr("text-anchor", "middle")
-                .text(d.axis);
-        });
+        // Axis labels
+        svg.selectAll(".axis-label")
+            .data(sentimentData)
+            .enter().append("text")
+            .attr("class", "axis-label")
+            .attr("x", (d, i) => rScale(rScale.domain()[1] * 1.1) * Math.cos(angleSlice * i - Math.PI/2))
+            .attr("y", (d, i) => rScale(rScale.domain()[1] * 1.1) * Math.sin(angleSlice * i - Math.PI/2))
+            .text(d => d.axis)
+            .style("text-anchor", "middle")
+            .attr("font-size", "12px");
     }
 
     // Draw the radar chart
@@ -273,40 +367,66 @@
 
     const namedEntitiesData = ${namedEntitiesDataJson}
 
-    function drawBubbleChart(namedEntitiesData) {
-        const width = 960,
-            height = 500;
+    function drawBubbleChart(bubbleChartData) {
+        const width = 800, height = 400;
+
+        // Clear previous chart
+        d3.select("#bubble-chart svg").remove();
 
         const svg = d3.select("#bubble-chart").append("svg")
             .attr("width", width)
             .attr("height", height)
             .attr("class", "bubble");
 
-        const bubble = d3.pack(namedEntitiesData)
+        const bubble = d3.pack()
             .size([width, height])
             .padding(1.5);
 
-        const nodes = d3.hierarchy({children: namedEntitiesData})
+        const nodes = d3.hierarchy({children: bubbleChartData})
             .sum(d => d.value);
 
         const bubbleData = bubble(nodes).descendants();
 
-        const bubbles = svg.selectAll(".bubble")
-            .data(bubbleData)
-            .enter()
-            .filter(d => !d.children)
-            .append("g")
-            .attr("transform", function(d) { return "translate(" + d.x + "," + d.y + ")"; });
+        // Ensure the tooltip div is created once, and use it for all bubbles
+        const tooltip = d3.select('body').selectAll('.tooltip').data([0]).join('div')
+            .attr('class', 'tooltip')
+            .style('opacity', 0)
+            .style('position', 'absolute')
+            .style('text-align', 'center')
+            .style('width', '120px')
+            .style('height', 'auto') // Adjusted to auto to fit content
+            .style('padding', '2px')
+            .style('font', '12px sans-serif')
+            .style('background', 'lightsteelblue')
+            .style('border-radius', '8px')
+            .style('pointer-events', 'none');
 
+        const bubbles = svg.selectAll(".bubble")
+            .data(bubbleData.filter(d => !d.children))
+            .enter().append("g")
+            .attr("transform", d => "translate(" + d.x + "," + d.y + ")");
 
         bubbles.append("circle")
             .attr("r", d => d.r)
-            .attr("fill", "steelblue");
+            .attr("fill", "steelblue")
+            .on('mouseover', (event, d) => {
+                tooltip.transition().duration(200).style("opacity", .9);
+                tooltip.html("Entity: " + d.data.name + "<br/>Count: " + d.data.value)
+                    .style("left", (event.pageX) + "px")
+                    .style("top", (event.pageY - 28) + "px");
+            })
+            .on('mousemove', (event, d) => {
+                tooltip.style("left", (event.pageX + 10) + "px")
+                    .style("top", (event.pageY - 10) + "px");
+            })
+            .on('mouseout', () => {
+                tooltip.transition().duration(500).style("opacity", 0);
+            });
 
         bubbles.append("text")
             .attr("dy", ".3em")
             .style("text-anchor", "middle")
-            .text(d => d.data.name);
+            .text(d => d.data.name.substring(0, d.r / 3)); // Adjust text based on bubble size
     }
 
     let counts = {};
@@ -316,13 +436,17 @@
         });
     });
 
-    // Convert to array suitable for bubble chart
+    // Convert to array suitable for bubble chart and sort by value
     let bubbleChartData = Object.keys(counts).map(key => ({
         name: key,
         value: counts[key]
-    }));
+    })).sort((a, b) => b.value - a.value); // Sort in descending order of value
 
-    drawBubbleChart(bubbleChartData);
+    // Select the top 20 entities
+    let topEntities = bubbleChartData.slice(0, 50);
+
+    // Draw the bubble chart with top 20 entities
+    drawBubbleChart(topEntities);
 
     // Bar Chart Reden Pro Redner--------------------------------------------------------------------------------------
 
@@ -334,8 +458,8 @@
 
     function drawBarChartRedenProRedner(data) {
         var margin = {top: 20, right: 20, bottom: 70, left: 40},
-            width = 960 - margin.left - margin.right,
-            height = 500 - margin.top - margin.bottom; // Adjusted for better spacing
+            width = 800 - margin.left - margin.right,
+            height = 400 - margin.top - margin.bottom;
 
         var svg = d3.select("#bar-chart-redenProRedner").append("svg")
             .attr("width", width + margin.left + margin.right)
@@ -343,17 +467,28 @@
             .append("g")
             .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
 
-        var x = d3.scaleBand()
-            .range([0, width])
-            .padding(0.1);
+        var x = d3.scaleBand().range([0, width]).padding(0.1);
+        var y = d3.scaleLinear().range([height, 0]);
 
-        var y = d3.scaleLinear()
-            .range([height, 0]);
-
-        // Assuming 'data' is already in the required format
         x.domain(data.map(function(d) { return d.speaker; }));
         y.domain([0, d3.max(data, function(d) { return d.speeches; })]);
 
+// Create a tooltip element at the beginning of your script
+        var tooltip = d3.select("body").append("div")
+            .attr("class", "tooltip")
+            .style("opacity", 0)
+            .style("position", "absolute")
+            .style("text-align", "center")
+            .style("width", "120px")
+            .style("height", "auto")
+            .style("padding", "2px")
+            .style("font", "12px sans-serif")
+            .style("background", "lightsteelblue")
+            .style("border", "0px")
+            .style("border-radius", "8px")
+            .style("pointer-events", "none");
+
+// Use the existing 'mouseover' and 'mouseout' event listeners for your bars
         svg.selectAll(".bar")
             .data(data)
             .enter().append("rect")
@@ -362,26 +497,35 @@
             .attr("width", x.bandwidth())
             .attr("y", function(d) { return y(d.speeches); })
             .attr("height", function(d) { return height - y(d.speeches); })
-            .attr("rx", 5) // Rounded corners
-            .attr("ry", 5)
             .on('mouseover', function(event, d) {
-                // Tooltip functionality remains unchanged
+                tooltip.transition()
+                    .duration(200)
+                    .style("opacity", .9);
+                tooltip.html("ID: " + d.speaker + "<br/>Value: " + d.speeches)
+                    .style("left", (event.pageX + 10) + "px")
+                    .style("top", (event.pageY - 28) + "px");
             })
-            .on('mouseout', function(d) {
-                // Tooltip functionality remains unchanged
+            .on('mouseout', function() {
+                tooltip.transition()
+                    .duration(500)
+                    .style("opacity", 0);
             });
 
+        // X-axis title
+        svg.append("text")
+            .attr("text-anchor", "end")
+            .attr("x", width / 2)
+            .attr("y", height + margin.bottom / 2)
+            .text("ID");
+
+        // Remove x-axis text labels
         svg.append("g")
             .attr("transform", "translate(0," + height + ")")
-            .call(d3.axisBottom(x))
-            .selectAll("text")
-            .style("text-anchor", "end")
-            .attr("dx", "-.8em")
-            .attr("dy", ".15em")
-            .attr("transform", "rotate(-65)");
+            .call(d3.axisBottom(x).tickFormat('')) // Removes the text labels
+            .selectAll(".tick line").attr("stroke", "#000"); // Keeps the tick lines
 
-        svg.append("g")
-            .call(d3.axisLeft(y));
+        // Y-axis
+        svg.append("g").call(d3.axisLeft(y));
     }
 
     drawBarChartRedenProRedner(formattedData)
