@@ -20,13 +20,12 @@
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
             padding: 10px 20px;
             display: flex;
-            justify-content: space-between; /* Adjusted to space-between */
+            justify-content: space-between;
             align-items: center;
             height: 75px;
-            position: relative; /* Ensure the topbar is positioned */
+            position: relative;
         }
 
-        /* Add a pseudo-element for spacing */
         .topbar::before {
             content: '';
             display: block;
@@ -41,7 +40,7 @@
         }
 
         h1  {
-            flex-grow: 1; /* Allows the title to take up flex space */
+            flex-grow: 1;
             position: absolute;
             left: 20%;
         }
@@ -49,8 +48,12 @@
 </head>
 <body>
 <div class="topbar">
-    <h1>Title</h1>
-    <div class="user-profile" onclick="location.href='';">
+   <#if user??>
+            <h1>Hi ${user}! 👋</h1>
+        <#else>
+       Welcome!
+        </#if>
+    <div class="user-profile" onclick="location.href='/my-profile';">
         <i class="fa-solid fa-user-tie"></i>
     </div>
 </div>

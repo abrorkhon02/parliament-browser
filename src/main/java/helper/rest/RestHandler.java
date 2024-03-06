@@ -4,6 +4,8 @@ import com.mongodb.client.*;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Projections;
 import data.api.RestHandlerInterface;
+import data.impl.UserImpl;
+import data.types.UserRole;
 import database.MongoDBConnectionHandler;
 import database.MongoDBDataManager;
 import freemarker.template.Configuration;
@@ -18,9 +20,14 @@ import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
+
+import static helper.RoleChecker.hasRole;
+import static spark.Spark.halt;
 import static spark.Spark.post;
 
 public class RestHandler implements RestHandlerInterface {
+
+
 
     private static Configuration cf = Configuration.getDefaultConfiguration();
     private MongoDBDataManager dataManager;
@@ -29,6 +36,7 @@ public class RestHandler implements RestHandlerInterface {
     private MongoCollection<Document> abgeordnetenCollection;
     private MongoCollection<Document> redenCollection;
     private MongoCollection<Document> nlpCollection;
+
 
 
     @Override
@@ -51,10 +59,7 @@ public class RestHandler implements RestHandlerInterface {
         Spark.redirect.get("/", "/html/home");
 
         Spark.get("/home", "text/html", (req, res) -> {
-
-            Map<String, Object> attributes = new HashMap<>();
-
-            return new ModelAndView(attributes, "index.ftl");
+            return getModelAndViewWithSession(req, "index.ftl");
         }, new FreeMarkerEngine(cf));
 
         Spark.get("/meineDaten", "text/html", (req, res) -> {
@@ -113,6 +118,40 @@ public class RestHandler implements RestHandlerInterface {
             return new ModelAndView(attributes, "reden.ftl");
         }, new FreeMarkerEngine(cf));
 
+        //--------------------------------------------------------------------------------------------------------------
+        // LOGIN AND USER MANAGEMENT BEGIN
+        //--------------------------------------------------------------------------------------------------------------
+
+        Spark.get("/login", (req, res) -> {
+            Map<String, Object> attributes = new HashMap<>();
+            return new ModelAndView(attributes, "login.ftl");
+        }, new FreeMarkerEngine(cf));
+
+
+        post("/login", (Request req, Response res) -> {
+            String login = req.queryParams("login");
+            String password = req.queryParams("password");
+            if (dataManager.authenticateUser(login, password)) {
+                Session session = req.session(true);
+                session.attribute("user", login);
+                String role = dataManager.getUserRole(login);
+                session.attribute("role", role);
+                System.out.println("User logged in with role: " + role);
+                res.redirect("/home");
+            } else {
+                Map<String, Object> model = new HashMap<>();
+                model.put("error", "Invalid login or password.");
+                return new ModelAndView(model, "login.ftl");            }
+            return null;
+        }, new FreeMarkerEngine(cf));
+
+
+        Spark.get("/logout", (req, res) -> {
+            req.session().removeAttribute("user");
+            res.redirect("/login");
+            return null;
+        });
+
         Spark.get("/meineDaten", "text/html", (req, res) -> {
 
             Map<String, Object> attributes = new HashMap<>();
@@ -120,27 +159,63 @@ public class RestHandler implements RestHandlerInterface {
             return new ModelAndView(attributes, "meineDaten.ftl");
         }, new FreeMarkerEngine(cf));
 
-        post("/guest-add", (req, res) -> {
+
+        Spark.get("/my-profile", (req, res) -> {
+            if (req.session().attribute("user") == null) {
+                res.redirect("/login");
+                return null;
+            }
+            Map<String, Object> model = new HashMap<>();
+            return getModelAndViewWithSession(req, "myProfile.ftl");
+
+        }, new FreeMarkerEngine(cf));
+
+        Spark.post("/change-password", (req, res) -> {
+            String currentPassword = req.queryParams("currentPassword");
+            String newPassword = req.queryParams("newPassword");
+            String confirmPassword = req.queryParams("confirmPassword");
+
+            if (!newPassword.equals(confirmPassword)) {
+                Map<String, Object> model = new HashMap<>();
+                model.put("error", "New passwords do not match.");
+                return new ModelAndView(model, "myProfile.ftl");
+            }
+
+            String username = req.session().attribute("user");
+            boolean passwordChanged = dataManager.changeUserPassword(username, currentPassword, newPassword);
+
+            if (passwordChanged) {
+                res.redirect("/home");
+            } else {
+                Map<String, Object> model = new HashMap<>();
+                model.put("error", "Current password is incorrect.");
+                return new ModelAndView(model, "myProfile.ftl");
+            }
+
+            return null;
+        }, new FreeMarkerEngine(cf));
+
+        post("/user-add", (req, res) -> {
             String login = req.queryParams("login");
             String password = req.queryParams("password");
+            String role = req.queryParams("role");
             Map<String, Object> model = new HashMap<>();
 
-            if (login != null && !login.isEmpty() && password != null && !password.isEmpty()) {
-                boolean userCreated = dataManager.createGuestUser(login, password);
+            if (login != null && !login.isEmpty() && password != null && !password.isEmpty() && role != null && !role.isEmpty()) {
+                boolean userCreated = dataManager.createUser(login, password, role);
                 if (userCreated) {
                     res.redirect("/login");
-                    return null;
                 } else {
                     model.put("error", "User with this login already exists");
                     return new ModelAndView(model, "createUser.ftl");
                 }
             } else {
                 res.status(400);
-                model.put("error", "Invalid login or password.");
+                model.put("error", "Invalid login, password, or role.");
                 return new ModelAndView(model, "createUser.ftl");
             }
+            return null;
         }, new FreeMarkerEngine(cf));
-
 
         Spark.get("/create-user", (req, res) -> {
             Map<String, Object> attributes = new HashMap<>();
@@ -148,33 +223,76 @@ public class RestHandler implements RestHandlerInterface {
         }, new FreeMarkerEngine(cf));
 
 
-        Spark.get("/login", (req, res) -> {
-            Map<String, Object> attributes = new HashMap<>();
-            return new ModelAndView(attributes, "login.ftl");
+        Spark.get("/manage-users", (req, res) -> {
+            if (!hasRole(req, UserRole.ADMIN)) {
+                halt(403, "Access Denied");
+            }
+            List<UserImpl> users = dataManager.getAllUsers();
+            Map<String, Object> model = new HashMap<>();
+            model.put("users", users);
+            Session session = req.session(false);
+            if (session != null && session.attribute("user") != null) {
+                model.put("user", session.attribute("user"));
+            }
+            return new ModelAndView(model, "manageUsers.ftl");
         }, new FreeMarkerEngine(cf));
 
-        post("/login", (Request req, Response res) -> {
+        Spark.post("admin/add-user", (req, res) -> {
+            if (!hasRole(req, UserRole.ADMIN)) {
+                halt(403, "Access Denied");
+            }
             String login = req.queryParams("login");
             String password = req.queryParams("password");
+            String role = req.queryParams("role");
 
-            if (dataManager.authenticateUser(login, password)) {
-                Session session = req.session(true);
-                session.attribute("user", login);
-                res.redirect("/home");
+            boolean userAdded = dataManager.addUser(login, password, role);
+            if (userAdded) {
+                res.redirect("/manage-users");
             } else {
-                Map<String, Object> model = new HashMap<>();
-                model.put("error", "Invalid login or password.");
-                return new ModelAndView(model, "login.ftl");
+                req.session().attribute("error", "Failed to add user.");
+                res.redirect("/add-user-form");
             }
-            return null;
-        }, new FreeMarkerEngine(cf));
-
-        Spark.get("/logout", (req, res) -> {
-            req.session().invalidate();
-            res.redirect("/login");
             return null;
         });
 
+        Spark.post("admin/update-user/:id", (req, res) -> {
+            if (!hasRole(req, UserRole.ADMIN)) {
+                halt(403, "Access Denied");
+            }
+            String userId = req.params(":id");
+            String login = req.queryParams("login");
+            String password = req.queryParams("password");
+            String role = req.queryParams("role");
+
+            boolean userUpdated = dataManager.updateUser(userId, login, password, role);
+            if (userUpdated) {
+                res.redirect("/manage-users");
+            } else {
+                req.session().attribute("error", "Failed to update user.");
+                res.redirect("/edit-user-form/" + userId);
+            }
+            return null;
+        });
+
+        Spark.post("admin/delete-user/:id", (req, res) -> {
+            if (!hasRole(req, UserRole.ADMIN)) {
+                halt(403, "Access Denied");
+            }
+            String userId = req.params(":id");
+
+            boolean userDeleted = dataManager.deleteUser(userId);
+            if (userDeleted) {
+                res.redirect("/manage-users");
+            } else {
+                req.session().attribute("error", "Failed to delete user.");
+                res.redirect("/manage-users");
+            }
+            return null;
+        });
+
+
+        //--------------------------------------------------------------------------------------------------------------
+        // LOGIN AND USER MANAGEMENT END
         //--------------------------------------------------------------------------------------------------------------
 
         post("/debates-add", (req, res) -> {
@@ -192,20 +310,6 @@ public class RestHandler implements RestHandlerInterface {
             return null;
         });
 
-        post("/user-add", (req, res) -> {
-            // Logic to add a new user
-            return null;
-        });
-
-        Spark.put("/user-update/:id", (req, res) -> {
-            // Logic to update user by id
-            return null;
-        });
-
-        Spark.delete("/user-delete/:id", (req, res) -> {
-            // Logic to delete user by id
-            return null;
-        });
 
         post("/export-latex", (req, res) -> {
             // Logic to export debates to LaTeX
@@ -216,6 +320,16 @@ public class RestHandler implements RestHandlerInterface {
             // Logic to generate and return a preview of the export
             return null;
         });
+    }
+
+
+    private ModelAndView getModelAndViewWithSession(Request req, String templateName) {
+        Map<String, Object> model = new HashMap<>();
+        Session session = req.session(false);
+        if (session != null && session.attribute("user") != null) {
+            model.put("user", session.attribute("user"));
+        }
+        return new ModelAndView(model, templateName);
     }
 
     /**

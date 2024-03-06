@@ -17,7 +17,6 @@
             text-align: center;
             padding: 9rem 15rem;
             max-width: 20rem;
-            max-height: 18rem;
             background-color: #fff;
             border-radius: 5px;
             box-shadow: 0 4px 8px rgba(0,0,0,0.1);
@@ -30,7 +29,7 @@
             flex-direction: column;
         }
         input[type="text"],
-        input[type="password"] {
+        input[type="password"], select {
             padding: 10px;
             margin: 10px 0;
             border: 1px solid #ccc;
@@ -65,15 +64,21 @@
 <body>
 <div class="register-container">
     <h1>Create a new User</h1>
-    <form action="/guest-add" method="post">
+    <form action="/user-add" method="post">
         <input type="text" id="login" name="login" placeholder="Username" required>
         <input type="password" id="password" name="password" placeholder="Password" required>
+        <select name="role" required>
+            <option value="guest">Guest</option>
+            <option value="editor">Manager (Editor)</option>
+            <option value="admin">Admin</option>
+        </select>
         <input type="submit" value="Create User">
     </form>
-    <p>Already have an account? <a href="/login">Login here</a>.</p>
     <#if error??>
         <p class="error-message">${error}</p>
     </#if>
+    <p>Already have an account? <a href="/login">Login here</a>.</p>
 </div>
+
 </body>
 </html>

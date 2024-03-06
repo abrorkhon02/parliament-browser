@@ -127,9 +127,15 @@
             </a>
         </li>
         <li>
-            <a href="meinDaten">
+            <a href="/my-profile">
                 <i class="fa-solid fa-caret-right"></i>
                 <span class="nav-item">Meine Daten</span>
+            </a>
+        </li>
+        <li>
+            <a href="/manage-users">
+                <i class="fa-solid fa-caret-right"></i>
+                <span class="nav-item">Accounts Managen</span>
             </a>
         </li>
         <div class="logout">
