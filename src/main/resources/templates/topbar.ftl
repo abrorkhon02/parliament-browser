@@ -19,42 +19,48 @@
             color: #222222;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
             padding: 10px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
             height: 75px;
             position: relative;
-        }
-
-        .topbar::before {
-            content: '';
-            display: block;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
         }
 
         .user-profile {
             display: flex;
             align-items: center;
             cursor: pointer;
-            margin-right: 10px;
-            margin-bottom: 10px;
+
+        }
+        .user-profile a{
+            width: auto;
         }
 
-        h1  {
-            flex-grow: 1;
-            position: absolute;
-            left: 20%;
+        i{
+            height: 50px;
+            width: 50px;
+        }
+
+        .user-welcome  {
+            padding-left: 20.5rem;
         }
     </style>
 </head>
 <body>
 <div class="topbar">
-   <#if user??>
-            <h1>Hi ${user}! 👋</h1>
-        <#else>
-       Welcome!
-        </#if>
+    <div class="user-welcome">
+        <h1>
+            <#if user??>
+                Hi ${user}! 👋
+            <#else>
+                Welcome!
+            </#if>
+        </h1>
+    </div>
     <div class="user-profile" onclick="location.href='/my-profile';">
-        <i class="fa-solid fa-user-tie"></i>
+        <a href="/my-profile">
+            <i class="fa-solid fa-user-tie"></i>
+        </a>
     </div>
 </div>
 </body>

@@ -84,7 +84,8 @@
                 <p class="error-message">${error}</p>
             </#if>
         </form>
-        <p>Don't have an account? <a href="/create-user">Create one</a>.</p>
+        <p>Don't have an account? <a href="/create-user">Create one</a></p>
+        <p>Or continue as a <a href="/guest-login">Guest</a></p>
     </div>
     <div class="img-container"></div>
 </div>

@@ -136,18 +136,22 @@
                 <span class="nav-item">Reden</span>
             </a>
         </li>
+        <#if role != "GUEST">
         <li>
             <a href="/my-profile">
                 <i class="fa-solid fa-caret-right"></i>
                 <span class="nav-item">Meine Daten</span>
             </a>
         </li>
+        </#if>
+        <#if role == "ADMIN">
         <li>
             <a href="/manage-users">
                 <i class="fa-solid fa-caret-right"></i>
                 <span class="nav-item">Accounts Managen</span>
             </a>
         </li>
+        </#if>
         <div class="logout">
             <li>
                 <a href="/logout">

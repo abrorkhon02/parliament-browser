@@ -17,7 +17,6 @@
         h1, h2 {
             color: #333;
             text-align: center;
-            padding: 0 20px;
         }
 
         .main-content {
@@ -140,6 +139,11 @@
             margin-top: 1rem;
             text-align: center;
         }
+
+        .success-message {
+            margin-top: 1rem;
+            color: #28a745;
+        }
     </style>
 </head>
 <body>
@@ -201,7 +205,33 @@
             <p>No users found.</p>
         </#if>
     </section>
+        <#if success??>
+            <p class="success-message">${success}</p>
+        </#if>
+        <#if error??>
+        <p class="error-message">${error}</p>
+            </div>
+        </#if>
     </div>
 </div>
+<script>
+    document.addEventListener('DOMContentLoaded', (event) => {
+        const updateForms = document.querySelectorAll('.update');
+
+        updateForms.forEach(form => {
+            const inputs = form.querySelectorAll('input[type="text"], input[type="password"], select');
+            const updateButton = form.querySelector('input[type="submit"]');
+
+            updateButton.disabled = true;
+
+            inputs.forEach(input => {
+                input.addEventListener('change', () => {
+                    updateButton.disabled = false;
+                });
+            });
+        });
+    });
+
+</script>
 </body>
 </html>

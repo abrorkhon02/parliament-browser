@@ -66,6 +66,12 @@
             font-size: 0.9rem;
             margin-top: 1rem;
         }
+
+        .success-message{
+            color:green;
+            font-size: 0.9rem;
+            margin-top: 1rem;
+        }
     </style>
 </head>
 <body>
@@ -74,17 +80,22 @@
 <div class="main-content">
     <div class="profile-container">
         <h2>Profile Information</h2>
-        <p>Login: <strong>${user}</strong></p>
+        <p>Login: <strong>${user!""}</strong></p>
+        <p>Role: <strong>${role!"Guest"}</strong></p>
         <form action="/change-password" method="post">
             <input type="password" id="currentPassword" name="currentPassword" placeholder="Current Password" required>
             <input type="password" id="newPassword" name="newPassword" placeholder="New Password" required>
             <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Confirm New Password" required>
             <input type="submit" value="Change Password">
         </form>
+        <#if success??>
+            <p class="success-message">${success}</p>
+        </#if>
         <#if error??>
             <p class="error-message">${error}</p>
         </#if>
     </div>
 </div>
 </body>
+
 </html>

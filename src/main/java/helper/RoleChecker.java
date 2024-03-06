@@ -19,9 +19,5 @@ public class RoleChecker {
         return false;
     }
 
-    public static void ensureRole(Request req, UserRole role, String path) {
-        if (!hasRole(req, role)) {
-            halt(403, "Access Denied");
-        }
-    }
+
 }
