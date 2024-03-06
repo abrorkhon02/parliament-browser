@@ -28,15 +28,18 @@
 
         nav {
             z-index: 2;
-            position: absolute;
+            position: fixed;
             top: 0;
-            bottom: 0;
-            height: 100%;
             left: 0;
             background: white;
             width: 280px;
             overflow: hidden;
-            box-shadow: 0 20px 35px rgb(0, 0, 0, 0.1);
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 100vh;
+            height: auto;
         }
 
         .logo {
@@ -94,6 +97,13 @@
         .logout {
             position: absolute;
             bottom: 0;
+        }
+
+        @media only screen and (max-width: 768px) {
+            nav {
+                width: 100%;
+                min-height: auto;
+            }
         }
 
     </style>

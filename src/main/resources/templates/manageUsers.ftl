@@ -37,7 +37,7 @@
         }
 
         .users-table {
-            margin-top: 2rem;
+            margin-top: 1rem;
             overflow-y: auto;
             max-height: 30rem;
             width: 55rem;
@@ -80,6 +80,7 @@
         }
 
         form.user-add{
+            margin-top:1rem;
             display: flex;
             flex-direction: column;
             gap: 0.2rem;
