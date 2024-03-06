@@ -1,6 +1,7 @@
 package database;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
+import com.mongodb.client.model.Updates;
 import com.mongodb.client.result.DeleteResult;
 import com.mongodb.client.result.UpdateResult;
 import data.api.MongoDBDataManagerInterface;
@@ -8,10 +9,11 @@ import com.mongodb.client.model.Filters;
 import data.impl.AbgeordnetenImpl;
 import data.impl.RedeImpl;
 import data.impl.TagesordnungImpl;
+import data.impl.UserImpl;
 import org.bson.Document;
 import org.bson.conversions.Bson;
-
-import javax.print.Doc;
+import org.bson.types.ObjectId;
+import org.mindrot.jbcrypt.BCrypt;
 import java.util.*;
 
 public class MongoDBDataManager implements MongoDBDataManagerInterface {
@@ -22,10 +24,9 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
     /**
      * Konstruktor, der eine Verbindung zur MongoDB-Datenbank herstellt und die Datenbank initialisiert.
      *
-     * @param properties Die Konfigurationseigenschaften für die Datenbankverbindung.
      */
-    public MongoDBDataManager(Properties properties) {
-        this.connectionHandler = new MongoDBConnectionHandler();
+    public MongoDBDataManager(MongoDBConnectionHandler connectionHandler) {
+        this.connectionHandler = connectionHandler;
         this.database = this.connectionHandler.getDatabase();
     }
 
@@ -153,5 +154,125 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
     public DeleteResult deleteDoc(String collectionName, Bson filter) {
         MongoCollection<Document> collection = database.getCollection(collectionName);
         return collection.deleteOne(filter);
+    }
+
+    /**
+     * Authentifiziert einen Benutzer anhand von Login und Passwort.
+     *
+     * @param login    Der Login des Benutzers, die zur Authentifizierung verwendet wird.
+     * @param password Das Passwort des Benutzers für die Authentifizierung.
+     * @return True, wenn die Authentifizierung erfolgreich ist, sonst False.
+     * @author Abrorkhon Azimov
+     */
+    public boolean authenticateUser(String login, String password) {
+        MongoCollection<Document> users = connectionHandler.getUserCollection();
+        Document user = users.find(Filters.eq("login", login)).first();
+        if (user != null) {
+            String storedPasswordHash = user.getString("passwordHash");
+            return BCrypt.checkpw(password, storedPasswordHash);
+        }
+        return false;
+    }
+
+    public String getUserRole(String login) {
+        MongoCollection<Document> users = connectionHandler.getUserCollection();
+        Document user = users.find(Filters.eq("login", login)).first();
+        if (user != null) {
+            return user.getString("role");
+        }
+        return null;
+    }
+
+    /**
+     * Erstellt einen neuen Benutzer mit einem gehashten Passwort und speichert ihn in der Datenbank.
+     *
+     * @param login    Der Login des Benutzers.
+     * @param password Das Passwort des Benutzers.
+     */
+
+    public boolean createUser(String login, String password, String role) {
+        MongoCollection<Document> userCollection = connectionHandler.getUserCollection();
+        Document existingUser = userCollection.find(Filters.eq("login", login)).first();
+        if (existingUser == null) {
+            String hashedPassword = BCrypt.hashpw(password, BCrypt.gensalt());
+            Document newUser = new Document("login", login)
+                    .append("passwordHash", hashedPassword)
+                    .append("role", role.toUpperCase());
+            userCollection.insertOne(newUser);
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    public boolean changeUserPassword(String login, String currentPassword, String newPassword) {
+        MongoCollection<Document> users = connectionHandler.getUserCollection();
+        Document user = users.find(Filters.eq("login", login)).first();
+
+        if (user != null) {
+            String storedPasswordHash = user.getString("passwordHash");
+            if (BCrypt.checkpw(currentPassword, storedPasswordHash)) {
+                String newHashedPassword = BCrypt.hashpw(newPassword, BCrypt.gensalt());
+                Bson updateOperation = Updates.set("passwordHash", newHashedPassword);
+                UpdateResult updateResult = users.updateOne(Filters.eq("login", login), updateOperation);
+                return updateResult.wasAcknowledged() && updateResult.getModifiedCount() > 0;
+            }
+        }
+        return false;
+    }
+
+    public List<UserImpl> getAllUsers() {
+        MongoCollection<Document> usersCollection = connectionHandler.getUserCollection();
+        List<UserImpl> userList = new ArrayList<>();
+
+        for (Document userDoc : usersCollection.find()) {
+            UserImpl user = new UserImpl(
+                    userDoc.get("_id").toString(),
+                    userDoc.getString("login"),
+                    userDoc.getString("passwordHash"),
+                    userDoc.getString("role")
+            );
+            userList.add(user);
+        }
+        return userList;
+    }
+
+
+    public boolean addUser(String login, String password, String role) {
+        MongoCollection<Document> usersCollection = connectionHandler.getUserCollection();
+        if (usersCollection.find(Filters.eq("login", login)).first() != null) {
+            return false;
+        }
+
+        String hashedPassword = BCrypt.hashpw(password, BCrypt.gensalt());
+        Document newUser = new Document("login", login)
+                .append("passwordHash", hashedPassword)
+                .append("role", role.toUpperCase());
+        usersCollection.insertOne(newUser);
+        return true;
+    }
+
+    public boolean updateUser(String userId, String login, String password, String role) {
+        MongoCollection<Document> usersCollection = connectionHandler.getUserCollection();
+        Document userToUpdate = usersCollection.find(Filters.eq("_id", new ObjectId(userId))).first();
+        if (userToUpdate == null) {
+            return false;
+        }
+
+        String hashedPassword = password != null && !password.isEmpty() ? BCrypt.hashpw(password, BCrypt.gensalt()) : userToUpdate.getString("passwordHash");
+
+        Bson updates = Updates.combine(
+                Updates.set("login", login),
+                Updates.set("passwordHash", hashedPassword),
+                Updates.set("role", role.toUpperCase())
+        );
+        UpdateResult result = usersCollection.updateOne(Filters.eq("_id", new ObjectId(userId)), updates);
+        return result.getModifiedCount() > 0;
+    }
+
+    public boolean deleteUser(String userId) {
+        MongoCollection<Document> usersCollection = connectionHandler.getUserCollection();
+        DeleteResult result = usersCollection.deleteOne(Filters.eq("_id", new ObjectId(userId)));
+        return result.getDeletedCount() > 0;
     }
 }

@@ -19,39 +19,48 @@
             color: #222222;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
             padding: 10px 20px;
-            display: flex;
-            justify-content: space-between; /* Adjusted to space-between */
-            align-items: center;
             height: 75px;
-            position: relative; /* Ensure the topbar is positioned */
-        }
-
-        /* Add a pseudo-element for spacing */
-        .topbar::before {
-            content: '';
-            display: block;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
         }
 
         .user-profile {
             display: flex;
             align-items: center;
             cursor: pointer;
-            margin-right: 10px;
-            margin-bottom: 10px;
+
+        }
+        .user-profile a{
+            width: auto;
         }
 
-        h1  {
-            flex-grow: 1; /* Allows the title to take up flex space */
-            position: absolute;
-            left: 20%;
+        i{
+            height: 50px;
+            width: 50px;
+        }
+
+        .user-welcome  {
+            padding-left: 20.5rem;
         }
     </style>
 </head>
 <body>
 <div class="topbar">
-    <h1>Title</h1>
-    <div class="user-profile" onclick="location.href='';">
-        <i class="fa-solid fa-user-tie"></i>
+    <div class="user-welcome">
+        <h1>
+            <#if user??>
+                Hi ${user}! 👋
+            <#else>
+                Welcome!
+            </#if>
+        </h1>
+    </div>
+    <div class="user-profile" onclick="location.href='/my-profile';">
+        <a href="/my-profile">
+            <i class="fa-solid fa-user-tie"></i>
+        </a>
     </div>
 </div>
 </body>
