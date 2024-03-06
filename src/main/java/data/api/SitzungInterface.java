@@ -1,4 +1,5 @@
 package data.api;
+import java.sql.Time;
 import java.util.Date;
 
 public interface SitzungInterface {
@@ -9,6 +10,13 @@ public interface SitzungInterface {
      * @return Das Datum der Sitzung.
      */
     Date getDate();
+
+    /**
+     * Gibt die Wahlperiode zurück.
+     *
+     * @return Die Wahlperiode der Sitzung.
+     */
+    Integer getWahlperiode();
 
     /**
      * Gibt die Nummer der Sitzung zurück.
@@ -22,12 +30,12 @@ public interface SitzungInterface {
      *
      * @return Die Startzeit der Sitzung.
      */
-    Date getSitzungsstart();
+    Time getSitzungsstart();
 
     /**
      * Gibt die Endzeit der Sitzung zurück.
      *
      * @return Die Endzeit der Sitzung.
      */
-    Date getSitzungsende();
+    Time getSitzungsende();
 }

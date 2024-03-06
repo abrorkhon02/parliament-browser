@@ -1,32 +1,58 @@
 package data.impl;
 
 import data.api.SitzungInterface;
+import org.w3c.dom.Document;
+
+import java.sql.Time;
 import java.util.Date;
 
 public class SitzungImpl implements SitzungInterface {
 
-    private Date datum;
-    private Integer sitzungsnummer;
-    private Date sitzungsstart;
-    private Date sitzungsende;
+    private Date pDate;
+    private Integer iSitzungsnummer;
+    private Integer iWahlperiode;
+    private Time pSitzungStart;
+    private Time pSitzungEnde;
+
+    //Constructor
+    /**
+     * Constructor for SitzungImpl
+     * @param pDate
+     * @param iSitzungsnummer
+     * @param iWahlperiode
+     * @param pSitzungStart
+     * @param pSitzungEnde
+     */
+    public SitzungImpl(java.sql.Date pDate, int iSitzungsnummer, int iWahlperiode, Time pSitzungStart, Time pSitzungEnde) {
+        this.pDate = pDate;
+        this.iSitzungsnummer = iSitzungsnummer;
+        this.iWahlperiode = iWahlperiode;
+        this.pSitzungStart = pSitzungStart;
+        this.pSitzungEnde = pSitzungEnde;
+    }
 
     @Override
     public Date getDate() {
-        return datum;
+        return this.pDate;
+    }
+
+    @Override
+    public Integer getWahlperiode() {
+        return this.iWahlperiode;
     }
 
     @Override
     public Integer getSitzungsnummer() {
-        return sitzungsnummer;
+        return this.iSitzungsnummer;
     }
 
     @Override
-    public Date getSitzungsstart() {
-        return sitzungsstart;
+    public Time getSitzungsstart() {
+        return this.pSitzungStart;
     }
 
     @Override
-    public Date getSitzungsende() {
-        return sitzungsende;
+    public Time getSitzungsende() {
+        return this.pSitzungEnde;
     }
 }

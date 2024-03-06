@@ -1,8 +1,10 @@
 package data.api;
 
+import data.impl.KommentarImpl;
 import data.impl.SitzungImpl;
 
 import java.util.Date;
+import java.util.List;
 
 /**
  * Interface für die Reden
@@ -24,6 +26,13 @@ public interface RedeInterface {
     String getText();
 
     /**
+     * Gibt den Text der Rede zurück mit Kommentaren im Stil: <comment></comment>.
+     *
+     * @return Der Text der Rede mit Kommentaren.
+     */
+    String getTextWithComments();
+
+    /**
      * Gibt die ID des Redners der Rede zurück.
      *
      * @return Die ID des Redners der Rede.
@@ -43,4 +52,11 @@ public interface RedeInterface {
      * @return Das Datum der Rede als Date-Objekt.
      */
     Date getDatum();
+
+    /**
+     * Gibt die Kommentare der Rede zurück.
+     *
+     * @return Das Liste von Kommentaren.
+     */
+    List<KommentarImpl> getKommentare();
 }

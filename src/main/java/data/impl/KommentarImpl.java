@@ -20,6 +20,13 @@ public class KommentarImpl implements KommentarInterface {
         this.redeID = doc.getString("RedeId");
     }
 
+    public KommentarImpl(String sText, String sRedeId, String sRednerId) {
+        this.text = sText;
+        this.redeID = sRedeId;
+        this.rednerId = sRednerId;
+
+    }
+
     public Document toDoc() {
         Document kommentarDoc = new Document()
                 .append("RednerID", this.getRednerId())
