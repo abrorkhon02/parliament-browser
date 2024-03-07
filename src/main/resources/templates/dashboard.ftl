@@ -473,7 +473,7 @@
         x.domain(data.map(function(d) { return d.speaker; }));
         y.domain([0, d3.max(data, function(d) { return d.speeches; })]);
 
-// Create a tooltip element at the beginning of your script
+        // Create a tooltip element at the beginning of your script
         var tooltip = d3.select("body").append("div")
             .attr("class", "tooltip")
             .style("opacity", 0)
@@ -488,7 +488,7 @@
             .style("border-radius", "8px")
             .style("pointer-events", "none");
 
-// Use the existing 'mouseover' and 'mouseout' event listeners for your bars
+        // Use the existing 'mouseover' and 'mouseout' event listeners for your bars
         svg.selectAll(".bar")
             .data(data)
             .enter().append("rect")
