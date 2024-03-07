@@ -1,5 +1,9 @@
 package data.api;
 
+/**
+ * Interface for Kommentar.
+ * @author Noah Stein
+ */
 public interface KommentarInterface {
 
     /**

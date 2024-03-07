@@ -11,8 +11,14 @@ import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 
-public class RedeImpl implements RedeInterface {
+/**
+ * Implementation of Rede
+ * @author Noah Stein
+ * @author Marius Kurth
+ */
 
+public class RedeImpl implements RedeInterface {
+    //attributes
     private String id = "";
     private String text = "";
     private String textWithComments ="";
@@ -21,6 +27,17 @@ public class RedeImpl implements RedeInterface {
     private Date datum = null;
     private List<KommentarImpl> pKommentare = new ArrayList<>(0);
 
+    //constructor
+    /**
+     * Constructs an object for RedeImpl from parsing.
+     *
+     * @param id Id of the speech.
+     * @param text Text of the speech.
+     * @param rednerId Id of the speaker.
+     * @param sitzung Instance of the plenary-sitzung of this speech.
+     * @param datum Date of the speech.
+     * @param pKommentare List of comments made during this speech.
+     */
     public RedeImpl(String id, String text, String textWithComments, Object rednerId, SitzungImpl sitzung, Date datum,
                     List<KommentarImpl> pKommentare){
         this.id = id;
@@ -32,6 +49,11 @@ public class RedeImpl implements RedeInterface {
         this.pKommentare = pKommentare;
     }
 
+    /**
+     * Constructs an object for KommentarImpl from a Document object.
+     *
+     * @param doc The Document object containing the infos.
+     */
     public RedeImpl(Document doc) {
         this.id = doc.getString("ID");
         this.text = doc.getString("Text");
@@ -42,7 +64,12 @@ public class RedeImpl implements RedeInterface {
          */
         this.datum = doc.getDate("Datum");
     }
-
+    //methods
+    /**
+     * Creates a JCas Object for the comment
+     * @return JCas-Object.
+     * @throws UIMAException
+     */
     public JCas toCAS() throws UIMAException {
         JCas jCas = JCasFactory.createJCas();
         jCas.setDocumentText(this.text);
@@ -50,6 +77,11 @@ public class RedeImpl implements RedeInterface {
         return jCas;
     }
 
+    /**
+     * Creates and returns a Document object with the information of this Rede
+     *
+     * @return A Document object containing the info of the Rede.
+     */
     public Document toDoc() {
         Document redeDoc = new Document()
                 .append("Datum", this.getDatum())

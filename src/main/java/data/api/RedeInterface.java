@@ -8,6 +8,8 @@ import java.util.List;
 
 /**
  * Interface für die Reden
+ * @author Noah Stein
+ * @author Marius Kurth
  */
 public interface RedeInterface {
 

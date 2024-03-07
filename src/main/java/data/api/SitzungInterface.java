@@ -2,6 +2,11 @@ package data.api;
 import java.sql.Time;
 import java.util.Date;
 
+/**
+ * Interface für die Sitzungen
+ * @author Noah Stein
+ * @author Marius Kurth
+ */
 public interface SitzungInterface {
 
     /**

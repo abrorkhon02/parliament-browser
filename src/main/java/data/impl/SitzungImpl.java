@@ -1,13 +1,18 @@
 package data.impl;
 
 import data.api.SitzungInterface;
-import org.w3c.dom.Document;
 
 import java.sql.Time;
 import java.util.Date;
 
-public class SitzungImpl implements SitzungInterface {
+/**
+ * Implementation of Sitzung
+ * @author Noah Stein
+ * @author Marius Kurth
+ */
 
+public class SitzungImpl implements SitzungInterface {
+    //attributes
     private Date pDate;
     private Integer iSitzungsnummer;
     private Integer iWahlperiode;

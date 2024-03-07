@@ -21,9 +21,10 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 
 /**
- * Wie für den Abgeordneten Import auch habe ich diese Methode fast 1 zu 1 aus dem alten Projekt übernommen. Die
- * einzigen beiden Unterschiede sind, dass bei dem Import nicht nur die "p" Elemente, sondern auch die "Kommentar"
- * Elemente ausgelesen werden und dass die Liste mit Reden am Ende nach Datum sortiert wird.
+ * Provides functionality to import speeches ("Reden") from a list of XML URLs.
+ * This class parses the XML data and extracts relevant information, speech, comments and sitzungen, storing them into
+ * RedeImpl, KommentarImpl, and SitzungImpl.
+ * @author Marius Kurth
  */
 public class RedenImport {
 
@@ -31,6 +32,16 @@ public class RedenImport {
     private List<KommentarImpl> kommentarList = new ArrayList<>(0);
     private List<SitzungImpl> sitzungList = new ArrayList<>(0);
 
+    /**
+     * Imports speeches from a list of URLs (with XML-data), parses them, and stores the extracted data into RedeImpl, KommentarImpl, and SitzungImpl.
+     *
+     *
+     * @param urlList A list of XML URLs.
+     * @throws ParserConfigurationException If a DocumentBuilder fails to be created with the specified configuration.
+     * @throws IOException                  If an error occurs during network operations.
+     * @throws SAXException                 If an error occurs during parsing.
+     * @throws ParseException               If an error occurs via parsing dates or times.
+     */
     public void importReden(List<String> urlList) throws ParserConfigurationException, IOException, SAXException, ParseException {
 
         List<RedeImpl> redenList = new ArrayList<>();
@@ -117,14 +128,13 @@ public class RedenImport {
                                     KommentarImpl pKommentar = new KommentarImpl(childElement.getTextContent().trim(), sRedeId, sRednerId);
                                     localKommentareList.add(pKommentar);
                                     globalKommentareList.add(pKommentar);
-//                                    redeTextBuilder.append("<comment>" + pKommentar.getText() + "</comment>");
                                     redeTextBuilderWithComments.append("<comment>" + pKommentar.getText() + "</comment>");
                                 } else if ("name".equals(childElement.getTagName())) {
                                     sCurrentSpeaker = "notCurrentSpeaker";
                                 }
                             }
                         }catch (Exception e){
-                            e.printStackTrace();
+//                            e.printStackTrace(); //Turn on for better debugging
                         }
                     }
 
@@ -211,7 +221,7 @@ public class RedenImport {
             SimpleDateFormat inputFormat = new SimpleDateFormat("dd.MM.yyyy");
             sqlDate = new Date(inputFormat.parse(sDate).getTime());
         } catch (ParseException e) {
-            e.printStackTrace();
+//            e.printStackTrace(); //Turn on for better debugging
         }
         return sqlDate;
     }
@@ -235,7 +245,7 @@ public class RedenImport {
             } catch (ParseException ex) {
                 throw new RuntimeException(ex);
             }
-//            e.printStackTrace();
+//            e.printStackTrace(); //Turn on for better debugging
         }
         return sqlTime;
     }
