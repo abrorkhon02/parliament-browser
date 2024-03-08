@@ -3,6 +3,8 @@ package data.importing;
 import data.impl.KommentarImpl;
 import data.impl.RedeImpl;
 import data.impl.SitzungImpl;
+import data.impl.TagesordnungspunktImpl;
+import org.texttechnologylab.project.data.Rede;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -31,6 +33,7 @@ public class RedenImport {
     private List<RedeImpl> redeList = new ArrayList<>(0);
     private List<KommentarImpl> kommentarList = new ArrayList<>(0);
     private List<SitzungImpl> sitzungList = new ArrayList<>(0);
+    private List<TagesordnungspunktImpl> tagesordnungspunktList = new ArrayList<>(0);
 
     /**
      * Imports speeches from a list of URLs (with XML-data), parses them, and stores the extracted data into RedeImpl, KommentarImpl, and SitzungImpl.
@@ -44,9 +47,10 @@ public class RedenImport {
      */
     public void importReden(List<String> urlList) throws ParserConfigurationException, IOException, SAXException, ParseException {
 
-        List<RedeImpl> redenList = new ArrayList<>();
-        List<SitzungImpl> sitzungenList = new ArrayList<>();
-        List<KommentarImpl> globalKommentareList = new ArrayList<>();
+        List<RedeImpl> globalRedenList = new ArrayList<>(0);
+        List<SitzungImpl> sitzungenList = new ArrayList<>(0);
+        List<KommentarImpl> globalKommentareList = new ArrayList<>(0);
+        List<TagesordnungspunktImpl> globalTagesordnungspunkteList = new ArrayList<>(0);
 
         DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
         dbf.setValidating(false);
@@ -65,6 +69,8 @@ public class RedenImport {
 //                System.out.println("Wahlperiode: " + iWahlperiode);
                 int iSitzungNr = Integer.parseInt(sitzung.getAttribute("sitzung-nr"));
 //                System.out.println("SitzungNr: " + iSitzungNr);
+//                System.out.println(xmlUrl);
+
                 System.out.println("Parse Sitzung: " + iSitzungNr + " aus Wahlperiode: " + iWahlperiode);
                 java.sql.Date sqlDate = stringToSqlDate(sitzung.getAttribute("sitzung-datum"));
                 java.sql.Time pStartUhrzeit = stringToSqlTime(sitzung.getAttribute("sitzung-start-uhrzeit"));
@@ -72,85 +78,193 @@ public class RedenImport {
 //                System.out.println("Datum: " + sqlDate);
 //                System.out.println("StartUhrzeit: " + pStartUhrzeit);
 //                System.out.println("EndUhrzeit: " + pEndeUhrzeit);
+                List<TagesordnungspunktImpl> localTagesordnungspunkteList = new ArrayList<>(0);
 
-                SitzungImpl pSitzung = new SitzungImpl(sqlDate, iSitzungNr, iWahlperiode, pStartUhrzeit, pEndeUhrzeit);
+                SitzungImpl pSitzung = new SitzungImpl(sqlDate, iSitzungNr, iWahlperiode, pStartUhrzeit,
+                        pEndeUhrzeit, localTagesordnungspunkteList);
 
-                //-----------------------RedeNodes------------------------------------------
-                NodeList redeNodes = doc.getElementsByTagName("rede");
-                for (int i = 0; i < redeNodes.getLength(); i++) {
-                    Element redeElement = (Element) redeNodes.item(i);
-                    String sRedeId = redeElement.getAttribute("id");
-                    String sRednerId = "";
-                    List<KommentarImpl> localKommentareList = new ArrayList<>(0); //comments on this speech
+                Set<String> analyzedIds = new HashSet<>(0);
 
-                    NodeList rednerNodes = redeElement.getElementsByTagName("redner");
-                    if (rednerNodes.getLength() > 0) {
-                        Element rednerElement = (Element) rednerNodes.item(0);
-                        sRednerId = rednerElement.getAttribute("id");
-                    }
+                //-------------------------TagesordnungneNodes--------------------------------
+                NodeList TagesOrdnungNodeList = doc.getElementsByTagName("tagesordnungspunkt");
+                for (int i = 0; i < TagesOrdnungNodeList.getLength(); i++) {
+                    Element tp = (Element) TagesOrdnungNodeList.item(i);
+                    String sEintrag = tp.getAttribute("top-id");
+//                    System.out.println("sTagesordnungId: " + sTagesordnungID);
+                    List<RedeImpl> tagesRedenList = new ArrayList<>(0);
+                    String sUniqueName = "Wahlperiode_" + iWahlperiode + "_Sitzung_" + iSitzungNr + "_" + sEintrag;
+                    TagesordnungspunktImpl pTagesordnungspunkt = new TagesordnungspunktImpl(sEintrag, tagesRedenList, pSitzung, sUniqueName);
+                    globalTagesordnungspunkteList.add(pTagesordnungspunkt);
+                    localTagesordnungspunkteList.add(pTagesordnungspunkt);
 
-                    NodeList childNodes = redeElement.getChildNodes();
-                    StringBuilder redeTextBuilder = new StringBuilder();
-                    StringBuilder redeTextBuilderWithComments = new StringBuilder();
-                    String sCurrentSpeaker = sRednerId;
+                    //-----------------------RedeNodes------------------------------------------
+                    NodeList redeNodes = tp.getElementsByTagName("rede");
+                    for (int m = 0; m < redeNodes.getLength(); m++) {
+                        Element redeElement = (Element) redeNodes.item(m);
+                        String sRedeId = redeElement.getAttribute("id");
 
-                    for (int j = 0; j < childNodes.getLength(); j++) {
-                        try {
-                            Node childNode = childNodes.item(j);
-                            //Check if current speaker is speaker of this speech
-                            if (childNode.hasAttributes()){
-                                if (childNode.getAttributes().getNamedItem("klasse").getTextContent().equals("redner")){
-                                    Element elementNode = (Element) childNode;
-                                    NodeList rednerNodes2 = elementNode.getElementsByTagName("redner");
-                                    if (rednerNodes2.getLength() > 0) {
-                                        Element rednerElement2 = (Element) rednerNodes2.item(0);
-                                        sCurrentSpeaker = rednerElement2.getAttribute("id");
-                                        continue;
+                        analyzedIds.add(sRedeId);   // track already analyzed speeches
+
+                        String sRednerId = "";
+                        List<KommentarImpl> localKommentareList = new ArrayList<>(0); //comments on this speech
+
+                        NodeList rednerNodes = redeElement.getElementsByTagName("redner");
+                        if (rednerNodes.getLength() > 0) {
+                            Element rednerElement = (Element) rednerNodes.item(0);
+                            sRednerId = rednerElement.getAttribute("id");
+                        }
+
+                        NodeList childNodes = redeElement.getChildNodes();
+                        StringBuilder redeTextBuilder = new StringBuilder();
+                        StringBuilder redeTextBuilderWithComments = new StringBuilder();
+                        String sCurrentSpeaker = sRednerId;
+
+                        for (int j = 0; j < childNodes.getLength(); j++) {
+                            try {
+                                Node childNode = childNodes.item(j);
+                                //Check if current speaker is speaker of this speech
+                                if (childNode.hasAttributes()){
+                                    if (childNode.getAttributes().getNamedItem("klasse").getTextContent().equals("redner")){
+                                        Element elementNode = (Element) childNode;
+                                        NodeList rednerNodes2 = elementNode.getElementsByTagName("redner");
+                                        if (rednerNodes2.getLength() > 0) {
+                                            Element rednerElement2 = (Element) rednerNodes2.item(0);
+                                            sCurrentSpeaker = rednerElement2.getAttribute("id");
+                                            continue;
+                                        }
                                     }
                                 }
-                            }
-                            //Start Rest of Text Parsing-------------------------------------------------------------
-                            if (childNode.getNodeType() == Node.ELEMENT_NODE) {
-                                Element childElement = (Element) childNode;
-                                if ("p".equals(childElement.getTagName())) {
-                                    if (sCurrentSpeaker.equals(sRednerId)){
-                                        redeTextBuilder.append(childElement.getTextContent().trim()).append(" ");
-                                        redeTextBuilderWithComments.append(childElement.getTextContent().trim()).append(" ");
-                                    }
-                                    //-------Optionaler Fall, falls Reinrufen des Präsidenten berücksichtigt werden soll
+                                //Start Rest of Text Parsing-------------------------------------------------------------
+                                if (childNode.getNodeType() == Node.ELEMENT_NODE) {
+                                    Element childElement = (Element) childNode;
+                                    if ("p".equals(childElement.getTagName())) {
+                                        if (sCurrentSpeaker.equals(sRednerId)){
+                                            redeTextBuilder.append(childElement.getTextContent().trim()).append(" ");
+                                            redeTextBuilderWithComments.append(childElement.getTextContent().trim()).append(" ");
+                                        }
+                                        //-------Optionaler Fall, falls Reinrufen des Präsidenten berücksichtigt werden soll
 //                                    else {
 //                                        redeTextBuilder.append("<comment>");
 //                                        redeTextBuilder.append(childElement.getTextContent().trim()).append(" ");
 //                                        redeTextBuilder.append("</comment>");
 //                                    }
 
-                                } else if ("kommentar".equals(childElement.getTagName())) {
-                                    KommentarImpl pKommentar = new KommentarImpl(childElement.getTextContent().trim(), sRedeId, sRednerId);
-                                    localKommentareList.add(pKommentar);
-                                    globalKommentareList.add(pKommentar);
-                                    redeTextBuilderWithComments.append("<comment>" + pKommentar.getText() + "</comment>");
-                                } else if ("name".equals(childElement.getTagName())) {
-                                    sCurrentSpeaker = "notCurrentSpeaker";
+                                    } else if ("kommentar".equals(childElement.getTagName())) {
+                                        KommentarImpl pKommentar = new KommentarImpl(childElement.getTextContent().trim(), sRedeId, sRednerId);
+                                        localKommentareList.add(pKommentar);
+                                        globalKommentareList.add(pKommentar);
+                                        redeTextBuilderWithComments.append("<comment>" + pKommentar.getText() + "</comment>");
+                                    } else if ("name".equals(childElement.getTagName())) {
+                                        sCurrentSpeaker = "notCurrentSpeaker";
+                                    }
                                 }
-                            }
-                        }catch (Exception e){
+                            }catch (Exception e){
 //                            e.printStackTrace(); //Turn on for better debugging
+                            }
                         }
+                        String sRedeText = redeTextBuilder.toString();
+                        String sRedeTextWithComments = redeTextBuilderWithComments.toString();
+                        RedeImpl rede = new RedeImpl(sRedeId, sRedeText, sRedeTextWithComments, sRednerId, pSitzung, sqlDate, localKommentareList);
+                        rede.setTagesordnungspunkt(pTagesordnungspunkt);
+                        globalRedenList.add(rede);
+                        tagesRedenList.add(rede);
                     }
+                }
+//                //-----------------------RedeNodes, die keinem Tagesordunungspunkt angehören--------------------------
+                NodeList redeNodes = doc.getElementsByTagName("rede");
+                List<RedeImpl> tagesRedenList2 = new ArrayList<>(0);
+                for (int i = 0; i < redeNodes.getLength(); i++) {
+                    Element redeElement = (Element) redeNodes.item(i);
+                    String sRedeId = redeElement.getAttribute("id");
+                    String sRednerId = "";
 
-                    String sRedeText = redeTextBuilder.toString();
-                    String sRedeTextWithComments = redeTextBuilderWithComments.toString();
-                    RedeImpl rede = new RedeImpl(sRedeId, sRedeText, sRedeTextWithComments, sRednerId, pSitzung, sqlDate, localKommentareList);
-                    redenList.add(rede);
+                    if (!analyzedIds.contains(sRedeId)){
 
+//                        List<RedeImpl> tagesRedenList2 = new ArrayList<>(0);
+//                        String sUniqueName = "Sitzung_" + iSitzungNr + "_Anhang";
+//                        TagesordnungspunktImpl pTagesordnungspunkt = new TagesordnungspunktImpl("Anhang", tagesRedenList2, pSitzung, sUniqueName);
+//                        tagesordnungspunkteList.add(pTagesordnungspunkt);
+
+                        List<KommentarImpl> localKommentareList = new ArrayList<>(0); //comments on this speech
+
+                        NodeList rednerNodes = redeElement.getElementsByTagName("redner");
+                        if (rednerNodes.getLength() > 0) {
+                            Element rednerElement = (Element) rednerNodes.item(0);
+                            sRednerId = rednerElement.getAttribute("id");
+                        }
+
+                        NodeList childNodes = redeElement.getChildNodes();
+                        StringBuilder redeTextBuilder = new StringBuilder();
+                        StringBuilder redeTextBuilderWithComments = new StringBuilder();
+                        String sCurrentSpeaker = sRednerId;
+
+                        for (int j = 0; j < childNodes.getLength(); j++) {
+                            try {
+                                Node childNode = childNodes.item(j);
+                                //Check if current speaker is speaker of this speech
+                                if (childNode.hasAttributes()){
+                                    if (childNode.getAttributes().getNamedItem("klasse").getTextContent().equals("redner")){
+                                        Element elementNode = (Element) childNode;
+                                        NodeList rednerNodes2 = elementNode.getElementsByTagName("redner");
+                                        if (rednerNodes2.getLength() > 0) {
+                                            Element rednerElement2 = (Element) rednerNodes2.item(0);
+                                            sCurrentSpeaker = rednerElement2.getAttribute("id");
+                                            continue;
+                                        }
+                                    }
+                                }
+                                //Start Rest of Text Parsing-------------------------------------------------------------
+                                if (childNode.getNodeType() == Node.ELEMENT_NODE) {
+                                    Element childElement = (Element) childNode;
+                                    if ("p".equals(childElement.getTagName())) {
+                                        if (sCurrentSpeaker.equals(sRednerId)){
+                                            redeTextBuilder.append(childElement.getTextContent().trim()).append(" ");
+                                            redeTextBuilderWithComments.append(childElement.getTextContent().trim()).append(" ");
+                                        }
+                                        //-------Optionaler Fall, falls Reinrufen des Präsidenten berücksichtigt werden soll
+//                                    else {
+//                                        redeTextBuilder.append("<comment>");
+//                                        redeTextBuilder.append(childElement.getTextContent().trim()).append(" ");
+//                                        redeTextBuilder.append("</comment>");
+//                                    }
+
+                                    } else if ("kommentar".equals(childElement.getTagName())) {
+                                        KommentarImpl pKommentar = new KommentarImpl(childElement.getTextContent().trim(), sRedeId, sRednerId);
+                                        localKommentareList.add(pKommentar);
+                                        globalKommentareList.add(pKommentar);
+                                        redeTextBuilderWithComments.append("<comment>" + pKommentar.getText() + "</comment>");
+                                    } else if ("name".equals(childElement.getTagName())) {
+                                        sCurrentSpeaker = "notCurrentSpeaker";
+                                    }
+                                }
+                            }catch (Exception e){
+//                            e.printStackTrace(); //Turn on for better debugging
+                            }
+                        }
+                        String sRedeText = redeTextBuilder.toString();
+                        String sRedeTextWithComments = redeTextBuilderWithComments.toString();
+                        RedeImpl rede = new RedeImpl(sRedeId, sRedeText, sRedeTextWithComments, sRednerId, pSitzung, sqlDate, localKommentareList);
+                        globalRedenList.add(rede);
+                        tagesRedenList2.add(rede);
+                    }
+                }
+                if (tagesRedenList2.size()>0){
+                    String sUniqueName = "Wahlperiode_" + iWahlperiode + "_Sitzung_" + iSitzungNr + "_Anhang";
+                    TagesordnungspunktImpl pTagesordnungspunkt = new TagesordnungspunktImpl("Anhang", tagesRedenList2, pSitzung, sUniqueName);
+                    globalTagesordnungspunkteList.add(pTagesordnungspunkt);
+                    localTagesordnungspunkteList.add(pTagesordnungspunkt);
+                    for (RedeImpl r:tagesRedenList2) {
+                        r.setTagesordnungspunkt(pTagesordnungspunkt);
+                    }
                 }
                 sitzungenList.add(pSitzung);
             }
         }
-        redenList.sort(Comparator.comparing(RedeImpl::getDatum));
-        setRedeList(redenList);
+//        globalRedenList.sort(Comparator.comparing(RedeImpl::getDatum));
+        setRedeList(globalRedenList);
         setSitzungList(sitzungenList);
         setKommentarList(globalKommentareList);
+        setTagesordnungspunktList(globalTagesordnungspunkteList);
     }
 
     /**
@@ -205,6 +319,24 @@ public class RedenImport {
      */
     public void setSitzungList(List<SitzungImpl> sitzungList) {
         this.sitzungList = sitzungList;
+    }
+
+    /**
+     * Returns a list of TagesordnungspunktImpl objects associated with this instance.
+     *
+     * @return the list of TagesordnungsImpl objects
+     */
+    public List<TagesordnungspunktImpl> getTagesordnungspunktList() {
+        return this.tagesordnungspunktList;
+    }
+
+    /**
+     * Sets the list of TagesordnungspunktImpl objects associated with this instance.
+     *
+     * @param tagesordnungspunktList the new list of TagesordnungspunktImpl objects
+     */
+    public void setTagesordnungspunktList(List<TagesordnungspunktImpl> tagesordnungspunktList) {
+        this.tagesordnungspunktList = tagesordnungspunktList;
     }
 
     /**

@@ -1,5 +1,12 @@
 package data.api;
 
+import com.mongodb.client.model.geojson.LineString;
+import data.impl.RedeImpl;
+import data.impl.SitzungImpl;
+import org.texttechnologylab.project.data.Rede;
+
+import java.util.List;
+
 public interface TagesordnungspunktInterface {
 
     /**
@@ -17,6 +24,27 @@ public interface TagesordnungspunktInterface {
      * @return Der Text des Tagesordnungspunktes.
      */
     String getEintrag();
+
+    /**
+     * Gibt die Sitzung des Tagesordnungspunktes zurück.
+     *
+     * @return Die Sitzung des Tagesordnungspunktes.
+     */
+    SitzungImpl getSitzung();
+
+    /**
+     * Den uniquen Namen bestehend aus Eintrag und sitzungsnummer zurück.
+     *
+     * @return id.
+     */
+    String getUniqueName();
+
+    /**
+     * Gibt die im Tagesordnungspunkt behandelten Reden zurück.
+     *
+     * @return Der Text des Tagesordnungspunktes.
+     */
+    List<RedeImpl> getSpeeches();
 
     /**
      * Setzt die Nummer des Tagesordnungspunktes.

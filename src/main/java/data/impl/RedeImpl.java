@@ -8,7 +8,6 @@ import org.bson.Document;
 
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.HashSet;
 import java.util.List;
 
 /**
@@ -25,6 +24,7 @@ public class RedeImpl implements RedeInterface {
     private Object rednerId = "";
     private SitzungImpl sitzung = null;
     private Date datum = null;
+    private TagesordnungspunktImpl pTagesordnungspunkt = null;
     private List<KommentarImpl> pKommentare = new ArrayList<>(0);
 
     //constructor
@@ -83,13 +83,31 @@ public class RedeImpl implements RedeInterface {
      * @return A Document object containing the info of the Rede.
      */
     public Document toDoc() {
+        List<String> kommentarDokument = new ArrayList<>(0);
+        for (KommentarImpl k:getKommentare()) {
+            kommentarDokument.add(k.getText());
+        }
         Document redeDoc = new Document()
                 .append("Datum", this.getDatum())
                 .append("RednerID", this.getRednerId())
                 .append("Text", this.getText())
+                .append("TextWithComments", getTextWithComments())
                 .append("ID", this.getId())
-                .append("Sitzung", this.getSitzung());
+                .append("sitzungsnummer", getSitzung().getSitzungsnummer())
+                .append("wahlperiode", getSitzung().getWahlperiode())
+                .append("tagesordnungspunkt", getTagesordnungspunkt().getUniqueName())
+                .append("kommentare", kommentarDokument);
         return redeDoc;
+    }
+
+    @Override
+    public TagesordnungspunktImpl getTagesordnungspunkt() {
+        return this.pTagesordnungspunkt;
+    }
+
+    @Override
+    public void setTagesordnungspunkt(TagesordnungspunktImpl pTagesordnungspunkt) {
+        this.pTagesordnungspunkt = pTagesordnungspunkt;
     }
 
     @Override

@@ -12,10 +12,10 @@ import org.bson.Document;
 
 public class KommentarImpl implements KommentarInterface {
     //attributes
-    private String id;
-    private String text;
-    private String rednerId;
-    private String redeID;
+    private String id = "";
+    private String text = "";
+    private String rednerId = "";
+    private String redeID = "";
 
     //constructor
     /**

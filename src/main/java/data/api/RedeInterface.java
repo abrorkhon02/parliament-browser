@@ -2,6 +2,8 @@ package data.api;
 
 import data.impl.KommentarImpl;
 import data.impl.SitzungImpl;
+import data.impl.TagesordnungImpl;
+import data.impl.TagesordnungspunktImpl;
 
 import java.util.Date;
 import java.util.List;
@@ -12,6 +14,18 @@ import java.util.List;
  * @author Marius Kurth
  */
 public interface RedeInterface {
+
+    /**
+     * Gibt den Tagesordnungspunkt der Rede zurück.
+     *
+     * @return Den Tagesordnungspunkt der Rede.
+     */
+    TagesordnungspunktImpl getTagesordnungspunkt();
+
+    /**
+     * Sets den Tagesordnungspunkt der Rede.
+     */
+    void setTagesordnungspunkt(TagesordnungspunktImpl pTagesordnungspunkt);
 
     /**
      * Gibt die ID der Rede zurück.

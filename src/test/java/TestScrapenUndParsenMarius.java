@@ -1,6 +1,7 @@
 import data.impl.KommentarImpl;
 import data.impl.RedeImpl;
 import data.impl.SitzungImpl;
+import data.impl.TagesordnungspunktImpl;
 import data.importing.BildScraper;
 import data.importing.RedenImport;
 import data.importing.RedenScraper;
@@ -46,6 +47,7 @@ public class TestScrapenUndParsenMarius {
         try {
             List<String> combinedList = new ArrayList<>(xmlLinkList19);
             combinedList.addAll(xmlLinkList20);
+//            combinedList = combinedList.subList(0,3);
 
             RedenImport redenImport = new RedenImport();
 //            redenImport.importReden(xmlLinkListTestUpdate);
@@ -53,10 +55,23 @@ public class TestScrapenUndParsenMarius {
             List<RedeImpl> redenListe = redenImport.getRedeList();
             List<KommentarImpl> kommentarList = redenImport.getKommentarList();
             List<SitzungImpl> sitzungList = redenImport.getSitzungList();
+            List<TagesordnungspunktImpl> tagesordnungspunktList = redenImport.getTagesordnungspunktList();
             System.out.println("ParsingTest hat geklappt");
             System.out.println("Anzahl der geparsten Reden: "+ redenListe.size());
             System.out.println("Anzahl der geparsten Sitzungen: "+ sitzungList.size());
+//            for (SitzungImpl sitz:sitzungList) {
+//                for (TagesordnungspunktImpl tage:sitz.getTagesordnungspunkte()) {
+//                    System.out.println(tage.getUniqueName());
+//                }
+//            }
             System.out.println("Anzahl der geparsten Kommentare: "+ kommentarList.size());
+            System.out.println("Anzahl der geparsten Tagesordnungspunkte: "+ tagesordnungspunktList.size());
+//            for (TagesordnungspunktImpl tag:tagesordnungspunktList) {
+//                System.out.println(tag.getUniqueName());
+//                for (RedeImpl red:tag.getSpeeches()) {
+//                    System.out.println(red.getId());
+//                }
+//            }
             redenListe = redenListe.subList(0,5); //reduce size manually REMOVE LATER (für bessere Lesbarkeit der Ausgabe)
             for (RedeImpl r:redenListe) {
                 System.out.println(r.getId());
@@ -65,6 +80,20 @@ public class TestScrapenUndParsenMarius {
                 System.out.println(r.getText());
                 System.out.println(r.getTextWithComments());
             }
+
+//            for (TagesordnungspunktImpl t:tagesordnungspunktList) {
+//                System.out.println(t.toDoc());
+//            }
+//            for (KommentarImpl c:kommentarList) {
+//                System.out.println(c.toDoc());
+//            }
+//            for (RedeImpl r:redenListe) {
+//                System.out.println(r.toDoc());
+//            }
+//            for (SitzungImpl s:sitzungList) {
+//                System.out.println(s.toDoc());
+//            }
+
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
