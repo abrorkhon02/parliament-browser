@@ -72,9 +72,9 @@ public class RestHandler implements RestHandlerInterface {
 
             Map<String, Object> attributes = new HashMap<>();
             Map<String, Object> model = new HashMap<>();
-            attributes.put("speechCountData", gson.toJson(fetchSpeechCountBySpeaker()));
-            attributes.put("sentimentData", gson.toJson(fetchSentimentsFromDB()));
-            attributes.put("namedEntitieData", gson.toJson(fetchNamedEntitiesFromDB()));
+            model.put("speechDataJson", gson.toJson(fetchSpeechCountBySpeaker()));
+            model.put("sentimentDataJson", gson.toJson(fetchSentimentsFromDB()));
+            model.put("namedEntitiesDataJson", gson.toJson(fetchNamedEntitiesFromDB()));
 
             return getModelAndViewWithSession(model, req, "dashboard.ftl");
         }, new FreeMarkerEngine(cf));
