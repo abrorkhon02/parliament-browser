@@ -10,12 +10,20 @@ import database.MongoDBConnectionHandler;
 import database.MongoDBDataManager;
 import freemarker.template.Configuration;
 import helper.nlp.NLPHandler;
+import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.FilenameUtils;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import spark.*;
 import spark.template.freemarker.FreeMarkerEngine;
+import com.google.gson.Gson;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -28,7 +36,7 @@ import static spark.Spark.post;
 public class RestHandler implements RestHandlerInterface {
 
 
-
+    private static final Gson gson = new Gson();
     private static Configuration cf = Configuration.getDefaultConfiguration();
     private MongoDBDataManager dataManager;
     private NLPHandler nlpHandler;
@@ -345,6 +353,82 @@ public class RestHandler implements RestHandlerInterface {
             return null;
         });
 
+        Spark.get("/live-latex", (req, res) -> {
+            Map<String, Object> model = new HashMap<>();
+            return getModelAndViewWithSession(model, req, "liveLatex.ftl");
+        }, new FreeMarkerEngine(cf));
+
+
+        Spark.post("/compile-latex", (req, res) -> {
+            String latexCode = req.queryParams("latexCode");
+
+            if (latexCode == null || latexCode.trim().isEmpty()) {
+                res.status(400); // Bad request
+                return gson.toJson(Collections.singletonMap("error", "No LaTeX code provided."));
+            }
+
+            File tempLatexFile = null;
+            File pdfFile = null;
+
+            try {
+                tempLatexFile = File.createTempFile("latex", ".tex");
+                FileUtils.writeStringToFile(tempLatexFile, latexCode, StandardCharsets.UTF_8);
+
+                String osName = System.getProperty("os.name").toLowerCase();
+                String[] command;
+
+                if (osName.contains("win")) {
+                    command = new String[]{"cmd", "/c", "pdflatex", "-interaction=nonstopmode", "-halt-on-error", "-file-line-error", "-output-directory=" + tempLatexFile.getParent(), tempLatexFile.getAbsolutePath()};
+                } else {
+                    command = new String[]{"sh", "-c", "pdflatex -interaction=nonstopmode -halt-on-error -file-line-error -output-directory " + tempLatexFile.getParent() + " " + tempLatexFile.getAbsolutePath()};
+                }
+
+                ProcessBuilder builder = new ProcessBuilder(command);
+                builder.directory(tempLatexFile.getParentFile());
+                builder.redirectErrorStream(true);
+                Process process = builder.start();
+
+                BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+                String line;
+                StringBuilder output = new StringBuilder();
+                while ((line = reader.readLine()) != null) {
+                    output.append(line).append(System.lineSeparator());
+                }
+
+                int exitCode = process.waitFor();
+                if (exitCode == 0) {
+                    String pdfFileName = FilenameUtils.getBaseName(tempLatexFile.getName()) + ".pdf";
+                    pdfFile = new File(tempLatexFile.getParent(), pdfFileName);
+                    res.type("application/pdf");
+                    res.header("Content-Disposition", "inline; filename=\"" + pdfFileName + "\"");
+                    res.raw().getOutputStream().write(Files.readAllBytes(pdfFile.toPath()));
+                    res.raw().getOutputStream().flush();
+                } else {
+                    String formattedError = formatLaTeXErrorMessage(output.toString());
+                    res.status(400); // Bad request
+                    return gson.toJson(Collections.singletonMap("error", "Failed to compile LaTeX code: " + formattedError));
+                }
+            } catch (IOException e) {
+                res.status(500); // Internal Server Error
+                return gson.toJson(Collections.singletonMap("error", "File operation failed: " + e.getMessage()));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                res.status(500); // Internal Server Error
+                return gson.toJson(Collections.singletonMap("error", "The LaTeX compilation process was interrupted: " + e.getMessage()));
+            } catch (Exception e) {
+                res.status(500); // Internal Server Error
+                return gson.toJson(Collections.singletonMap("error", "An unexpected error occurred: " + e.getMessage()));
+            } finally {
+                if (tempLatexFile != null && tempLatexFile.exists()) {
+                    tempLatexFile.delete();
+                }
+                if (pdfFile != null && pdfFile.exists()) {
+                    pdfFile.delete();
+                }
+            }
+            return res.raw();
+        });
+
 
         post("/export-latex", (req, res) -> {
             // Logic to export debates to LaTeX
@@ -367,6 +451,29 @@ public class RestHandler implements RestHandlerInterface {
         }
         model.put("role", role != null ? role : "Guest");
         return new ModelAndView(model, templateName);
+    }
+
+    private String formatLaTeXErrorMessage(String latexOutput) {
+        String decodedOutput = latexOutput
+                .replace("\\u003d", "=")
+                .replace("\\u0026", "&")
+                .replace("\\n", "\n")
+                .replace("\\r", "\r")
+                .replace("\\u003c", "<")
+                .replace("\\u003e", ">");
+
+        StringBuilder formattedError = new StringBuilder();
+        String[] lines = decodedOutput.split(System.lineSeparator());
+        for (String line : lines) {
+            if (line.startsWith("!")) {
+                formattedError.append(line).append("\n");
+            } else if (line.contains("l.")) {
+                String lineNumber = line.substring(line.indexOf("l.") + 2).split(" ")[0].trim();
+                String errorMessage = line.substring(line.indexOf("l.") + 3);
+                formattedError.append("Line ").append(lineNumber).append(": ").append(errorMessage).append("\n");
+            }
+        }
+        return formattedError.toString().trim();
     }
 
     /**
