@@ -367,7 +367,7 @@
 
     const namedEntitiesData = ${namedEntitiesDataJson}
 
-    function drawBubbleChart(bubbleChartData) {
+    /**function drawBubbleChart(bubbleChartData) {
         const width = 800, height = 400;
 
         // Clear previous chart
@@ -446,7 +446,7 @@
     let topEntities = bubbleChartData.slice(0, 50);
 
     // Draw the bubble chart with top 20 entities
-    drawBubbleChart(topEntities);
+    drawBubbleChart(topEntities);**/
 
     // Bar Chart Reden Pro Redner--------------------------------------------------------------------------------------
 

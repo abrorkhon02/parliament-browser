@@ -21,6 +21,7 @@ import spark.template.freemarker.FreeMarkerEngine;
 import java.io.File;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
@@ -609,16 +610,17 @@ public class RestHandler implements RestHandlerInterface {
         }
         return speechesData;
     }
+
     public Map<String, Long> fetchSpeechCountBySpeaker() {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("speech");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Reden");
         Map<String, Long> speechCount = new HashMap<>();
         collection.aggregate(
                 Arrays.asList(
-                        Aggregates.group("$speaker", Accumulators.sum("count", 1))
+                        Aggregates.group("$RednerID", Accumulators.sum("count", 1))
                 )
         ).forEach((Consumer<? super Document>) doc -> {
             Number count = (Number) doc.get("count"); // Retrieve count as Number
-            speechCount.put(doc.getString("_id"), count.longValue()); // Convert to Long
+            speechCount.put(doc.getString("_id"), count.longValue()); // Convert to Long and use as the count
         });
         return speechCount;
     }
@@ -684,20 +686,24 @@ public class RestHandler implements RestHandlerInterface {
     }
 
     public Map<String, Long> fetchSpeechCountByDate(String startDate, String endDate) {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("speech");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Reden");
 
-        // Convert startDate and endDate from String to long
-        long startMillis = LocalDate.parse(startDate).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
-        long endMillis = LocalDate.parse(endDate).plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        // Convert startDate and endDate from String to Date
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        LocalDate startLocalDate = LocalDate.parse(startDate, formatter);
+        LocalDate endLocalDate = LocalDate.parse(endDate, formatter).plusDays(1);
+
+        Date start = Date.from(startLocalDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        Date end = Date.from(endLocalDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
 
         Bson matchStage = Aggregates.match(
                 Filters.and(
-                        Filters.gte("protocol.date", startMillis),
-                        Filters.lt("protocol.date", endMillis)
+                        Filters.gte("Datum", start),
+                        Filters.lt("Datum", end)
                 )
         );
 
-        Bson groupStage = Aggregates.group("$speaker", Accumulators.sum("count", 1));
+        Bson groupStage = Aggregates.group("$RednerID", Accumulators.sum("count", 1));
 
         List<Bson> pipeline = Arrays.asList(matchStage, groupStage);
         AggregateIterable<Document> result = collection.aggregate(pipeline);
