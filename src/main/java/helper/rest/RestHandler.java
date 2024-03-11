@@ -46,7 +46,7 @@ public class RestHandler implements RestHandlerInterface {
         //this.redenCollection = connectionHandler.getRedeCollection();
         //this.nlpCollection = connectionHandler.getNlpCollection();
         this.dataManager = dataManager;
-        this.nlpHandler = new NLPHandler();
+        this.nlpHandler = new NLPHandler(dataManager);
         Spark.port(8080);
         Spark.init();
         setupFreeMarker();
