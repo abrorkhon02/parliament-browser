@@ -30,11 +30,11 @@ public class AbgeordnetenImport {
      * @return Set mit den Abgeordneten
      * @throws IOException ist nötig hier
      */
-    public Set<AbgeordnetenImpl> importAbgeordnete() throws IOException {
+    public Set<AbgeordnetenImpl> importAbgeordnete() throws Exception {
 
         Set<AbgeordnetenImpl> abgeordnetenSet = new HashSet<>();
 
-        Path directoryStammdaten = Paths.get("./src/main/resources/MdB-Stammdaten/");
+        Path directoryStammdaten = Paths.get("./src/main/resources/abgeordneten_stammdaten/MdB-Stammdaten/");
 
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(directoryStammdaten, "*xml")) {
             for (Path file : stream) {
@@ -103,11 +103,21 @@ public class AbgeordnetenImport {
         } catch (ParserConfigurationException | SAXException | ParseException e) {
             throw new RuntimeException(e);
         }
+        abgeordnetenBilderMatchen(abgeordnetenSet);
 
         return abgeordnetenSet;
     }
 
-    public static class RedenScraper {
-
+    /**
+     * weißt den importierten Abgeordneten die gescrapten Bilder zu
+     *
+     * @param abgeordnetenSet importierte abgeordnete
+     * @throws Exception Wenn ein Fehler auftritt
+     */
+    public void abgeordnetenBilderMatchen(Set<AbgeordnetenImpl> abgeordnetenSet) throws Exception {
+        for (AbgeordnetenImpl abgeordneter : abgeordnetenSet) {
+            List<org.bson.Document> bilderListe = BildScraper.bundestagPictureLinkScraper(abgeordneter.getName(), abgeordneter.getVorname());
+            abgeordneter.setBilder(bilderListe);
+        }
     }
 }

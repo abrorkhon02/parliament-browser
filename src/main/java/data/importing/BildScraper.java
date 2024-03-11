@@ -7,12 +7,13 @@ import org.jsoup.select.Elements;
 
 import java.util.ArrayList;
 import java.util.List;
-
+/**
+ * Provides functionality to import scrape images of Bundestagabgeordnete.
+ * @author Marius Kurth
+ */
 public class BildScraper {
     /**
      * Scrapes image data from the Bundestag picture database and returns a list of BSON documents.
-     * The scraped data includes a unique picture ID, priority (set to 0), the image URL,
-     * a description (if available), and the photographer's name (if available).
      *
      * @param name The last name of the person to search for.
      * @param vorname The first name of the person to search for.
