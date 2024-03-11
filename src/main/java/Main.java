@@ -1,5 +1,8 @@
 import data.impl.AbgeordnetenImpl;
 import data.importing.AbgeordnetenImport;
+
+import database.MongoDBDataManager;
+import helper.rest.RestHandler;
 import database.MongoDBConnectionHandler;
 import database.MongoDBDataManager;
 import com.mongodb.client.model.Filters;
@@ -12,14 +15,6 @@ public class Main {
     public static void main(String[] args) throws IOException {
         System.out.println("Seid gegrüßt");
 
-        MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
-        if (connectionHandler.getDatabase() == null) {
-            System.out.println("Datenbankverbindung falsch");
-        }
-        MongoDBDataManager dataManager = new MongoDBDataManager(connectionHandler);
-        if (dataManager.getDatabase() == null) {
-            System.out.println("Datamanager falsch");
-        }
         AbgeordnetenImport abgeordnetenImport = new AbgeordnetenImport();
         Set<AbgeordnetenImpl> abgeordnetenSet = null;
         try {
@@ -30,7 +25,6 @@ public class Main {
         if (abgeordnetenSet.isEmpty()) {
             System.out.println("import falsch");
         }
-        dataManager.addAbgeordnete(abgeordnetenSet);
         connectionHandler.getAbgeordnetenCollection();
         if (connectionHandler.getAbgeordnetenCollection() == null) {
             System.out.println("Collection fehlt");
@@ -38,5 +32,17 @@ public class Main {
         long anzahlAbgeordneter = dataManager.countDocs("abgeordnete", new Document());
         System.out.println("Abgeordneten Anzahl in collection: " + anzahlAbgeordneter);
         connectionHandler.close();
+
+        //Testing REST--------------------------------------------------------------------------------------------------
+        RestHandler restHandler = new RestHandler();
+        System.out.println("Visit Web Server through: http://localhost:8080/home");
+        System.out.println("Visit the login page through: http://localhost:8080/login");
+
+
+        MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
+        MongoDBDataManager dataManager = new MongoDBDataManager(connectionHandler);
+        connectionHandler.getAbgeordnetenCollection();
+//        dataManager.createAdminUser("asimov", "123456");
+        restHandler.init(dataManager);
     }
 }

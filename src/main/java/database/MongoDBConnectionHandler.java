@@ -25,6 +25,7 @@ public class MongoDBConnectionHandler {
     public MongoCollection<Document> tagesordnungenCollection;
     public MongoCollection<Document> sitzungCollection;
     public MongoCollection<Document> kommentareCollection;
+    public MongoCollection<Document> userCollection;
     private MongoClient mongoClient;
     private MongoDatabase database;
 
@@ -59,6 +60,7 @@ public class MongoDBConnectionHandler {
             this.tagesordnungenCollection = database.getCollection("Tagesordnungen");
             this.sitzungCollection = database.getCollection("Sitzungen");
             this.kommentareCollection = database.getCollection("Kommentare");
+            this.userCollection = database.getCollection("users");
 
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -120,5 +122,17 @@ public class MongoDBConnectionHandler {
      */
     public MongoCollection<Document> getTagesordnungenCollection() {
         return  this.tagesordnungenCollection;
+    }
+}
+
+    /**
+     * @author Abrorkhon Azimov
+     * Ruft die Collection von Benutzerdokumenten aus der MongoDB.
+     * Diese Methode gibt die Collection zurück, die die Benutzerdaten enthält.
+     *
+     * @return Die MongoCollection von Benutzerdokumenten.
+     */
+    public MongoCollection<Document> getUserCollection() {
+        return this.userCollection;
     }
 }

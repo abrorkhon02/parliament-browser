@@ -28,15 +28,18 @@
 
         nav {
             z-index: 2;
-            position: absolute;
+            position: fixed;
             top: 0;
-            bottom: 0;
-            height: 100%;
             left: 0;
             background: white;
             width: 280px;
             overflow: hidden;
-            box-shadow: 0 20px 35px rgb(0, 0, 0, 0.1);
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 100vh;
+            height: auto;
         }
 
         .logo {
@@ -96,6 +99,13 @@
             bottom: 0;
         }
 
+        @media only screen and (max-width: 768px) {
+            nav {
+                width: 100%;
+                min-height: auto;
+            }
+        }
+
     </style>
 </head>
 
@@ -126,15 +136,25 @@
                 <span class="nav-item">Reden</span>
             </a>
         </li>
+        <#if role != "GUEST">
         <li>
-            <a href="meinDaten">
+            <a href="/my-profile">
                 <i class="fa-solid fa-caret-right"></i>
                 <span class="nav-item">Meine Daten</span>
             </a>
         </li>
+        </#if>
+        <#if role == "ADMIN">
+        <li>
+            <a href="/manage-users">
+                <i class="fa-solid fa-caret-right"></i>
+                <span class="nav-item">Accounts Managen</span>
+            </a>
+        </li>
+        </#if>
         <div class="logout">
             <li>
-                <a href="">
+                <a href="/logout">
                     <i class="fa-solid fa-right-from-bracket"></i>
                     <span class="nav-item">Logout</span>
                 </a>
