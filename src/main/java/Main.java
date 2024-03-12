@@ -14,6 +14,8 @@ import java.util.Set;
 public class Main {
     public static void main(String[] args) throws IOException {
         System.out.println("Seid gegrüßt");
+        MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
+        MongoDBDataManager dataManager = new MongoDBDataManager(connectionHandler);
 
         AbgeordnetenImport abgeordnetenImport = new AbgeordnetenImport();
         Set<AbgeordnetenImpl> abgeordnetenSet = null;
@@ -39,10 +41,11 @@ public class Main {
         System.out.println("Visit the login page through: http://localhost:8080/login");
 
 
-        MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
-        MongoDBDataManager dataManager = new MongoDBDataManager(connectionHandler);
         connectionHandler.getAbgeordnetenCollection();
-//        dataManager.createAdminUser("asimov", "123456");
-        restHandler.init(dataManager);
+        try {
+            restHandler.init(dataManager);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 }

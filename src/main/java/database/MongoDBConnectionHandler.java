@@ -123,7 +123,6 @@ public class MongoDBConnectionHandler {
     public MongoCollection<Document> getTagesordnungenCollection() {
         return  this.tagesordnungenCollection;
     }
-}
 
     /**
      * @author Abrorkhon Azimov

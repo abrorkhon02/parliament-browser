@@ -177,7 +177,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
             speechesList.add(speech);
         }
         return speechesList;
-
+        }
     /**
      * Authentifiziert einen Benutzer anhand von Login und Passwort.
      *
