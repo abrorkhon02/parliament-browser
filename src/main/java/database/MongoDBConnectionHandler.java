@@ -123,12 +123,11 @@ public class MongoDBConnectionHandler {
     public MongoCollection<Document> getTagesordnungenCollection() {
         return  this.tagesordnungenCollection;
     }
-}
 
     /**
-     * @author Abrorkhon Azimov
      * Ruft die Collection von Benutzerdokumenten aus der MongoDB.
      * Diese Methode gibt die Collection zurück, die die Benutzerdaten enthält.
+     * @author Abrorkhon Azimov
      *
      * @return Die MongoCollection von Benutzerdokumenten.
      */
