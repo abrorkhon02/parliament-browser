@@ -56,7 +56,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
 
         List<Document> fehlendeAbgeordneteDocs = new ArrayList<>();
         for (AbgeordnetenImpl abgeordneter : abgeordnetenSet) {
-            Object abgeordnetenId = abgeordneter.getId();
+            String abgeordnetenId = abgeordneter.getId();
             long count = abgeordnetenCollection.countDocuments(Filters.eq("ID", abgeordnetenId));
             if (count == 0) {
                 Document abgeordneterDoc = abgeordneter.toDoc();

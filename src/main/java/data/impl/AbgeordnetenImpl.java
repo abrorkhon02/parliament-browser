@@ -91,7 +91,8 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
                 .append("ID", this.getId())
                 .append("Partei", this.getPartei())
                 .append("Fraktionen", this.getFraktionen())
-                .append("Wahlperioden", this.getWahlperioden());
+                .append("Wahlperioden", this.getWahlperioden())
+                .append("Bilder", this.getBilder());
 
         List<Date> redenDatum = new ArrayList<>();
         for (RedeImpl rede : this.getReden()) {
@@ -234,7 +235,7 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
     }
 
 
-    public Object getId() {
+    public String getId() {
         return Id;
     }
 
