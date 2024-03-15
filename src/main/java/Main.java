@@ -7,23 +7,20 @@ import database.MongoDBConnectionHandler;
 import database.MongoDBDataManager;
 import com.mongodb.client.model.Filters;
 import org.bson.Document;
+import org.bson.conversions.Bson;
 
 import java.io.IOException;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class Main {
     public static void main(String[] args) throws IOException {
+
         System.out.println("Seid gegrüßt");
         MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
         MongoDBDataManager dataManager = new MongoDBDataManager(connectionHandler);
 
-        AbgeordnetenImport abgeordnetenImport = new AbgeordnetenImport();
         Set<AbgeordnetenImpl> abgeordnetenSet = null;
-        try {
-            abgeordnetenSet = abgeordnetenImport.importAbgeordnete();
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
         if (abgeordnetenSet.isEmpty()) {
             System.out.println("import falsch");
         }
@@ -31,9 +28,13 @@ public class Main {
         if (connectionHandler.getAbgeordnetenCollection() == null) {
             System.out.println("Collection fehlt");
         }
-        long anzahlAbgeordneter = dataManager.countDocs("abgeordnete", new Document());
-        System.out.println("Abgeordneten Anzahl in collection: " + anzahlAbgeordneter);
-        connectionHandler.close();
+
+        for (AbgeordnetenImpl abgeordneten : abgeordnetenSet) {
+            System.out.println(abgeordneten.getName());
+            System.out.println(abgeordneten.getBilder());
+            System.out.println(abgeordneten.toDoc());
+        }
+
 
         //Testing REST--------------------------------------------------------------------------------------------------
         RestHandler restHandler = new RestHandler();
@@ -47,5 +48,7 @@ public class Main {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+
+
     }
 }

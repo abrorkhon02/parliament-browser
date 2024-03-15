@@ -51,6 +51,7 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
         this.wahlperioden = wahlperioden;
         this.fraktionen = new HashSet<>();
         this.reden = new HashSet<>();
+        this.bilder = new ArrayList<>();
     }
 
 
@@ -91,12 +92,17 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
                 .append("ID", this.getId())
                 .append("Partei", this.getPartei())
                 .append("Fraktionen", this.getFraktionen())
-                .append("Wahlperioden", this.getWahlperioden())
-                .append("Bilder", this.getBilder());
+                .append("Wahlperioden", this.getWahlperioden());
 
         List<Date> redenDatum = new ArrayList<>();
         for (RedeImpl rede : this.getReden()) {
             redenDatum.add(rede.getDatum());
+        }
+
+        if (this.getBilder() != null && !this.getBilder().isEmpty()) {
+            abgeordneterDoc.append("Bilder", this.getBilder());
+        } else {
+            abgeordneterDoc.append("Bilder", Collections.emptyList());
         }
 
         abgeordneterDoc.append("Reden", redenDatum);
