@@ -1,6 +1,15 @@
 package data.api;
-import java.util.Date;
+import data.impl.TagesordnungspunktImpl;
 
+import java.sql.Time;
+import java.util.Date;
+import java.util.List;
+
+/**
+ * Interface für die Sitzungen
+ * @author Noah Stein
+ * @author Marius Kurth
+ */
 public interface SitzungInterface {
 
     /**
@@ -9,6 +18,13 @@ public interface SitzungInterface {
      * @return Das Datum der Sitzung.
      */
     Date getDate();
+
+    /**
+     * Gibt die Wahlperiode zurück.
+     *
+     * @return Die Wahlperiode der Sitzung.
+     */
+    Integer getWahlperiode();
 
     /**
      * Gibt die Nummer der Sitzung zurück.
@@ -22,12 +38,24 @@ public interface SitzungInterface {
      *
      * @return Die Startzeit der Sitzung.
      */
-    Date getSitzungsstart();
+    Time getSitzungsstart();
 
     /**
      * Gibt die Endzeit der Sitzung zurück.
      *
      * @return Die Endzeit der Sitzung.
      */
-    Date getSitzungsende();
+    Time getSitzungsende();
+
+    /**
+     * Gibt die Liste an Tagesordnungspunkten dieser Sitzung zurück.
+     *
+     * @return Liste Tagesordnungspunkte.
+     */
+    List<TagesordnungspunktImpl> getTagesordnungspunkte();
+
+    /**
+     * Sets die Liste an Tagesordnungspunkten dieser Sitzung.
+     */
+    void setTagesordnungspunkte(List<TagesordnungspunktImpl> tagesordnungspunktList);
 }

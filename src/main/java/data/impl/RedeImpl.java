@@ -5,25 +5,71 @@ import org.apache.uima.UIMAException;
 import org.apache.uima.fit.factory.JCasFactory;
 import org.apache.uima.jcas.JCas;
 import org.bson.Document;
+
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
+
+/**
+ * Implementation of Rede
+ * @author Noah Stein
+ * @author Marius Kurth
+ */
 
 public class RedeImpl implements RedeInterface {
+    //attributes
+    private String id = "";
+    private String text = "";
+    private String textWithComments ="";
+    private Object rednerId = "";
+    private SitzungImpl sitzung = null;
+    private Date datum = null;
+    private TagesordnungspunktImpl pTagesordnungspunkt = null;
+    private List<KommentarImpl> pKommentare = new ArrayList<>(0);
 
-    private Object id;
-    private String text;
-    private Object rednerId;
-    private SitzungImpl sitzung;
-    private Date datum;
-
-    public RedeImpl(Object id, String text, Object rednerId, SitzungImpl sitzung, Date datum){
-
+    //constructor
+    /**
+     * Constructs an object for RedeImpl from parsing.
+     *
+     * @param id Id of the speech.
+     * @param text Text of the speech.
+     * @param rednerId Id of the speaker.
+     * @param sitzung Instance of the plenary-sitzung of this speech.
+     * @param datum Date of the speech.
+     * @param pKommentare List of comments made during this speech.
+     */
+    public RedeImpl(String id, String text, String textWithComments, Object rednerId, SitzungImpl sitzung, Date datum,
+                    List<KommentarImpl> pKommentare){
         this.id = id;
         this.text = text;
+        this.textWithComments = textWithComments;
         this.rednerId = rednerId;
         this.sitzung = sitzung;
         this.datum = datum;
+        this.pKommentare = pKommentare;
     }
 
+    /**
+     * Constructs an object for KommentarImpl from a Document object.
+     *
+     * @param doc The Document object containing the infos.
+     */
+    public RedeImpl(Document doc) {
+        this.id = doc.getString("ID");
+        this.text = doc.getString("Text");
+        this.rednerId = doc.get("RednerID");
+        /*
+        Document sitzungDoc = (Document) doc.get("Sitzung");
+        this.sitzung =
+         */
+        this.datum = doc.getDate("Datum");
+    }
+    //methods
+    /**
+     * Creates a JCas Object for the comment
+     * @return JCas-Object.
+     * @throws UIMAException
+     */
     public JCas toCAS() throws UIMAException {
         JCas jCas = JCasFactory.createJCas();
         jCas.setDocumentText(this.text);
@@ -31,26 +77,52 @@ public class RedeImpl implements RedeInterface {
         return jCas;
     }
 
+    /**
+     * Creates and returns a Document object with the information of this Rede
+     *
+     * @return A Document object containing the info of the Rede.
+     */
     public Document toDoc() {
-
+        List<String> kommentarDokument = new ArrayList<>(0);
+        for (KommentarImpl k:getKommentare()) {
+            kommentarDokument.add(k.getText());
+        }
         Document redeDoc = new Document()
                 .append("Datum", this.getDatum())
                 .append("RednerID", this.getRednerId())
                 .append("Text", this.getText())
+                .append("TextWithComments", getTextWithComments())
                 .append("ID", this.getId())
-                .append("Sitzung", this.getSitzung());
-
+                .append("sitzungsnummer", getSitzung().getSitzungsnummer())
+                .append("wahlperiode", getSitzung().getWahlperiode())
+                .append("tagesordnungspunkt", getTagesordnungspunkt().getUniqueName())
+                .append("kommentare", kommentarDokument);
         return redeDoc;
     }
 
     @Override
-    public Object getId() {
+    public TagesordnungspunktImpl getTagesordnungspunkt() {
+        return this.pTagesordnungspunkt;
+    }
+
+    @Override
+    public void setTagesordnungspunkt(TagesordnungspunktImpl pTagesordnungspunkt) {
+        this.pTagesordnungspunkt = pTagesordnungspunkt;
+    }
+
+    @Override
+    public String getId() {
         return id;
     }
 
     @Override
     public String getText() {
         return text;
+    }
+
+    @Override
+    public String getTextWithComments() {
+        return this.textWithComments;
     }
 
     @Override
@@ -66,5 +138,10 @@ public class RedeImpl implements RedeInterface {
     @Override
     public Date getDatum() {
         return datum;
+    }
+
+    @Override
+    public List<KommentarImpl> getKommentare() {
+        return this.pKommentare;
     }
 }

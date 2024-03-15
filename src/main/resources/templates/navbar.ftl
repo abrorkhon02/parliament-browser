@@ -157,6 +157,12 @@
             </a>
         </li>
         </#if>
+        <li>
+            <a href="/live-latex">
+                <i class="fa-solid fa-caret-right"></i>
+                <span class="nav-item">LaTeX Live Compiler</span>
+            </a>
+        </li>
         <div class="logout">
             <li>
                 <a href="/logout">
