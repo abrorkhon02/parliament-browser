@@ -6,6 +6,7 @@ import com.mongodb.client.model.Accumulators;
 import com.mongodb.client.model.Aggregates;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Projections;
+import com.mongodb.lang.Nullable;
 import data.api.RestHandlerInterface;
 import data.impl.UserImpl;
 import data.types.UserRole;
@@ -74,8 +75,8 @@ public class RestHandler implements RestHandlerInterface {
             Map<String, Object> attributes = new HashMap<>();
             Map<String, Object> model = new HashMap<>();
             model.put("speechDataJson", gson.toJson(fetchSpeechCountBySpeaker()));
-            model.put("sentimentDataJson", gson.toJson(fetchSentimentsFromDB()));
-            model.put("namedEntitiesDataJson", gson.toJson(fetchNamedEntitiesFromDB()));
+            model.put("sentimentDataJson", gson.toJson(fetchSentimentsFromDB(null)));
+            model.put("namedEntitiesDataJson", gson.toJson(fetchNamedEntitiesFromDB(null)));
 
             return getModelAndViewWithSession(model, req, "dashboard.ftl");
         }, new FreeMarkerEngine(cf));
@@ -85,7 +86,32 @@ public class RestHandler implements RestHandlerInterface {
             String endDate = req.queryParams("end");
             Map<String, Long> speechesData = fetchSpeechCountByDate(startDate, endDate);
             res.type("application/json");
+            System.out.println(gson.toJson(speechesData));
             return gson.toJson(speechesData);
+        });
+
+        get("/sentimentsByDate", (req, res) -> {
+            String startDate = req.queryParams("start");
+            String endDate = req.queryParams("end");
+            Map<String, Long> speechesByDate = fetchSpeechCountByDate(startDate, endDate);
+            List<String> speechIds = new ArrayList<>(speechesByDate.keySet());
+
+            List<Map<String, Object>> radarChartData = fetchSentimentsFromDB(speechIds);
+            res.type("application/json");
+            System.out.println(gson.toJson(radarChartData));
+            return gson.toJson(radarChartData);
+        });
+
+        get("/namedEntitiesByDate", (req, res) -> {
+            String startDate = req.queryParams("start");
+            String endDate = req.queryParams("end");
+            Map<String, Long> speechesByDate = fetchSpeechCountByDate(startDate, endDate);
+            List<String> speechIds = new ArrayList<>(speechesByDate.keySet());
+
+            List<Map<String, Object>> bubbleChartData = fetchNamedEntitiesFromDB(speechIds);
+            res.type("application/json");
+            System.out.println(gson.toJson(bubbleChartData));
+            return gson.toJson(bubbleChartData);
         });
 
         Spark.get("/abgeordnete", "text/html", (req, res) -> {
@@ -668,21 +694,18 @@ public class RestHandler implements RestHandlerInterface {
         return speechCount;
     }
 
-    public List<Map<String, Object>> fetchNamedEntitiesFromDB() {
+    public List<Map<String, Object>> fetchNamedEntitiesFromDB(@Nullable List<String> speechIds) {
         MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
 
-        // Adjust the projection to only include ID and NamedEntities
-        Bson projectionFields = Projections.fields(
-                Projections.include("ID", "NamedEntities")
-        );
+        Bson filter = speechIds == null ? new Document() : Filters.in("ID", speechIds);
+        Bson projectionFields = Projections.fields(Projections.include("ID", "NamedEntities"));
 
-        FindIterable<Document> documents = collection.find().projection(projectionFields);
+        FindIterable<Document> documents = collection.find(filter).projection(projectionFields);
         List<Map<String, Object>> namedEntitiesData = new ArrayList<>();
 
         for (Document doc : documents) {
             String id = doc.getString("ID");
-            // Directly retrieve NamedEntities without fetching Sentences
-            List<String> namedEntities = (List<String>) doc.get("NamedEntities");
+            List<String> namedEntities = doc.getList("NamedEntities", String.class);
 
             Map<String, Object> entitiesMap = new HashMap<>();
             entitiesMap.put("ID", id);
@@ -693,32 +716,32 @@ public class RestHandler implements RestHandlerInterface {
         return namedEntitiesData;
     }
 
-    public List<Map<String, Object>> fetchSentimentsFromDB() {
+    public List<Map<String, Object>> fetchSentimentsFromDB(@Nullable List<String> speechIds) {
         MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
 
-        // Adjust projection to only include Sentences (assuming Sentiment data is within Sentences)
-        Bson projectionFields = Projections.fields(
-                Projections.include("ID", "Sentences.Sentiment")
-        );
+        Bson filter = speechIds == null ? new Document() : Filters.in("ID", speechIds);
+        Bson projectionFields = Projections.fields(Projections.include("ID", "Sentences.Sentiment"));
 
-        FindIterable<Document> documents = collection.find().projection(projectionFields);
+        FindIterable<Document> documents = collection.find(filter).projection(projectionFields);
         List<Map<String, Object>> sentimentsData = new ArrayList<>();
 
         for (Document doc : documents) {
             String id = doc.getString("ID");
-            List<Map<String, Object>> sentences = (List<Map<String, Object>>) doc.get("Sentences");
+            List<Document> sentences = doc.getList("Sentences", Document.class);
 
             List<Map<String, Object>> sentencesWithSentiment = new ArrayList<>();
             if (sentences != null) {
-                for (Map<String, Object> sentenceDoc : sentences) {
-                    // Extract only the Sentiment data
-                    if(sentenceDoc.containsKey("Sentiment")) {
-                        Map<String, Object> sentimentMap = new HashMap<>();
-                        sentimentMap.put("Sentiment", sentenceDoc.get("Sentiment"));
-                        sentencesWithSentiment.add(sentimentMap);
+                for (Document sentenceDoc : sentences) {
+                    Map<String, Object> sentenceMap = new HashMap<>();
+                    String sentiment = sentenceDoc.getString("Sentiment");
+                    if (sentiment != null) { // Check for null to avoid NPE
+                        sentenceMap.put("Sentence", sentenceDoc.getString("Sentence"));
+                        sentenceMap.put("Sentiment", sentiment);
+                        sentencesWithSentiment.add(sentenceMap);
                     }
                 }
             }
+
             Map<String, Object> sentimentDataMap = new HashMap<>();
             sentimentDataMap.put("ID", id);
             sentimentDataMap.put("Sentences", sentencesWithSentiment);

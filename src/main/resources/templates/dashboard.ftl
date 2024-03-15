@@ -192,15 +192,69 @@
     }
 
     function updateRadarChart(startDate, endDate) {
-        // Placeholder: Implement the logic to update the Sunburst diagram
-        console.log("Updating RadarChart diagram for range:" + startDate + "to" + endDate);
+        // Construct the URL with query parameters for start and end dates for sentiments
+        const url = "/sentimentsByDate?start=" + startDate + "&end=" + endDate;
+
+        // Fetch new sentiment data
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                // Process the fetched data to fit radar chart format
+                // Assuming the new fetched data structure is similar to the existing one
+                let sentimentCategories = { positive: 0, neutral: 0, negative: 0 };
+                data.forEach(doc => {
+                    doc.Sentences.forEach(sentence => {
+                        let sentimentValue = parseFloat(sentence.Sentiment);
+                        if (sentimentValue > 0.2) sentimentCategories.positive += 1;
+                        else if (sentimentValue < -0.2) sentimentCategories.negative += 1;
+                        else sentimentCategories.neutral += 1;
+                    });
+                });
+
+                let radarChartData = Object.keys(sentimentCategories).map(key => {
+                    return { axis: key, value: sentimentCategories[key] };
+                });
+
+                // Remove previous chart before drawing a new one
+                d3.select("#radar-chart svg").remove();
+
+                // Draw the radar chart with new data
+                drawRadarChart(radarChartData);
+            })
+            .catch(error => console.error('Error fetching sentiment data:', error));
     }
 
     function updateBubbleChart(startDate, endDate) {
-        // Placeholder: Implement the logic to update the Sunburst diagram
-        console.log("Updating BubbleChart diagram for range:" + startDate + "to" + endDate);
-    }
+        // Construct the URL with query parameters for start and end dates for named entities
+        const url = "/namedEntitiesByDate?start=" + startDate + "&end=" + endDate;
 
+        // Fetch new named entities data
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                let counts = {};
+                data.forEach(item => {
+                    item.NamedEntities.forEach(entity => {
+                        counts[entity] = (counts[entity] || 0) + 1;
+                    });
+                });
+
+                let bubbleChartData = Object.keys(counts).map(key => ({
+                    name: key,
+                    value: counts[key]
+                })).sort((a, b) => b.value - a.value);
+
+                // Select the top 50 entities for clarity
+                let topEntities = bubbleChartData.slice(0, 50);
+
+                // Remove previous chart before drawing a new one
+                d3.select("#bubble-chart svg").remove();
+
+                // Draw the bubble chart with top entities
+                drawBubbleChart(topEntities);
+            })
+            .catch(error => console.error('Error fetching named entity data:', error));
+    }
     function updateBarChart2(startDate, endDate) {
         // Construct the URL with query parameters for start and end dates
         const url = "/speechesByDate?start=" + startDate + "&end=" + endDate;
