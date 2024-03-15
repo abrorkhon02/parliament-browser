@@ -89,14 +89,52 @@ public class RestHandler implements RestHandlerInterface {
         });
 
         Spark.get("/abgeordnete", "text/html", (req, res) -> {
+            int page = 1;
+            int limit = 10; // Default limit or you can make this configurable
 
-            Map<String, Object> attributes = new HashMap<>();
-            List<Map<String, Object>> abgeordneteData = getStammdaten();
+            // Try to parse page and limit from the request if they're provided
+            try {
+                page = Integer.parseInt(req.queryParams("page"));
+            } catch (NumberFormatException e) {
+                // log error or keep the page at default
+            }
+
+            try {
+                limit = Integer.parseInt(req.queryParams("limit"));
+            } catch (NumberFormatException e) {
+                // log error or keep the limit at default
+            }
+
+            List<Map<String, Object>> abgeordneteData = getStammdaten(page, limit);
             Map<String, Object> model = new HashMap<>();
-            attributes.put("abgeordnete", abgeordneteData);
+            model.put("abgeordneteData", abgeordneteData);
+            model.put("currentPage", page);
+            model.put("limit", limit);
 
             return getModelAndViewWithSession(model, req, "abgeordnete.ftl");
         }, new FreeMarkerEngine(cf));
+
+        get("/abgeordneteData", (req, res) -> {
+            int page = 1;
+            int limit = 10; // Default limit or you can make this configurable
+
+            // Try to parse page and limit from the request if they're provided
+            try {
+                page = Integer.parseInt(req.queryParams("page"));
+            } catch (NumberFormatException e) {
+                // log error or keep the page at default
+            }
+
+            try {
+                limit = Integer.parseInt(req.queryParams("limit"));
+            } catch (NumberFormatException e) {
+                // log error or keep the limit at default
+            }
+
+            List<Map<String, Object>> abgeordneteData = getStammdaten(page, limit);
+            res.type("application/json");
+            return gson.toJson(abgeordneteData);
+        });
 
         Spark.get("/searchAbgeordnete", "text/html", (req, res) -> {
 
@@ -449,7 +487,7 @@ public class RestHandler implements RestHandlerInterface {
         if (searchQuery.isEmpty()) {
             return Collections.emptyList();
         }
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("abgeordnete");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Abgeordnete");
 
         Bson filter;
         String[] searchTerms = searchQuery.split("\\s+");
@@ -485,7 +523,7 @@ public class RestHandler implements RestHandlerInterface {
         if (speechId == null || speechId.trim().isEmpty()) {
             return Collections.emptyList();
         }
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("abramiMusterlösung");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
 
         Bson filter = Filters.eq("ID", speechId.trim());
         Bson projectionFields = Projections.fields(
@@ -520,13 +558,15 @@ public class RestHandler implements RestHandlerInterface {
     }
 
     @Override
-    public List<Map<String, Object>> getStammdaten() {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("abgeordnete");
-        FindIterable<Document> documents = collection.find();
+    public List<Map<String, Object>> getStammdaten(int page, int limit) {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Abgeordnete");
+        FindIterable<Document> documents = collection.find().skip((page - 1) * limit).limit(limit);
         List<Map<String, Object>> abgeordneteData = new ArrayList<>();
+
         for (Document doc : documents) {
             Map<String, Object> abgeordneteMap = new HashMap<>();
-            abgeordneteMap.put("id", doc.getString("_id"));
+            abgeordneteMap.put("id", doc.getObjectId("_id").toString());
+            abgeordneteMap.put("ID", doc.getString("ID"));// Convert ObjectId to String
             abgeordneteMap.put("name", doc.getString("Name"));
             abgeordneteMap.put("firstName", doc.getString("Vorname"));
             abgeordneteMap.put("title", doc.getString("Anrede"));
@@ -539,44 +579,47 @@ public class RestHandler implements RestHandlerInterface {
             abgeordneteMap.put("religion", doc.getString("Religion"));
             abgeordneteMap.put("vita", doc.getString("Vita"));
             abgeordneteMap.put("partei", doc.getString("Partei"));
-            Map<String, Object> groupedFraktionen = new HashMap<>();
-            List<Document> wahlperiodenDocs = doc.getList("Wahlperioden", Document.class);
-            for (Document wahlperiodeDoc : wahlperiodenDocs) {
-                String wpNumber = String.valueOf(wahlperiodeDoc.getInteger("wp"));
-                List<Document> institutionenDocs = wahlperiodeDoc.getList("institutionen", Document.class);
-                List<String> fraktionNames = institutionenDocs.stream()
-                        .map(institution -> institution.getString("name"))
-                        .collect(Collectors.toList());
 
-                Map<String, Object> wpDetails = new HashMap<>();
-                wpDetails.put("von", wahlperiodeDoc.getDate("von"));
-                wpDetails.put("bis", wahlperiodeDoc.getDate("bis"));
-                wpDetails.put("mandatsart", wahlperiodeDoc.getString("mandatsart"));
-                wpDetails.put("fraktionen", fraktionNames);
-
-                if (wahlperiodeDoc.containsKey("mandate")) {
-                    List<Document> mandateDocs = wahlperiodeDoc.getList("mandate", Document.class);
-                    List<Map<String, Object>> mandateDetails = mandateDocs.stream()
-                            .map(mandat -> {
-                                Map<String, Object> mandatMap = new HashMap<>();
-                                mandatMap.put("typ", mandat.getString("typ"));
-                                mandatMap.put("details", mandat.getString("details"));
-                                return mandatMap;
-                            })
-                            .collect(Collectors.toList());
-                    wpDetails.put("mandate", mandateDetails);
+            // Safely process 'Fraktionen' list
+            List<?> fraktionenRaw = doc.getList("Fraktionen", Object.class, Collections.emptyList());
+            List<Map<String, Object>> fraktionenList = new ArrayList<>();
+            for (Object fraktionObj : fraktionenRaw) {
+                if (fraktionObj instanceof Document) {
+                    Document fraktionDoc = (Document) fraktionObj;
+                    Map<String, Object> fraktionMap = new HashMap<>();
+                    fraktionMap.put("name", fraktionDoc.getString("name"));
+                    // Add more fields as needed
+                    fraktionenList.add(fraktionMap);
                 }
-                groupedFraktionen.put(wpNumber, wpDetails);
             }
-            abgeordneteMap.put("groupedFraktionen", groupedFraktionen);
+            abgeordneteMap.put("fraktionen", fraktionenList);
+
+            // Safely process 'Wahlperioden' list
+            List<?> wahlperiodenRaw = doc.getList("Wahlperioden", Object.class, Collections.emptyList());
+            List<Map<String, Object>> wahlperiodenList = new ArrayList<>();
+            for (Object wpObj : wahlperiodenRaw) {
+                if (wpObj instanceof Document) {
+                    Document wpDoc = (Document) wpObj;
+                    Map<String, Object> wpMap = new HashMap<>();
+                    wpMap.put("wp", wpDoc.getInteger("wp"));
+                    wpMap.put("von", wpDoc.getDate("von"));
+                    wpMap.put("bis", wpDoc.getDate("bis"));
+                    wpMap.put("mandatsart", wpDoc.getString("mandatsart"));
+                    // Extract and add more nested fields from 'wpDoc' as needed
+                    wahlperiodenList.add(wpMap);
+                }
+            }
+            abgeordneteMap.put("wahlperioden", wahlperiodenList);
+
             abgeordneteData.add(abgeordneteMap);
         }
+
         return abgeordneteData;
     }
 
     @Override
     public List<Map<String, Object>> getReden() {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("abramiMusterlösung");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
 
         Bson projectionFields = Projections.fields(
                 Projections.include("ID", "Text", "Sentences", "NamedEntities")
@@ -626,7 +669,7 @@ public class RestHandler implements RestHandlerInterface {
     }
 
     public List<Map<String, Object>> fetchNamedEntitiesFromDB() {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_results_abrami");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
 
         // Adjust the projection to only include ID and NamedEntities
         Bson projectionFields = Projections.fields(
@@ -651,7 +694,7 @@ public class RestHandler implements RestHandlerInterface {
     }
 
     public List<Map<String, Object>> fetchSentimentsFromDB() {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_results_abrami");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
 
         // Adjust projection to only include Sentences (assuming Sentiment data is within Sentences)
         Bson projectionFields = Projections.fields(

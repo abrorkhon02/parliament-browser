@@ -255,7 +255,7 @@
 
     // Function to draw the radar chart
     function drawRadarChart(sentimentData) {
-        const width = 800, height = 400;
+        const width = 1200, height = 600;
         const radius = Math.min(width, height) / 2;
 
         const angleSlice = Math.PI * 2 / sentimentData.length;
@@ -367,8 +367,8 @@
 
     const namedEntitiesData = ${namedEntitiesDataJson}
 
-    /**function drawBubbleChart(bubbleChartData) {
-        const width = 800, height = 400;
+    function drawBubbleChart(bubbleChartData) {
+        const width = 1200, height = 600;
 
         // Clear previous chart
         d3.select("#bubble-chart svg").remove();
@@ -446,7 +446,7 @@
     let topEntities = bubbleChartData.slice(0, 50);
 
     // Draw the bubble chart with top 20 entities
-    drawBubbleChart(topEntities);**/
+    drawBubbleChart(topEntities);
 
     // Bar Chart Reden Pro Redner--------------------------------------------------------------------------------------
 
@@ -458,8 +458,8 @@
 
     function drawBarChartRedenProRedner(data) {
         var margin = {top: 20, right: 20, bottom: 70, left: 40},
-            width = 800 - margin.left - margin.right,
-            height = 400 - margin.top - margin.bottom;
+            width = 1200 - margin.left - margin.right,
+            height = 600 - margin.top - margin.bottom;
 
         var svg = d3.select("#bar-chart-redenProRedner").append("svg")
             .attr("width", width + margin.left + margin.right)
