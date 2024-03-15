@@ -27,7 +27,7 @@ public interface RestHandlerInterface {
      *
      * @return Eine Liste von Maps, die die Stammdaten der Abgeordneten enthalten.
      */
-    List<Map<String, Object>> getStammdaten();
+    List<Map<String, Object>> getStammdaten(int page, int limit);
 
     /**
      * Extrahiert die Reden aus der Datenbank und bereitet sie für die Anzeige vor.

@@ -1,9 +1,16 @@
 package helper.rest;
 
+import com.google.gson.Gson;
+import com.mongodb.client.*;
+import com.mongodb.client.model.Accumulators;
+import com.mongodb.client.model.Aggregates;
+
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
+
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Projections;
+import com.mongodb.lang.Nullable;
 import data.api.RestHandlerInterface;
 import data.impl.UserImpl;
 import data.types.UserRole;
@@ -11,25 +18,39 @@ import database.MongoDBConnectionHandler;
 import database.MongoDBDataManager;
 import freemarker.template.Configuration;
 import helper.nlp.NLPHandler;
+import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.FilenameUtils;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import spark.*;
 import spark.template.freemarker.FreeMarkerEngine;
+import com.google.gson.Gson;
 
+import java.io.BufferedReader;
 import java.io.File;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 import static helper.RoleChecker.hasRole;
-import static spark.Spark.halt;
-import static spark.Spark.post;
+import static spark.Spark.*;
 
 public class RestHandler implements RestHandlerInterface {
 
 
-
+    private static final Gson gson = new Gson();
     private static Configuration cf = Configuration.getDefaultConfiguration();
     private MongoDBDataManager dataManager;
     private NLPHandler nlpHandler;
@@ -38,7 +59,7 @@ public class RestHandler implements RestHandlerInterface {
     private MongoCollection<Document> redenCollection;
     private MongoCollection<Document> nlpCollection;
 
-
+    public static Gson gson = new Gson();
 
     @Override
     public void init(MongoDBDataManager dataManager) throws Exception {
@@ -68,19 +89,93 @@ public class RestHandler implements RestHandlerInterface {
 
             Map<String, Object> attributes = new HashMap<>();
             Map<String, Object> model = new HashMap<>();
+            model.put("speechDataJson", gson.toJson(fetchSpeechCountBySpeaker()));
+            model.put("sentimentDataJson", gson.toJson(fetchSentimentsFromDB(null)));
+            model.put("namedEntitiesDataJson", gson.toJson(fetchNamedEntitiesFromDB(null)));
 
             return getModelAndViewWithSession(model, req, "dashboard.ftl");
         }, new FreeMarkerEngine(cf));
 
-        Spark.get("/abgeordnete", "text/html", (req, res) -> {
+        get("/speechesByDate", (req, res) -> {
+            String startDate = req.queryParams("start");
+            String endDate = req.queryParams("end");
+            Map<String, Long> speechesData = fetchSpeechCountByDate(startDate, endDate);
+            res.type("application/json");
+            System.out.println(gson.toJson(speechesData));
+            return gson.toJson(speechesData);
+        });
 
-            Map<String, Object> attributes = new HashMap<>();
-            List<Map<String, Object>> abgeordneteData = getStammdaten();
+        get("/sentimentsByDate", (req, res) -> {
+            String startDate = req.queryParams("start");
+            String endDate = req.queryParams("end");
+            Map<String, Long> speechesByDate = fetchSpeechCountByDate(startDate, endDate);
+            List<String> speechIds = new ArrayList<>(speechesByDate.keySet());
+
+            List<Map<String, Object>> radarChartData = fetchSentimentsFromDB(speechIds);
+            res.type("application/json");
+            System.out.println(gson.toJson(radarChartData));
+            return gson.toJson(radarChartData);
+        });
+
+        get("/namedEntitiesByDate", (req, res) -> {
+            String startDate = req.queryParams("start");
+            String endDate = req.queryParams("end");
+            Map<String, Long> speechesByDate = fetchSpeechCountByDate(startDate, endDate);
+            List<String> speechIds = new ArrayList<>(speechesByDate.keySet());
+
+            List<Map<String, Object>> bubbleChartData = fetchNamedEntitiesFromDB(speechIds);
+            res.type("application/json");
+            System.out.println(gson.toJson(bubbleChartData));
+            return gson.toJson(bubbleChartData);
+        });
+
+        Spark.get("/abgeordnete", "text/html", (req, res) -> {
+            int page = 1;
+            int limit = 10; // Default limit or you can make this configurable
+
+            // Try to parse page and limit from the request if they're provided
+            try {
+                page = Integer.parseInt(req.queryParams("page"));
+            } catch (NumberFormatException e) {
+                // log error or keep the page at default
+            }
+
+            try {
+                limit = Integer.parseInt(req.queryParams("limit"));
+            } catch (NumberFormatException e) {
+                // log error or keep the limit at default
+            }
+
+            List<Map<String, Object>> abgeordneteData = getStammdaten(page, limit);
             Map<String, Object> model = new HashMap<>();
-            attributes.put("abgeordnete", abgeordneteData);
+            model.put("abgeordneteData", abgeordneteData);
+            model.put("currentPage", page);
+            model.put("limit", limit);
 
             return getModelAndViewWithSession(model, req, "abgeordnete.ftl");
         }, new FreeMarkerEngine(cf));
+
+        get("/abgeordneteData", (req, res) -> {
+            int page = 1;
+            int limit = 10; // Default limit or you can make this configurable
+
+            // Try to parse page and limit from the request if they're provided
+            try {
+                page = Integer.parseInt(req.queryParams("page"));
+            } catch (NumberFormatException e) {
+                // log error or keep the page at default
+            }
+
+            try {
+                limit = Integer.parseInt(req.queryParams("limit"));
+            } catch (NumberFormatException e) {
+                // log error or keep the limit at default
+            }
+
+            List<Map<String, Object>> abgeordneteData = getStammdaten(page, limit);
+            res.type("application/json");
+            return gson.toJson(abgeordneteData);
+        });
 
         Spark.get("/searchAbgeordnete", "text/html", (req, res) -> {
 
@@ -346,6 +441,82 @@ public class RestHandler implements RestHandlerInterface {
             return null;
         });
 
+        Spark.get("/live-latex", (req, res) -> {
+            Map<String, Object> model = new HashMap<>();
+            return getModelAndViewWithSession(model, req, "liveLatex.ftl");
+        }, new FreeMarkerEngine(cf));
+
+
+        Spark.post("/compile-latex", (req, res) -> {
+            String latexCode = req.queryParams("latexCode");
+
+            if (latexCode == null || latexCode.trim().isEmpty()) {
+                res.status(400); // Bad request
+                return gson.toJson(Collections.singletonMap("error", "No LaTeX code provided."));
+            }
+
+            File tempLatexFile = null;
+            File pdfFile = null;
+
+            try {
+                tempLatexFile = File.createTempFile("latex", ".tex");
+                FileUtils.writeStringToFile(tempLatexFile, latexCode, StandardCharsets.UTF_8);
+
+                String osName = System.getProperty("os.name").toLowerCase();
+                String[] command;
+
+                if (osName.contains("win")) {
+                    command = new String[]{"cmd", "/c", "pdflatex", "-interaction=nonstopmode", "-halt-on-error", "-file-line-error", "-output-directory=" + tempLatexFile.getParent(), tempLatexFile.getAbsolutePath()};
+                } else {
+                    command = new String[]{"sh", "-c", "pdflatex -interaction=nonstopmode -halt-on-error -file-line-error -output-directory " + tempLatexFile.getParent() + " " + tempLatexFile.getAbsolutePath()};
+                }
+
+                ProcessBuilder builder = new ProcessBuilder(command);
+                builder.directory(tempLatexFile.getParentFile());
+                builder.redirectErrorStream(true);
+                Process process = builder.start();
+
+                BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+                String line;
+                StringBuilder output = new StringBuilder();
+                while ((line = reader.readLine()) != null) {
+                    output.append(line).append(System.lineSeparator());
+                }
+
+                int exitCode = process.waitFor();
+                if (exitCode == 0) {
+                    String pdfFileName = FilenameUtils.getBaseName(tempLatexFile.getName()) + ".pdf";
+                    pdfFile = new File(tempLatexFile.getParent(), pdfFileName);
+                    res.type("application/pdf");
+                    res.header("Content-Disposition", "inline; filename=\"" + pdfFileName + "\"");
+                    res.raw().getOutputStream().write(Files.readAllBytes(pdfFile.toPath()));
+                    res.raw().getOutputStream().flush();
+                } else {
+                    String formattedError = formatLaTeXErrorMessage(output.toString());
+                    res.status(400); // Bad request
+                    return gson.toJson(Collections.singletonMap("error", "Failed to compile LaTeX code: " + formattedError));
+                }
+            } catch (IOException e) {
+                res.status(500); // Internal Server Error
+                return gson.toJson(Collections.singletonMap("error", "File operation failed: " + e.getMessage()));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                res.status(500); // Internal Server Error
+                return gson.toJson(Collections.singletonMap("error", "The LaTeX compilation process was interrupted: " + e.getMessage()));
+            } catch (Exception e) {
+                res.status(500); // Internal Server Error
+                return gson.toJson(Collections.singletonMap("error", "An unexpected error occurred: " + e.getMessage()));
+            } finally {
+                if (tempLatexFile != null && tempLatexFile.exists()) {
+                    tempLatexFile.delete();
+                }
+                if (pdfFile != null && pdfFile.exists()) {
+                    pdfFile.delete();
+                }
+            }
+            return res.raw();
+        });
+
 
         post("/export-latex", (req, res) -> {
             // Logic to export debates to LaTeX
@@ -368,6 +539,29 @@ public class RestHandler implements RestHandlerInterface {
         }
         model.put("role", role != null ? role : "Guest");
         return new ModelAndView(model, templateName);
+    }
+
+    private String formatLaTeXErrorMessage(String latexOutput) {
+        String decodedOutput = latexOutput
+                .replace("\\u003d", "=")
+                .replace("\\u0026", "&")
+                .replace("\\n", "\n")
+                .replace("\\r", "\r")
+                .replace("\\u003c", "<")
+                .replace("\\u003e", ">");
+
+        StringBuilder formattedError = new StringBuilder();
+        String[] lines = decodedOutput.split(System.lineSeparator());
+        for (String line : lines) {
+            if (line.startsWith("!")) {
+                formattedError.append(line).append("\n");
+            } else if (line.contains("l.")) {
+                String lineNumber = line.substring(line.indexOf("l.") + 2).split(" ")[0].trim();
+                String errorMessage = line.substring(line.indexOf("l.") + 3);
+                formattedError.append("Line ").append(lineNumber).append(": ").append(errorMessage).append("\n");
+            }
+        }
+        return formattedError.toString().trim();
     }
 
     /**
@@ -433,7 +627,7 @@ public class RestHandler implements RestHandlerInterface {
         if (searchQuery.isEmpty()) {
             return Collections.emptyList();
         }
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("abgeordnete");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Abgeordnete");
 
         Bson filter;
         String[] searchTerms = searchQuery.split("\\s+");
@@ -469,7 +663,7 @@ public class RestHandler implements RestHandlerInterface {
         if (speechId == null || speechId.trim().isEmpty()) {
             return Collections.emptyList();
         }
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("abramiMusterlösung");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
 
         Bson filter = Filters.eq("ID", speechId.trim());
         Bson projectionFields = Projections.fields(
@@ -504,13 +698,15 @@ public class RestHandler implements RestHandlerInterface {
     }
 
     @Override
-    public List<Map<String, Object>> getStammdaten() {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("abgeordnete");
-        FindIterable<Document> documents = collection.find();
+    public List<Map<String, Object>> getStammdaten(int page, int limit) {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Abgeordnete");
+        FindIterable<Document> documents = collection.find().skip((page - 1) * limit).limit(limit);
         List<Map<String, Object>> abgeordneteData = new ArrayList<>();
+
         for (Document doc : documents) {
             Map<String, Object> abgeordneteMap = new HashMap<>();
-            abgeordneteMap.put("id", doc.getString("_id"));
+            abgeordneteMap.put("id", doc.getObjectId("_id").toString());
+            abgeordneteMap.put("ID", doc.getString("ID"));// Convert ObjectId to String
             abgeordneteMap.put("name", doc.getString("Name"));
             abgeordneteMap.put("firstName", doc.getString("Vorname"));
             abgeordneteMap.put("title", doc.getString("Anrede"));
@@ -523,44 +719,47 @@ public class RestHandler implements RestHandlerInterface {
             abgeordneteMap.put("religion", doc.getString("Religion"));
             abgeordneteMap.put("vita", doc.getString("Vita"));
             abgeordneteMap.put("partei", doc.getString("Partei"));
-            Map<String, Object> groupedFraktionen = new HashMap<>();
-            List<Document> wahlperiodenDocs = doc.getList("Wahlperioden", Document.class);
-            for (Document wahlperiodeDoc : wahlperiodenDocs) {
-                String wpNumber = String.valueOf(wahlperiodeDoc.getInteger("wp"));
-                List<Document> institutionenDocs = wahlperiodeDoc.getList("institutionen", Document.class);
-                List<String> fraktionNames = institutionenDocs.stream()
-                        .map(institution -> institution.getString("name"))
-                        .collect(Collectors.toList());
 
-                Map<String, Object> wpDetails = new HashMap<>();
-                wpDetails.put("von", wahlperiodeDoc.getDate("von"));
-                wpDetails.put("bis", wahlperiodeDoc.getDate("bis"));
-                wpDetails.put("mandatsart", wahlperiodeDoc.getString("mandatsart"));
-                wpDetails.put("fraktionen", fraktionNames);
-
-                if (wahlperiodeDoc.containsKey("mandate")) {
-                    List<Document> mandateDocs = wahlperiodeDoc.getList("mandate", Document.class);
-                    List<Map<String, Object>> mandateDetails = mandateDocs.stream()
-                            .map(mandat -> {
-                                Map<String, Object> mandatMap = new HashMap<>();
-                                mandatMap.put("typ", mandat.getString("typ"));
-                                mandatMap.put("details", mandat.getString("details"));
-                                return mandatMap;
-                            })
-                            .collect(Collectors.toList());
-                    wpDetails.put("mandate", mandateDetails);
+            // Safely process 'Fraktionen' list
+            List<?> fraktionenRaw = doc.getList("Fraktionen", Object.class, Collections.emptyList());
+            List<Map<String, Object>> fraktionenList = new ArrayList<>();
+            for (Object fraktionObj : fraktionenRaw) {
+                if (fraktionObj instanceof Document) {
+                    Document fraktionDoc = (Document) fraktionObj;
+                    Map<String, Object> fraktionMap = new HashMap<>();
+                    fraktionMap.put("name", fraktionDoc.getString("name"));
+                    // Add more fields as needed
+                    fraktionenList.add(fraktionMap);
                 }
-                groupedFraktionen.put(wpNumber, wpDetails);
             }
-            abgeordneteMap.put("groupedFraktionen", groupedFraktionen);
+            abgeordneteMap.put("fraktionen", fraktionenList);
+
+            // Safely process 'Wahlperioden' list
+            List<?> wahlperiodenRaw = doc.getList("Wahlperioden", Object.class, Collections.emptyList());
+            List<Map<String, Object>> wahlperiodenList = new ArrayList<>();
+            for (Object wpObj : wahlperiodenRaw) {
+                if (wpObj instanceof Document) {
+                    Document wpDoc = (Document) wpObj;
+                    Map<String, Object> wpMap = new HashMap<>();
+                    wpMap.put("wp", wpDoc.getInteger("wp"));
+                    wpMap.put("von", wpDoc.getDate("von"));
+                    wpMap.put("bis", wpDoc.getDate("bis"));
+                    wpMap.put("mandatsart", wpDoc.getString("mandatsart"));
+                    // Extract and add more nested fields from 'wpDoc' as needed
+                    wahlperiodenList.add(wpMap);
+                }
+            }
+            abgeordneteMap.put("wahlperioden", wahlperiodenList);
+
             abgeordneteData.add(abgeordneteMap);
         }
+
         return abgeordneteData;
     }
 
     @Override
     public List<Map<String, Object>> getReden() {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("abramiMusterlösung");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
 
         Bson projectionFields = Projections.fields(
                 Projections.include("ID", "Text", "Sentences", "NamedEntities")
@@ -595,8 +794,120 @@ public class RestHandler implements RestHandlerInterface {
         return speechesData;
     }
 
+    public Map<String, Long> fetchSpeechCountBySpeaker() {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Reden");
+        Map<String, Long> speechCount = new HashMap<>();
+        collection.aggregate(
+                Arrays.asList(
+                        Aggregates.group("$RednerID", Accumulators.sum("count", 1))
+                )
+        ).forEach((Consumer<? super Document>) doc -> {
+            Number count = (Number) doc.get("count"); // Retrieve count as Number
+            speechCount.put(doc.getString("_id"), count.longValue()); // Convert to Long and use as the count
+        });
+        return speechCount;
+    }
+
+    public List<Map<String, Object>> fetchNamedEntitiesFromDB(@Nullable List<String> speechIds) {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
+
+        Bson filter = speechIds == null ? new Document() : Filters.in("ID", speechIds);
+        Bson projectionFields = Projections.fields(Projections.include("ID", "NamedEntities"));
+
+        FindIterable<Document> documents = collection.find(filter).projection(projectionFields);
+        List<Map<String, Object>> namedEntitiesData = new ArrayList<>();
+
+        for (Document doc : documents) {
+            String id = doc.getString("ID");
+            List<String> namedEntities = doc.getList("NamedEntities", String.class);
+
+            Map<String, Object> entitiesMap = new HashMap<>();
+            entitiesMap.put("ID", id);
+            entitiesMap.put("NamedEntities", namedEntities);
+
+            namedEntitiesData.add(entitiesMap);
+        }
+        return namedEntitiesData;
+    }
+
+    public List<Map<String, Object>> fetchSentimentsFromDB(@Nullable List<String> speechIds) {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
+
+        Bson filter = speechIds == null ? new Document() : Filters.in("ID", speechIds);
+        Bson projectionFields = Projections.fields(Projections.include("ID", "Sentences.Sentiment"));
+
+        FindIterable<Document> documents = collection.find(filter).projection(projectionFields);
+        List<Map<String, Object>> sentimentsData = new ArrayList<>();
+
+        for (Document doc : documents) {
+            String id = doc.getString("ID");
+            List<Document> sentences = doc.getList("Sentences", Document.class);
+
+            List<Map<String, Object>> sentencesWithSentiment = new ArrayList<>();
+            if (sentences != null) {
+                for (Document sentenceDoc : sentences) {
+                    Map<String, Object> sentenceMap = new HashMap<>();
+                    String sentiment = sentenceDoc.getString("Sentiment");
+                    if (sentiment != null) { // Check for null to avoid NPE
+                        sentenceMap.put("Sentence", sentenceDoc.getString("Sentence"));
+                        sentenceMap.put("Sentiment", sentiment);
+                        sentencesWithSentiment.add(sentenceMap);
+                    }
+                }
+            }
+
+            Map<String, Object> sentimentDataMap = new HashMap<>();
+            sentimentDataMap.put("ID", id);
+            sentimentDataMap.put("Sentences", sentencesWithSentiment);
+
+            sentimentsData.add(sentimentDataMap);
+        }
+        return sentimentsData;
+    }
+
+    public Map<String, Long> fetchSpeechCountByDate(String startDate, String endDate) {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Reden");
+
+        // Convert startDate and endDate from String to Date
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        LocalDate startLocalDate = LocalDate.parse(startDate, formatter);
+        LocalDate endLocalDate = LocalDate.parse(endDate, formatter).plusDays(1);
+
+        Date start = Date.from(startLocalDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        Date end = Date.from(endLocalDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+
+        Bson matchStage = Aggregates.match(
+                Filters.and(
+                        Filters.gte("Datum", start),
+                        Filters.lt("Datum", end)
+                )
+        );
+
+        Bson groupStage = Aggregates.group("$RednerID", Accumulators.sum("count", 1));
+
+        List<Bson> pipeline = Arrays.asList(matchStage, groupStage);
+        AggregateIterable<Document> result = collection.aggregate(pipeline);
+
+        Map<String, Long> speechCountBySpeaker = new HashMap<>();
+        for (Document doc : result) {
+            String speakerId = doc.getString("_id");
+            long count;
+            Object countObj = doc.get("count");
+            if (countObj instanceof Integer) {
+                count = ((Integer) countObj).longValue();
+            } else if (countObj instanceof Long) {
+                count = (Long) countObj;
+            } else {
+                throw new IllegalArgumentException("Count is not a recognized number type");
+            }
+            speechCountBySpeaker.put(speakerId, count);
+        }
+        return speechCountBySpeaker;
+    }
+
     @Override
     public List<Map<String, Object>> getNLP() {
         return null;
     }
+
 }

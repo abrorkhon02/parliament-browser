@@ -24,6 +24,11 @@
         body {
             background: var(--primary-color);
             color: var(--secondary-color);
+            background-repeat: no-repeat;
+            background-size: contain;
+            background-size: 50vh;
+            background-position: center;
+            height: 80vh;
         }
 
         nav {
@@ -152,6 +157,12 @@
             </a>
         </li>
         </#if>
+        <li>
+            <a href="/live-latex">
+                <i class="fa-solid fa-caret-right"></i>
+                <span class="nav-item">LaTeX Live Compiler</span>
+            </a>
+        </li>
         <div class="logout">
             <li>
                 <a href="/logout">
