@@ -24,6 +24,11 @@
         body {
             background: var(--primary-color);
             color: var(--secondary-color);
+            background-repeat: no-repeat;
+            background-size: contain;
+            background-size: 50vh;
+            background-position: center;
+            height: 80vh;
         }
 
         nav {
