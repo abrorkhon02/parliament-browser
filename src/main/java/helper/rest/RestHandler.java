@@ -6,6 +6,8 @@ import com.mongodb.client.model.*;
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 
+import com.mongodb.client.model.Filters;
+import com.mongodb.client.model.Projections;
 import com.mongodb.lang.Nullable;
 import data.api.RestHandlerInterface;
 import data.impl.RedeImpl;
@@ -16,6 +18,7 @@ import data.importing.RedenScraper;
 import data.types.UserRole;
 import database.MongoDBConnectionHandler;
 import database.MongoDBDataManager;
+import de.tudarmstadt.ukp.dkpro.core.api.syntax.type.chunk.O;
 import freemarker.template.Configuration;
 import helper.ProgressTracker;
 import helper.nlp.NLPHandler;
@@ -49,6 +52,7 @@ import static helper.RoleChecker.hasRole;
 import static spark.Spark.*;
 
 public class RestHandler implements RestHandlerInterface {
+
 
     private static final Gson gson = new Gson();
     private static Configuration cf = Configuration.getDefaultConfiguration();
@@ -87,6 +91,7 @@ public class RestHandler implements RestHandlerInterface {
 
         Spark.get("/dashboard", "text/html", (req, res) -> {
 
+            Map<String, Object> attributes = new HashMap<>();
             Map<String, Object> model = new HashMap<>();
             model.put("speechDataJson", gson.toJson(fetchSpeechCountBySpeakerAndImage()));
             model.put("sentimentDataJson", gson.toJson(fetchSentimentsFromDB(null)));
@@ -191,7 +196,7 @@ public class RestHandler implements RestHandlerInterface {
         Spark.get("/reden", "text/html", (req, res) -> {
 
             Map<String, Object> attributes = new HashMap<>();
-            List<Map<String, Object>> speechesData = getReden();
+            List<Map<String, Object>> speechesData = fetchUnsereReden();
             Map<String, Object> model = new HashMap<>();
 
             attributes.put("speeches", speechesData);
@@ -1192,6 +1197,21 @@ public class RestHandler implements RestHandlerInterface {
     @Override
     public List<Map<String, Object>> getNLP() {
         return null;
+    }
+
+    public List<Map<String, Object>> fetchUnsereReden() {
+        MongoCollection redenCollection = dataManager.getDatabase().getCollection("Reden");
+        FindIterable<Document> redenDocs = redenCollection.find();
+        List<Map<String, Object>> redenList = new ArrayList<>();
+
+        for (Document redeDoc : redenDocs) {
+            RedeImpl rede = new RedeImpl(redeDoc);
+            Map<String, Object> redeMap = new HashMap<>();
+            redeMap.put(rede.getId(), rede);
+            redenList.add(redeMap);
+        }
+
+        return redenList;
     }
 
 }

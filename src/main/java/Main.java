@@ -20,23 +20,12 @@ public class Main {
         MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
         MongoDBDataManager dataManager = new MongoDBDataManager(connectionHandler);
 
-//        AbgeordnetenImport abgeordnetenImport = new AbgeordnetenImport();
-//        Set<AbgeordnetenImpl> abgeordnetenSet = null;
-//        try {
-//            abgeordnetenSet = abgeordnetenImport.importAbgeordnete();
-//        } catch (Exception e) {
-//            throw new RuntimeException(e);
-//        }
-//        if (abgeordnetenSet.isEmpty()) {
-//            System.out.println("import falsch");
-//        }
-//        connectionHandler.getAbgeordnetenCollection();
-//        if (connectionHandler.getAbgeordnetenCollection() == null) {
-//            System.out.println("Collection fehlt");
-//        }
-//        long anzahlAbgeordneter = dataManager.countDocs("abgeordnete", new Document());
-//        System.out.println("Abgeordneten Anzahl in collection: " + anzahlAbgeordneter);
-//        connectionHandler.close();
+        connectionHandler.getAbgeordnetenCollection();
+        if (connectionHandler.getAbgeordnetenCollection() == null) {
+            System.out.println("Collection fehlt");
+        }
+
+        //hier müssen noch sitzungen über den redenimport geaddet werden
 
         //Testing REST--------------------------------------------------------------------------------------------------
         RestHandler restHandler = new RestHandler();

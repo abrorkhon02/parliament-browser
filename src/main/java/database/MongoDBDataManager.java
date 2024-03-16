@@ -6,11 +6,7 @@ import com.mongodb.client.result.DeleteResult;
 import com.mongodb.client.result.UpdateResult;
 import data.api.MongoDBDataManagerInterface;
 import com.mongodb.client.model.Filters;
-import data.impl.AbgeordnetenImpl;
-import data.impl.KommentarImpl;
-import data.impl.RedeImpl;
-import data.impl.TagesordnungImpl;
-import data.impl.UserImpl;
+import data.impl.*;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.texttechnologylab.project.data.Rede;
@@ -107,6 +103,29 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
 
         if (!fehlendeRedenDocs.isEmpty()) {
             redeCollection.insertMany(fehlendeRedenDocs);
+        }
+    }
+
+    /**
+     * Adder für die Sitzungen zu DB
+     *
+     * @param sitzungenList Liste der Sitzungen die hinzugefügt werden sollen
+     */
+    public void addSitzungen(List<SitzungImpl> sitzungenList) {
+        MongoCollection<Document> sitzungenCollection = connectionHandler.getSitzungenCollection();
+
+        List<Document> fehlendeSitzungenDocs = new ArrayList<>();
+        for (SitzungImpl sitzung : sitzungenList) {
+            Integer sitzungsnummer = sitzung.getSitzungsnummer();
+            long count = sitzungenCollection.countDocuments(Filters.eq("sitzungsNr", sitzungsnummer));
+            if (count == 0) {
+                Document sitzungDoc = sitzung.toDoc();
+                fehlendeSitzungenDocs.add(sitzungDoc);
+            }
+        }
+
+        if (!fehlendeSitzungenDocs.isEmpty()) {
+            sitzungenCollection.insertMany(fehlendeSitzungenDocs);
         }
     }
 
@@ -362,5 +381,27 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         MongoCollection<Document> usersCollection = connectionHandler.getUserCollection();
         DeleteResult result = usersCollection.deleteOne(Filters.eq("_id", new ObjectId(userId)));
         return result.getDeletedCount() > 0;
+    }
+
+    /**
+     * Holt alle Sitzungen einer bestimmten Wahlperiode
+     *
+     * @param wahlperiode gewünschte WP
+     * @return Liste der Sitzugnen aus der WP
+     */
+    public List<Document> getSitzungenByWahlperiode(int wahlperiode) {
+        MongoCollection<Document> sitzungenCollection = database.getCollection("Sitzungen");
+        return sitzungenCollection.find(Filters.eq("wahlPeriode", wahlperiode)).into(new ArrayList<>());
+    }
+
+    /**
+     * Holt alle Reden aus einer bestimmten Sitzung
+     *
+     * @param sitzungsnummer gewünschte Sitzung
+     * @return Liste der Reden
+     */
+    public List<Document> getRedenBySitzung(int sitzungsnummer) {
+        MongoCollection<Document> redeCollection = database.getCollection("Reden");
+        return redeCollection.find(Filters.eq("sitzungsnummer", sitzungsnummer)).into(new ArrayList<>());
     }
 }

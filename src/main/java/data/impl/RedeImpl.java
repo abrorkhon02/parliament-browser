@@ -8,12 +8,14 @@ import org.apache.uima.UIMAException;
 import org.apache.uima.fit.factory.JCasFactory;
 import org.apache.uima.jcas.JCas;
 import org.bson.Document;
-
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.Writer;
 import java.util.*;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
 
 /**
  * Implementation of Rede
@@ -64,13 +66,25 @@ public class RedeImpl implements RedeInterface {
         this.id = doc.getString("ID");
         this.text = doc.getString("Text");
         this.rednerId = doc.get("RednerID");
+        this.datum = doc.getDate("Datum");
         this.textWithComments = doc.getString("TextWithComments");
         this.sTotalSentiment = doc.getString("TotalSentiment");
-        /*
+
         Document sitzungDoc = (Document) doc.get("Sitzung");
-        this.sitzung =
-         */
-        this.datum = doc.getDate("Datum");
+        this.sitzung = new SitzungImpl();
+        this.sitzung.setiSitzungsnummer(doc.getInteger("sitzungsnummer"));
+        this.sitzung.setiWahlperiode(doc.getInteger("wahlperiode"));
+
+        List<String> kommentare = doc.getList("kommentare", String.class, new ArrayList<>());
+        if (!kommentare.isEmpty()) {
+            for (String kommentarText : kommentare) {
+                KommentarImpl kommentar = new KommentarImpl();
+                kommentar.setText(kommentarText);
+                kommentar.setRedeID(this.id);
+                kommentar.setRednerId(this.rednerId.toString());
+                this.pKommentare.add(kommentar);
+            }
+        }
     }
     //methods
     /**
