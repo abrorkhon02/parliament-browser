@@ -507,7 +507,11 @@
     var speechCountData = ${speechDataJson};
 
     var formattedData = Object.keys(speechCountData).map(function(key) {
-        return { speaker: key, speeches: speechCountData[key] };
+        return {
+            speaker: key,
+            speeches: speechCountData[key].count,
+            imageUrl: speechCountData[key].imageUrl || null // Use null or a placeholder if no image
+        };
     });
 
     function drawBarChartRedenProRedner(data) {
@@ -515,19 +519,23 @@
             width = 1200 - margin.left - margin.right,
             height = 600 - margin.top - margin.bottom;
 
+        // Define a default placeholder image URL
+        var defaultPlaceholderImageUrl = "path/to/your/placeholder-image.png"; // Update this path
+
+        // Set up the SVG
         var svg = d3.select("#bar-chart-redenProRedner").append("svg")
             .attr("width", width + margin.left + margin.right)
             .attr("height", height + margin.top + margin.bottom)
             .append("g")
             .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
 
-        var x = d3.scaleBand().range([0, width]).padding(0.1);
-        var y = d3.scaleLinear().range([height, 0]);
+        var x = d3.scaleBand().rangeRound([0, width]).padding(0.1),
+            y = d3.scaleLinear().rangeRound([height, 0]);
 
         x.domain(data.map(function(d) { return d.speaker; }));
         y.domain([0, d3.max(data, function(d) { return d.speeches; })]);
 
-        // Create a tooltip element at the beginning of your script
+        // Create tooltip
         var tooltip = d3.select("body").append("div")
             .attr("class", "tooltip")
             .style("opacity", 0)
@@ -542,7 +550,7 @@
             .style("border-radius", "8px")
             .style("pointer-events", "none");
 
-        // Use the existing 'mouseover' and 'mouseout' event listeners for your bars
+        // Add bars
         svg.selectAll(".bar")
             .data(data)
             .enter().append("rect")
@@ -552,37 +560,33 @@
             .attr("y", function(d) { return y(d.speeches); })
             .attr("height", function(d) { return height - y(d.speeches); })
             .on('mouseover', function(event, d) {
-                tooltip.transition()
-                    .duration(200)
-                    .style("opacity", .9);
-                tooltip.html("ID: " + d.speaker + "<br/>Value: " + d.speeches)
+                var imageUrlToShow = d.imageUrl ? d.imageUrl : defaultPlaceholderImageUrl;
+
+                var tooltipHtml = "ID: " + d.speaker + "<br/>Speeches: " + d.speeches;
+                tooltipHtml += "<br/><img src='" + imageUrlToShow + "' alt='Image' style='width:100px;height:auto;'>";
+
+                tooltip.html(tooltipHtml)
                     .style("left", (event.pageX + 10) + "px")
-                    .style("top", (event.pageY - 28) + "px");
+                    .style("top", (event.pageY - 28) + "px")
+                    .transition().duration(200).style("opacity", .9);
             })
             .on('mouseout', function() {
-                tooltip.transition()
-                    .duration(500)
-                    .style("opacity", 0);
+                tooltip.transition().duration(500).style("opacity", 0);
             });
 
-        // X-axis title
-        svg.append("text")
-            .attr("text-anchor", "end")
-            .attr("x", width / 2)
-            .attr("y", height + margin.bottom / 2)
-            .text("ID");
-
-        // Remove x-axis text labels
+        // Add x-axis
         svg.append("g")
             .attr("transform", "translate(0," + height + ")")
-            .call(d3.axisBottom(x).tickFormat('')) // Removes the text labels
-            .selectAll(".tick line").attr("stroke", "#000"); // Keeps the tick lines
+            .call(d3.axisBottom(x));
 
-        // Y-axis
-        svg.append("g").call(d3.axisLeft(y));
+        // Add y-axis
+        svg.append("g")
+            .call(d3.axisLeft(y));
     }
 
-    drawBarChartRedenProRedner(formattedData)
+    // Assume 'formattedData' is already prepared and includes 'speaker', 'speeches', and possibly 'imageUrl' for each entry.
+    // Call the function with your prepared data
+    drawBarChartRedenProRedner(formattedData);
 
 </script>
 </html>

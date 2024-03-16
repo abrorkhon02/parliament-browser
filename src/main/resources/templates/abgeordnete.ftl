@@ -96,7 +96,7 @@
                         var entryHtml =
                             '<div class="abgeordnete-entry">' +
                             '<div class="abgeordnete-image">' +
-                            '<img src="" alt="Bild von ' + abgeordnete.name + ' ' + abgeordnete.firstName + '">' +
+                            '<img src="' + abgeordnete.imageUrl + '" alt="Kein Bild verfügbar">' +
                             '</div>' +
                             '<div class="abgeordnete-info">' +
                             '<h3>' + abgeordnete.name + ' ' + abgeordnete.firstName + '</h3>' +

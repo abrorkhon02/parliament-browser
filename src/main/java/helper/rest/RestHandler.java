@@ -72,9 +72,8 @@ public class RestHandler implements RestHandlerInterface {
 
         Spark.get("/dashboard", "text/html", (req, res) -> {
 
-            Map<String, Object> attributes = new HashMap<>();
             Map<String, Object> model = new HashMap<>();
-            model.put("speechDataJson", gson.toJson(fetchSpeechCountBySpeaker()));
+            model.put("speechDataJson", gson.toJson(fetchSpeechCountBySpeakerAndImage()));
             model.put("sentimentDataJson", gson.toJson(fetchSentimentsFromDB(null)));
             model.put("namedEntitiesDataJson", gson.toJson(fetchNamedEntitiesFromDB(null)));
 
@@ -637,6 +636,14 @@ public class RestHandler implements RestHandlerInterface {
             }
             abgeordneteMap.put("wahlperioden", wahlperiodenList);
 
+            List<Document> bilderList = doc.getList("Bilder", Document.class, Collections.emptyList());
+            if (!bilderList.isEmpty()) {
+                // Assuming you select the first image or based on some priority
+                Document primaryImage = bilderList.get(0); // This selects the first image. Adjust as necessary.
+                String imageUrl = primaryImage.getString("url");
+                abgeordneteMap.put("imageUrl", imageUrl); // Add image URL to the map
+            }
+
             abgeordneteData.add(abgeordneteMap);
         }
 
@@ -680,18 +687,47 @@ public class RestHandler implements RestHandlerInterface {
         return speechesData;
     }
 
-    public Map<String, Long> fetchSpeechCountBySpeaker() {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Reden");
-        Map<String, Long> speechCount = new HashMap<>();
-        collection.aggregate(
-                Arrays.asList(
-                        Aggregates.group("$RednerID", Accumulators.sum("count", 1))
-                )
-        ).forEach((Consumer<? super Document>) doc -> {
-            Number count = (Number) doc.get("count"); // Retrieve count as Number
-            speechCount.put(doc.getString("_id"), count.longValue()); // Convert to Long and use as the count
+    public Map<String, Map<String, Object>> fetchSpeechCountBySpeakerAndImage() {
+        MongoCollection<Document> redenCollection = dataManager.getDatabase().getCollection("Reden");
+        MongoCollection<Document> abgeordneteCollection = dataManager.getDatabase().getCollection("Abgeordnete");
+
+        // Perform aggregation on "Reden" collection to group by "RednerID" and count speeches
+        AggregateIterable<Document> aggregatedReden = redenCollection.aggregate(Arrays.asList(
+                Aggregates.group("$RednerID", Accumulators.sum("count", 1))
+        ));
+
+        Map<String, Map<String, Object>> speechCountAndImageMap = new HashMap<>();
+
+        aggregatedReden.forEach((Consumer<? super Document>) doc -> {
+            String rednerId = doc.getString("_id");
+
+            // Retrieve count as Number and then convert to long
+            Number count = (Number) doc.get("count"); // This line avoids the ClassCastException
+            long countValue = count.longValue(); // This safely converts to long
+
+            // Find the corresponding "Abgeordnete" document for each "RednerID"
+            Document abgeordneteDoc = abgeordneteCollection.find(Filters.eq("ID", rednerId)).first();
+
+            // Initialize imageUrl to a default or null
+            String imageUrl = null;
+
+            if (abgeordneteDoc != null) {
+                List<Document> bilderList = abgeordneteDoc.getList("Bilder", Document.class, Collections.emptyList());
+                if (!bilderList.isEmpty()) {
+                    // Assuming you want the first image as the imageUrl
+                    Document primaryImage = bilderList.get(0);
+                    imageUrl = primaryImage.getString("url");
+                }
+            }
+
+            // Create a map for speech count and image URL, then put it in the result map
+            Map<String, Object> details = new HashMap<>();
+            details.put("count", countValue);
+            details.put("imageUrl", imageUrl); // imageUrl might be null if not found
+            speechCountAndImageMap.put(rednerId, details);
         });
-        return speechCount;
+
+        return speechCountAndImageMap;
     }
 
     public List<Map<String, Object>> fetchNamedEntitiesFromDB(@Nullable List<String> speechIds) {
