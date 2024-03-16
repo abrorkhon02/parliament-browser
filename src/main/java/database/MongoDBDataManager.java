@@ -196,6 +196,13 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         return false;
     }
 
+    /**
+     * Gibt die Benutzerrolle für den angegebenen Benutzernamen zurück.
+     *
+     * @param login der Benutzername
+     * @return die Benutzerrolle oder null, wenn der Benutzer nicht gefunden wurde
+     * @author Abrorkhon Azimov
+     */
     public String getUserRole(String login) {
         MongoCollection<Document> users = connectionHandler.getUserCollection();
         Document user = users.find(Filters.eq("login", login)).first();
@@ -210,6 +217,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      *
      * @param login    Der Login des Benutzers.
      * @param password Das Passwort des Benutzers.
+     * @author Abrorkhon Azimov
      */
 
     public boolean createUser(String login, String password, String role) {
@@ -227,6 +235,21 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         }
     }
 
+    /**
+     * Ändert das Passwort des Benutzers mit dem angegebenen Benutzernamen, falls das aktuelle Passwort korrekt ist.
+     *
+     * @param login           der Benutzername
+     * @param currentPassword das aktuelle Passwort des Benutzers
+     * @param newPassword     das neue Passwort des Benutzers
+     * @author Abrorkhon Azimov
+     * @return true, wenn das Passwort erfolgreich geändert wurde, sonst false
+     * @see BCrypt#checkpw(CharSequence, String)
+     * @see BCrypt#hashpw(CharSequence, String)
+     * @see MongoCollection
+     * @see Document
+     * @see Bson
+     * @see UpdateResult
+     */
     public boolean changeUserPassword(String login, String currentPassword, String newPassword) {
         MongoCollection<Document> users = connectionHandler.getUserCollection();
         Document user = users.find(Filters.eq("login", login)).first();
@@ -243,6 +266,14 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         return false;
     }
 
+    /**
+     * Gibt eine Liste aller Benutzer zurück.
+     * @author Abrorkhon Azimov
+     * @return eine Liste von Benutzerobjekten
+     * @see MongoCollection
+     * @see Document
+     * @see UserImpl
+     */
     public List<UserImpl> getAllUsers() {
         MongoCollection<Document> usersCollection = connectionHandler.getUserCollection();
         List<UserImpl> userList = new ArrayList<>();
@@ -259,6 +290,18 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         return userList;
     }
 
+    /**
+     * Fügt einen neuen Benutzer hinzu, falls der Benutzername noch nicht existiert.
+     *
+     * @param login    der Benutzername des neuen Benutzers
+     * @param password das Passwort des neuen Benutzers
+     * @param role     die Rolle des neuen Benutzers
+     * @author Abrorkhon Azimov
+     * @return true, wenn der Benutzer erfolgreich hinzugefügt wurde, sonst false
+     * @see MongoCollection
+     * @see Document
+     * @see BCrypt#hashpw(CharSequence, String)
+     */
 
     public boolean addUser(String login, String password, String role) {
         MongoCollection<Document> usersCollection = connectionHandler.getUserCollection();
@@ -274,6 +317,20 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         return true;
     }
 
+    /**
+     * Aktualisiert die Informationen eines vorhandenen Benutzers.
+     *
+     * @param userId   die ID des zu aktualisierenden Benutzers
+     * @param login    der neue Benutzername des Benutzers
+     * @param password das neue Passwort des Benutzers
+     * @param role     die neue Rolle des Benutzers
+     * @author Abrorkhon Azimov
+     * @return true, wenn der Benutzer erfolgreich aktualisiert wurde, sonst false
+     * @see MongoCollection
+     * @see Document
+     * @see Bson
+     * @see UpdateResult
+     */
     public boolean updateUser(String userId, String login, String password, String role) {
         MongoCollection<Document> usersCollection = connectionHandler.getUserCollection();
         Document userToUpdate = usersCollection.find(Filters.eq("_id", new ObjectId(userId))).first();
@@ -292,6 +349,15 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         return result.getModifiedCount() > 0;
     }
 
+    /**
+     * Löscht den Benutzer mit der angegebenen ID.
+     *
+     * @param userId die ID des zu löschenden Benutzers
+     * @author Abrorkhon Azimov
+     * @return true, wenn der Benutzer erfolgreich gelöscht wurde, sonst false
+     * @see MongoCollection
+     * @see DeleteResult
+     */
     public boolean deleteUser(String userId) {
         MongoCollection<Document> usersCollection = connectionHandler.getUserCollection();
         DeleteResult result = usersCollection.deleteOne(Filters.eq("_id", new ObjectId(userId)));
