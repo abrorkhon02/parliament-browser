@@ -24,7 +24,9 @@ public class MongoDBConnectionHandler {
     public MongoCollection<Document> nlpCollection;
     public MongoCollection<Document> tagesordnungenCollection;
     public MongoCollection<Document> sitzungCollection;
+    public MongoCollection<Document> kommentareCollection;
     public MongoCollection<Document> userCollection;
+    public MongoCollection<Document> abramiDataCollection;
     private MongoClient mongoClient;
     private MongoDatabase database;
 
@@ -53,12 +55,14 @@ public class MongoDBConnectionHandler {
             this.mongoClient = new MongoClient(new ServerAddress(hostName, port), List.of(credential));
             this.database = this.mongoClient.getDatabase(databaseName);
 
-            this.abgeordneteCollection = database.getCollection("abgeordnete");
-            this.redeCollection = database.getCollection("reden");
+            this.abgeordneteCollection = database.getCollection("Abgeordnete");
+            this.redeCollection = database.getCollection("Reden");
             this.nlpCollection = database.getCollection("NLPResults");
             this.tagesordnungenCollection = database.getCollection("Tagesordnungen");
             this.sitzungCollection = database.getCollection("Sitzungen");
+            this.kommentareCollection = database.getCollection("Kommentare");
             this.userCollection = database.getCollection("users");
+            this.abramiDataCollection = database.getCollection("AbramiData");
 
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -131,5 +135,14 @@ public class MongoDBConnectionHandler {
      */
     public MongoCollection<Document> getUserCollection() {
         return this.userCollection;
+    }
+
+    /**
+     * Getter für die AbramiDataCollection
+     *
+     * @return AbramiDataCollection
+     */
+    public MongoCollection<Document> getAbramiDataCollection() {
+        return  this.abramiDataCollection;
     }
 }

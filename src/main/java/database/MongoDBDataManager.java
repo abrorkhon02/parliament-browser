@@ -7,11 +7,15 @@ import com.mongodb.client.result.UpdateResult;
 import data.api.MongoDBDataManagerInterface;
 import com.mongodb.client.model.Filters;
 import data.impl.AbgeordnetenImpl;
+import data.impl.KommentarImpl;
 import data.impl.RedeImpl;
 import data.impl.TagesordnungImpl;
 import data.impl.UserImpl;
 import org.bson.Document;
 import org.bson.conversions.Bson;
+import org.texttechnologylab.project.data.Rede;
+
+import javax.print.Doc;
 import org.bson.types.ObjectId;
 import org.mindrot.jbcrypt.BCrypt;
 import java.util.*;
@@ -23,7 +27,6 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
 
     /**
      * Konstruktor, der eine Verbindung zur MongoDB-Datenbank herstellt und die Datenbank initialisiert.
-     *
      */
     public MongoDBDataManager(MongoDBConnectionHandler connectionHandler) {
         this.connectionHandler = connectionHandler;
@@ -53,7 +56,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
 
         List<Document> fehlendeAbgeordneteDocs = new ArrayList<>();
         for (AbgeordnetenImpl abgeordneter : abgeordnetenSet) {
-            Object abgeordnetenId = abgeordneter.getId();
+            String abgeordnetenId = abgeordneter.getId();
             long count = abgeordnetenCollection.countDocuments(Filters.eq("ID", abgeordnetenId));
             if (count == 0) {
                 Document abgeordneterDoc = abgeordneter.toDoc();
@@ -156,6 +159,25 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         return collection.deleteOne(filter);
     }
 
+    public List<KommentarImpl> fetchSomeComments(int limit) {
+        List<KommentarImpl> commentsList = new ArrayList<>();
+        MongoCollection<Document> collection = database.getCollection("Kommentare");
+        for (Document doc : collection.find().limit(limit)) {
+            KommentarImpl comment = new KommentarImpl(doc);
+            commentsList.add(comment);
+        }
+        return commentsList;
+    }
+
+    public List<RedeImpl> fetchSomeSpeeches(int limit) {
+        List<RedeImpl> speechesList = new ArrayList<>();
+        MongoCollection<Document> collection = database.getCollection("Reden");
+        for (Document doc : collection.find().limit(limit)) {
+            RedeImpl speech = new RedeImpl(doc);
+            speechesList.add(speech);
+        }
+        return speechesList;
+        }
     /**
      * Authentifiziert einen Benutzer anhand von Login und Passwort.
      *
