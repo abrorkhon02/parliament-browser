@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import com.mongodb.client.*;
 import com.mongodb.client.model.Accumulators;
 import com.mongodb.client.model.Aggregates;
-
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 
@@ -12,11 +11,16 @@ import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Projections;
 import com.mongodb.lang.Nullable;
 import data.api.RestHandlerInterface;
+import data.impl.RedeImpl;
+import data.impl.SitzungImpl;
 import data.impl.UserImpl;
+import data.importing.RedenImport;
+import data.importing.RedenScraper;
 import data.types.UserRole;
 import database.MongoDBConnectionHandler;
 import database.MongoDBDataManager;
 import freemarker.template.Configuration;
+import helper.ProgressTracker;
 import helper.nlp.NLPHandler;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
@@ -58,8 +62,8 @@ public class RestHandler implements RestHandlerInterface {
     private MongoCollection<Document> abgeordnetenCollection;
     private MongoCollection<Document> redenCollection;
     private MongoCollection<Document> nlpCollection;
-
-    public static Gson gson = new Gson();
+    private ProgressTracker progressTracker;
+    private volatile boolean isLoading = true;
 
     @Override
     public void init(MongoDBDataManager dataManager) throws Exception {
@@ -426,6 +430,120 @@ public class RestHandler implements RestHandlerInterface {
         // LOGIN AND USER MANAGEMENT END
         //--------------------------------------------------------------------------------------------------------------
 
+        //--------------------------------------------------------------------------------------------------------------
+        // MANUELLE NACHLADEN DER PROTOKOLLE BEGIN
+        //--------------------------------------------------------------------------------------------------------------
+
+
+        Spark.get("/loadSpeeches", (req, res) -> {
+            Map<String, Object> model = new HashMap<>();
+            return getModelAndViewWithSession(model, req, "loadSpeeches.ftl");
+        }, new FreeMarkerEngine(cf));
+
+
+        Spark.get("/check-and-load-new-protocols", new Route() {
+            @Override
+            public Object handle(Request req, Response res) throws Exception {
+                progressTracker = new ProgressTracker(100);
+                new Thread(() -> {
+                    try {
+                        isLoading = true;
+
+                        // FOR TESTING PURPOSES. IF THERE ARE NO MORE NEW PROTOCOLS. USE THE VARIABLES BELOW FOR TESTING THE LOADING OUT:
+                        // MongoCollection<Document> sitzungenCollection = dataManager.getDatabase().getCollection("sitzungen_protokolle_nachladen_test");
+                        // long existingProtocolCount = 393;
+
+                        MongoCollection<Document> sitzungenCollection = dataManager.getDatabase().getCollection("Sitzungen");
+                        long existingProtocolCount = sitzungenCollection.countDocuments();
+
+                        String url20 = "https://www.bundestag.de/ajax/filterlist/de/services/opendata/866354-866354";
+                        String url19 = "https://www.bundestag.de/ajax/filterlist/de/services/opendata/543410-543410";
+
+                        List<String> xmlLinkList20 = RedenScraper.bundestagXmlLinkScraper(url20);
+                        List<String> xmlLinkList19 = RedenScraper.bundestagXmlLinkScraper(url19);
+
+                        int bundestagProtocolsCount = xmlLinkList20.size() + xmlLinkList19.size();
+                        int newProtocolsCount = bundestagProtocolsCount - (int) existingProtocolCount;
+                        progressTracker.setTotal(newProtocolsCount);
+
+                        List<String> newProtocolsUrls = RedenScraper.bundestagXmlLinkScraperUpdate(url20, (int) existingProtocolCount);
+
+                        RedenImport redenImport = new RedenImport();
+                        for (int i = 0; i < newProtocolsUrls.size(); i++) {
+                            if (!isLoading) {
+                                break;
+                            }
+                            redenImport.importReden(Collections.singletonList(newProtocolsUrls.get(i)));
+                            progressTracker.updateProgress(i + 1);
+
+                            // Insert parsed sitzungen into the MongoDB collection
+                            for (SitzungImpl sitzung : redenImport.getSitzungList()) {
+                                Document sitzungDoc = sitzung.toDoc();
+
+                                // FOR TESTING PURPOSES. IF THERE ARE NO MORE NEW PROTOCOLS. USE THE VARIABLES BELOW FOR TESTING THE LOADING OUT:
+                                // dataManager.getDatabase().getCollection("sitzungen_protokolle_nachladen_test").insertOne(sitzungDoc);
+
+                                dataManager.getDatabase().getCollection("Sitzungen").insertOne(sitzungDoc);
+                            }
+                            // Insert parsed speeches into the MongoDB collection
+                            for (RedeImpl rede : redenImport.getRedeList()) {
+                                Document redeDoc = rede.toDoc();
+
+                                // FOR TESTING PURPOSES. IF THERE ARE NO MORE NEW PROTOCOLS. USE THE VARIABLES BELOW FOR TESTING THE LOADING OUT:
+                                // dataManager.getDatabase().getCollection("reden_protokolle_nachladen_test").insertOne(redeDoc);
+
+                               dataManager.getDatabase().getCollection("Reden").insertOne(redeDoc);
+                            }
+                        }
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }).start();
+
+                return progressTracker.getInitialProgressStatus();
+            }
+        });
+
+        Spark.post("/stop-loading", (req, res) -> {
+            isLoading = false;
+            return "Loading process is signalled to stop.";
+        });
+
+        Spark.get("/protocol-counts", (req, res) -> {
+            res.type("application/json");
+            long existingProtocolCount = dataManager.getDatabase().getCollection("Sitzungen").countDocuments();
+            String url20 = "https://www.bundestag.de/ajax/filterlist/de/services/opendata/866354-866354";
+            String url19 = "https://www.bundestag.de/ajax/filterlist/de/services/opendata/543410-543410";
+
+            List<String> xmlLinkList20 = RedenScraper.bundestagXmlLinkScraper(url20);
+            List<String> xmlLinkList19 = RedenScraper.bundestagXmlLinkScraper(url19);
+
+            int bundestagProtocolsCount = xmlLinkList20.size() + xmlLinkList19.size();
+            int newProtocolsCount = bundestagProtocolsCount - (int) existingProtocolCount;
+
+            Map<String, Long> data = new HashMap<>();
+            data.put("existing", existingProtocolCount);
+            data.put("new", (long) newProtocolsCount);
+            data.put("loadable", (long) newProtocolsCount);
+
+            return data;
+        }, new Gson()::toJson);
+
+        Spark.get("/initial-progress", (req, res) -> {
+            res.type("application/json");
+            return progressTracker != null ? progressTracker.getInitialProgressStatus() : "{}";
+        });
+
+        Spark.get("/progress-updates", (req, res) -> {
+            res.type("application/json");
+            return progressTracker != null ? progressTracker.getProgressStatus() : "{}";
+        });
+
+        //--------------------------------------------------------------------------------------------------------------
+        // MANUELLE NACHLADEN DER PROTOKOLLE END
+        //--------------------------------------------------------------------------------------------------------------
+
+
         post("/debates-add", (req, res) -> {
             // Logic to add a new debate
             return null;
@@ -529,15 +647,33 @@ public class RestHandler implements RestHandlerInterface {
     }
 
 
+    /**
+     * Konstruiert und gibt ein ModelAndView-Objekt zurück, das mit Sessiondaten und Modellattributen gefüllt ist.
+     * Wenn eine Sitzung existiert, werden die Benutzer- und Rollenattribute aus der Sitzung abgerufen; andernfalls wird die Rolle auf "GUEST" gesetzt.
+     * Wenn eine Sitzung existiert, wird das Rollenattribut in der Sitzung auf "GUEST" aktualisiert, wenn es leer oder null ist.
+     * Füllt das Modell mit dem Benutzerattribut (falls vorhanden) oder "GUEST" und dem Rollenattribut.
+     *
+     * @param model        eine Map mit Modellattributen
+     * @param req          das Request-Objekt zum Abrufen von Sitzungsdaten
+     * @param templateName der Name der zu rendernden Vorlage
+     * @return ein ModelAndView-Objekt, das mit Sitzungsdaten und Modellattributen gefüllt ist
+     * @author Abrorkhon Azimov
+     */
+
     private ModelAndView getModelAndViewWithSession(Map<String, Object> model, Request req, String templateName) {
         Session session = req.session(false);
-        String user = req.session().attribute("user");
-        String role = req.session().attribute("role");
+        String user = (session != null) ? req.session().attribute("user") : null;
+        String role = (session != null) ? req.session().attribute("role") : null;
 
-        if (session != null) {
-            model.put("user", user != null ? user : "");
+        if (role == null || role.isEmpty()) {
+            role = "GUEST";
+            if (session != null) {
+                session.attribute("role", role);
+            }
         }
-        model.put("role", role != null ? role : "Guest");
+
+        model.put("user", (user != null) ? user : "guest");
+        model.put("role", role);
         return new ModelAndView(model, templateName);
     }
 

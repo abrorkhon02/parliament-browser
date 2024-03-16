@@ -127,9 +127,9 @@ public class MongoDBConnectionHandler {
     }
 
     /**
-     * @author Abrorkhon Azimov
      * Ruft die Collection von Benutzerdokumenten aus der MongoDB.
      * Diese Methode gibt die Collection zurück, die die Benutzerdaten enthält.
+     * @author Abrorkhon Azimov
      *
      * @return Die MongoCollection von Benutzerdokumenten.
      */
