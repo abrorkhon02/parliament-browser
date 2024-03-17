@@ -201,8 +201,21 @@ public class RestHandler implements RestHandlerInterface {
 
             attributes.put("speeches", speechesData);
 
-            return getModelAndViewWithSession(model, req, "reden.ftl");
+            return getModelAndViewWithSession(attributes, req, "reden.ftl");
         }, new FreeMarkerEngine(cf));
+
+        Spark.get("/sitzungen-dropdown", (req, res) -> {
+            int wahlperiode = Integer.parseInt(req.queryParams("wahlperiode"));
+            List<Document> sitzungen = dataManager.getSitzungenByWahlperiode(wahlperiode);
+            return new Gson().toJson(sitzungen);
+        });
+
+        Spark.get("/reden/:sitzungsnummer", (req, res) -> {
+            int sitzungsnummer = Integer.parseInt(req.params(":sitzungsnummer"));
+            List<Document> reden = dataManager.getRedenBySitzung(sitzungsnummer);
+            res.type("application/json");
+            return new Gson().toJson(reden);
+        });
 
         Spark.get("/searchReden", "text/html", (req, res) -> {
 
