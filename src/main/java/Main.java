@@ -25,8 +25,6 @@ public class Main {
             System.out.println("Collection fehlt");
         }
 
-        //hier müssen noch sitzungen über den redenimport geaddet werden
-
         //Testing REST--------------------------------------------------------------------------------------------------
         RestHandler restHandler = new RestHandler();
         System.out.println("Visit Web Server through: http://localhost:8080/home");

@@ -217,6 +217,13 @@ public class RestHandler implements RestHandlerInterface {
             return new Gson().toJson(reden);
         });
 
+        Spark.get("/rede/:redeId", (req, res) -> {
+            String redeId = req.params(":redeId");
+            Document rede = dataManager.getRedeById(redeId);
+            res.type("application/json");
+            return new Gson().toJson(rede);
+        });
+
         Spark.get("/searchReden", "text/html", (req, res) -> {
 
             String searchTerm = req.queryParams("search");

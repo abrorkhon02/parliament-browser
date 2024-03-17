@@ -1,2 +1,118 @@
 <#include "navbar.ftl">
 <#include "topbar.ftl">
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Reden</title>
+    <style>
+        .container {
+            margin: 20px;
+        }
+
+        #sitzungenDropdown, #redenDropdown {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+
+        #redeText {
+            margin-top: 20px;
+            padding: 20px;
+            border: 1px solid #ccc;
+            min-height: 150px;
+        }
+
+        .comment {
+            color: #444;
+            font-style: italic;
+        }
+    </style>
+</head>
+
+<script>
+
+    document.addEventListener('DOMContentLoaded', function () {
+        loadSitzungenDropdown();
+    });
+
+    //Funktion für das Sitzungsdropdown
+    function loadSitzungenDropdown() {
+        fetch('/sitzungen-dropdown')
+            .then(response => response.json())
+            .then(sitzungen => {
+                const sitzungenDropdown = document.getElementById('sitzungenDropdown');
+                sitzungen.forEach(sitzung => {
+                    const option = document.createElement('option');
+                    option.value = sitzung.sitzungsNr;
+                    option.textContent = `Sitzung ${sitzung.sitzungsNr} am ${sitzung.date}`;
+                    sitzungenDropdown.appendChild(option);
+                });
+            })
+            .catch(error => {
+                console.error('Fehler beim Laden der Sitzungen:', error);
+            });
+    }
+
+    //Funktion für das Rededropdown
+    function loadRedenDropdown() {
+        const sitzungsnummer = document.getElementById('sitzungenDropdown').value;
+        if (sitzungsnummer) {
+            fetch(`/reden/${sitzungsnummer}`)
+                .then(response => response.json())
+                .then(reden => {
+                    const redenDropdown = document.getElementById('redenDropdown');
+                    redenDropdown.innerHTML = '';
+                    reden.forEach(rede => {
+                        const option = document.createElement('option');
+                        option.value = rede.id;
+                        option.textContent = rede.title;
+                        redenDropdown.appendChild(option);
+                    });
+                    redenDropdown.style.display = 'block';
+                })
+                .catch(error => {
+                    console.error('Fehler beim Laden der Reden:', error);
+                });
+        }
+    }
+
+    //Funktion zum Anzeigen der Rede
+    function displayRede() {
+        const redeId = document.getElementById('redenDropdown').value;
+        if (redeId) {
+            fetch(`/rede/${redeId}`)
+                .then(response => response.json())
+                .then(date => {
+                    const redeTextContainer = document.getElementById('redeText');
+                    redeTextContainer.innerHTML = '';
+
+                    const redeContentHTML = data.textWithComments
+                        .replace(/<comment>/g, '<span class="comment">')
+                        .replace(/<\/comment>/g, '</span>');
+
+                    redeTextContainer.innerHTML = redeContentHTML;
+                })
+                .catch(reportError => {
+                    console.error('Fehler beim Ladender Rede:', error);
+                });
+        }
+    }
+
+</script>
+
+<div class="container">
+    <h2>Reden</h2>
+    <select id="SitzungenDropdown" onchange="loadRedenDropdown()">
+        <option value="">Wähle eine Sitzung</option>
+    </select>
+
+    <select id="redenDropdown" style="display: none;" onchange="displayRede()">
+        <option value="">Wähle eine Rede</option>
+    </select>
+
+    <div id="redeText">
+    </div>
+</div>
