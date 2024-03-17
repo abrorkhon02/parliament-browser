@@ -30,10 +30,11 @@
             background: #FFFFFF;
             width: 70vw;
             border-radius: 10px;
-            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            box-shadow: rgba(50, 50, 105, 0.15) 0px 2px 5px 0px, rgba(0, 0, 0, 0.05) 0px 1px 1px 0px;
             margin-left: 4rem;
             overflow: hidden;
         }
+
         .latex-editor {
             width: 45%;
         }
@@ -143,6 +144,13 @@
             vertical-align: middle;
         }
 
+        #submit-button{
+            display: flex;
+            flex-direction: row;
+            gap: 1rem;
+            padding:1.1rem 1.2rem;
+        }
+
         .fa-spinner {
             margin-left: 0.5em;
         }
@@ -192,7 +200,7 @@
             </div>
                 <button type="submit" onclick="compileLaTeX()" id="submit-button">
                     <span class="button-text">Compile LaTeX</span>
-                    <span class="icon-container loading"><i class="fa fa-check"></i></span>
+                    <span class="icon-container loading"><i class="fa fa-spinner fa-spin"></i></span>
                     <span class="icon-container ready"><i class="fa fa-play" ></i></span>
                     <span class="icon-container finished"><i class="fa fa-check"></i></span>
                     <span class="icon-container error"><i class="fa fa-times"></i></span>

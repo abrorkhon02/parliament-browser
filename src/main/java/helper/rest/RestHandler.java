@@ -181,16 +181,36 @@ public class RestHandler implements RestHandlerInterface {
             return gson.toJson(abgeordneteData);
         });
 
-        Spark.get("/searchAbgeordnete", "text/html", (req, res) -> {
-
+        get("/searchGeneric", "application/json", (req, res) -> {
             String searchTerm = req.queryParams("search");
-            List<Map<String, Object>> searchResults = searchAbgeordnete(searchTerm);
-            Map<String, Object> attributes = new HashMap<>();
+            List<Map<String, Object>> abgeordneteResults = searchAbgeordnete(searchTerm);
+            List<Map<String, Object>> speechResults = searchSpeeches(searchTerm);
 
-            attributes.put("searchResults", searchResults);
+            Map<String, Object> combinedResults = new HashMap<>();
+            combinedResults.put("abgeordnete", abgeordneteResults);
+            combinedResults.put("speeches", speechResults);
 
-            return new ModelAndView(attributes, "reden.ftl");
+            res.type("application/json");
+            return gson.toJson(combinedResults);
+        });
+
+        get("/searchResults", (req, res) -> {
+            Map<String, Object> model = new HashMap<>();
+            Map<String, Object> data = new HashMap<>();
+            String searchTerm = req.queryParams("search");
+
+            if (searchTerm != null && !searchTerm.trim().isEmpty()) {
+                List<Map<String, Object>> abgeordneteResults = searchAbgeordnete(searchTerm);
+                List<Map<String, Object>> speechResults = searchSpeeches(searchTerm);
+
+                model.put("abgeordnete", abgeordneteResults);
+                model.put("speeches", speechResults);
+                model.put("data", data);
+            }
+
+            return getModelAndViewWithSession(model, req, "search.ftl");
         }, new FreeMarkerEngine(cf));
+
 
         Spark.get("/reden", "text/html", (req, res) -> {
 
@@ -201,17 +221,6 @@ public class RestHandler implements RestHandlerInterface {
             attributes.put("speeches", speechesData);
 
             return getModelAndViewWithSession(model, req, "reden.ftl");
-        }, new FreeMarkerEngine(cf));
-
-        Spark.get("/searchReden", "text/html", (req, res) -> {
-
-            String searchTerm = req.queryParams("search");
-            List<Map<String, Object>> searchResults = searchSpeechById(searchTerm);
-            Map<String, Object> attributes = new HashMap<>();
-
-            attributes.put("searchResults", searchResults);
-
-            return new ModelAndView(attributes, "reden.ftl");
         }, new FreeMarkerEngine(cf));
 
         //--------------------------------------------------------------------------------------------------------------
@@ -429,6 +438,28 @@ public class RestHandler implements RestHandlerInterface {
         //--------------------------------------------------------------------------------------------------------------
         // LOGIN AND USER MANAGEMENT END
         //--------------------------------------------------------------------------------------------------------------
+
+
+        //--------------------------------------------------------------------------------------------------------------
+        // SPEAKERS MANAGEMENT BEGIN
+        //--------------------------------------------------------------------------------------------------------------
+
+        post("/manage-speakers/add", (req, res) -> {
+            return null;
+        });
+
+        put("/manage-speakers/update/:id", (req, res) -> {
+            return null;
+        });
+
+        delete("/manage-speakers/delete/:id", (req, res) -> {
+            return null;
+        });
+
+        //--------------------------------------------------------------------------------------------------------------
+        // SPEAKERS MANAGEMENT END
+        //--------------------------------------------------------------------------------------------------------------
+
 
         //--------------------------------------------------------------------------------------------------------------
         // MANUELLE NACHLADEN DER PROTOKOLLE BEGIN
@@ -708,7 +739,7 @@ public class RestHandler implements RestHandlerInterface {
      */
     private Map<String, Object> documentToAbgeordneteMap(Document doc) {
         Map<String, Object> map = new HashMap<>();
-        map.put("id", doc.getString("_id"));
+        map.put("id", doc.getObjectId("_id").toString());
         map.put("name", doc.getString("Name"));
         map.put("firstName", doc.getString("Vorname"));
         map.put("title", doc.getString("Anrede"));
@@ -731,24 +762,6 @@ public class RestHandler implements RestHandlerInterface {
                 })
                 .collect(Collectors.toList());
         map.put("fraktionen", fraktionenList);
-
-        List<Map<String, Object>> wahlperiodenList = doc.getList("Wahlperioden", Document.class)
-                .stream()
-                .map(wahlperiode -> {
-                    Map<String, Object> wpMap = new HashMap<>();
-                    wpMap.put("wp", wahlperiode.getInteger("wp"));
-                    wpMap.put("von", wahlperiode.getDate("von"));
-                    wpMap.put("bis", wahlperiode.getDate("bis"));
-                    wpMap.put("mandatsart", wahlperiode.getString("mandatsart"));
-                    List<String> fraktionenNames = wahlperiode.getList("institutionen", Document.class)
-                            .stream()
-                            .map(institution -> institution.getString("name"))
-                            .collect(Collectors.toList());
-                    wpMap.put("fraktionen", fraktionenNames);
-                    return wpMap;
-                })
-                .collect(Collectors.toList());
-        map.put("wahlperioden", wahlperiodenList);
         return map;
     }
 
@@ -756,6 +769,7 @@ public class RestHandler implements RestHandlerInterface {
      * Sucht nach Abgeordneten in der Datenbank anhand eines Suchbegriffs.
      *
      * @param searchQuery Der Suchbegriff.
+     * @author Abrorkhon Azimov
      * @return Eine Liste von Abgeordnetendaten, die dem Suchbegriff entsprechen.
      */
     public List<Map<String, Object>> searchAbgeordnete(String searchQuery) {
@@ -789,49 +803,25 @@ public class RestHandler implements RestHandlerInterface {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Sucht nach einer parlamentarischen Rede anhand ihrer ID in der Datenbank.
-     *
-     * @param speechId Die ID der gesuchten Rede.
-     * @return Eine Liste von Rededaten, die der gesuchten ID entsprechen.
-     */
-    public List<Map<String, Object>> searchSpeechById(String speechId) {
-        if (speechId == null || speechId.trim().isEmpty()) {
+    public List<Map<String, Object>> searchSpeeches(String searchQuery) {
+        if (searchQuery == null || searchQuery.trim().isEmpty()) {
             return Collections.emptyList();
         }
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
 
-        Bson filter = Filters.eq("ID", speechId.trim());
-        Bson projectionFields = Projections.fields(
-                Projections.include("ID", "Text", "Sentences", "NamedEntities")
-        );
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Reden");
+        Bson textSearch = Filters.text("\"" + searchQuery.trim() + "\"");
+        FindIterable<Document> documents = collection.find(textSearch).projection(Projections.include("ID", "Text"));
 
-        FindIterable<Document> documents = collection.find(filter).projection(projectionFields);
         List<Map<String, Object>> searchResults = new ArrayList<>();
         for (Document doc : documents) {
             Map<String, Object> speechMap = new HashMap<>();
             speechMap.put("ID", doc.getString("ID"));
             speechMap.put("Text", doc.getString("Text"));
-
-            List<Map<String, Object>> sentencesWithSentiment = new ArrayList<>();
-            List<Document> sentences = doc.getList("Sentences", Document.class);
-            if (sentences != null) {
-                for (Document sentenceDoc : sentences) {
-                    Map<String, Object> sentenceMap = new HashMap<>();
-                    sentenceMap.put("Sentence", sentenceDoc.getString("Sentence"));
-                    sentenceMap.put("Sentiment", sentenceDoc.getString("Sentiment"));
-                    sentencesWithSentiment.add(sentenceMap);
-                }
-            }
-            speechMap.put("Sentences", sentencesWithSentiment);
-
-            List<String> namedEntities = doc.getList("NamedEntities", String.class, Collections.emptyList());
-            speechMap.put("NamedEntities", namedEntities);
-
             searchResults.add(speechMap);
         }
         return searchResults;
     }
+
 
     @Override
     public List<Map<String, Object>> getStammdaten(int page, int limit) {
@@ -842,7 +832,7 @@ public class RestHandler implements RestHandlerInterface {
         for (Document doc : documents) {
             Map<String, Object> abgeordneteMap = new HashMap<>();
             abgeordneteMap.put("id", doc.getObjectId("_id").toString());
-            abgeordneteMap.put("ID", doc.getString("ID"));// Convert ObjectId to String
+            abgeordneteMap.put("ID", doc.getString("ID"));
             abgeordneteMap.put("name", doc.getString("Name"));
             abgeordneteMap.put("firstName", doc.getString("Vorname"));
             abgeordneteMap.put("title", doc.getString("Anrede"));
@@ -856,7 +846,6 @@ public class RestHandler implements RestHandlerInterface {
             abgeordneteMap.put("vita", doc.getString("Vita"));
             abgeordneteMap.put("partei", doc.getString("Partei"));
 
-            // Safely process 'Fraktionen' list
             List<?> fraktionenRaw = doc.getList("Fraktionen", Object.class, Collections.emptyList());
             List<Map<String, Object>> fraktionenList = new ArrayList<>();
             for (Object fraktionObj : fraktionenRaw) {
@@ -864,13 +853,11 @@ public class RestHandler implements RestHandlerInterface {
                     Document fraktionDoc = (Document) fraktionObj;
                     Map<String, Object> fraktionMap = new HashMap<>();
                     fraktionMap.put("name", fraktionDoc.getString("name"));
-                    // Add more fields as needed
                     fraktionenList.add(fraktionMap);
                 }
             }
             abgeordneteMap.put("fraktionen", fraktionenList);
 
-            // Safely process 'Wahlperioden' list
             List<?> wahlperiodenRaw = doc.getList("Wahlperioden", Object.class, Collections.emptyList());
             List<Map<String, Object>> wahlperiodenList = new ArrayList<>();
             for (Object wpObj : wahlperiodenRaw) {
@@ -881,15 +868,12 @@ public class RestHandler implements RestHandlerInterface {
                     wpMap.put("von", wpDoc.getDate("von"));
                     wpMap.put("bis", wpDoc.getDate("bis"));
                     wpMap.put("mandatsart", wpDoc.getString("mandatsart"));
-                    // Extract and add more nested fields from 'wpDoc' as needed
                     wahlperiodenList.add(wpMap);
                 }
             }
             abgeordneteMap.put("wahlperioden", wahlperiodenList);
-
             abgeordneteData.add(abgeordneteMap);
         }
-
         return abgeordneteData;
     }
 
@@ -938,8 +922,8 @@ public class RestHandler implements RestHandlerInterface {
                         Aggregates.group("$RednerID", Accumulators.sum("count", 1))
                 )
         ).forEach((Consumer<? super Document>) doc -> {
-            Number count = (Number) doc.get("count"); // Retrieve count as Number
-            speechCount.put(doc.getString("_id"), count.longValue()); // Convert to Long and use as the count
+            Number count = (Number) doc.get("count");
+            speechCount.put(doc.getString("_id"), count.longValue());
         });
         return speechCount;
     }
@@ -984,7 +968,7 @@ public class RestHandler implements RestHandlerInterface {
                 for (Document sentenceDoc : sentences) {
                     Map<String, Object> sentenceMap = new HashMap<>();
                     String sentiment = sentenceDoc.getString("Sentiment");
-                    if (sentiment != null) { // Check for null to avoid NPE
+                    if (sentiment != null) {
                         sentenceMap.put("Sentence", sentenceDoc.getString("Sentence"));
                         sentenceMap.put("Sentiment", sentiment);
                         sentencesWithSentiment.add(sentenceMap);
@@ -1045,5 +1029,4 @@ public class RestHandler implements RestHandlerInterface {
     public List<Map<String, Object>> getNLP() {
         return null;
     }
-
 }

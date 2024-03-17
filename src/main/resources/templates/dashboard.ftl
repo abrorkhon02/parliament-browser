@@ -72,10 +72,10 @@
             pointer-events: none;
         }
         .bar {
-            fill: #007bff; /* Change the color of bars to match the button */
+            fill: #007bff;
         }
         .axis text {
-            font-size: 12px; /* Adjust font size for better readability */
+            font-size: 12px;
         }
         .axis path,
         .axis line {

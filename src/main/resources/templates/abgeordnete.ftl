@@ -3,23 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <title>Abgeordnete Page</title>
-    <!-- ... include your CSS and other head tags ... -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <style>
         @media only screen and (max-width: 768px) {
             body {
-                padding-left: 20px; /* Provide some padding on smaller screens where the navbar might not be as wide or is collapsed */
+                padding-left: 20px;
             }
         }
-        /* Ensure the main content is not obscured or overlapped */
         .main-content {
             padding-left: 300px;
-            margin-top: 60px; /* Adjust based on your navbar's height */
+            margin-top: 60px;
             z-index: 1;
             position: relative;
         }
 
-        /* Style for each Abgeordnete entry */
         .abgeordnete-entry {
             border: 1px solid #ddd;
             margin-bottom: 20px;
@@ -28,25 +25,22 @@
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
 
-        /* Style for the Abgeordnete image */
         .abgeordnete-image img {
-            max-width: 100px; /* Adjust based on your preference */
+            max-width: 100px;
             height: auto;
             border-radius: 50%;
         }
 
-        /* Info section within an Abgeordnete entry */
         .abgeordnete-info {
-            margin-left: 120px; /* Adjust so it does not overlap with the image */
+            margin-left: 120px;
         }
 
-        /* Style for the 'Load More' button */
         #load-more-button {
             display: block;
-            width: 200px; /* or 100% for full width */
+            width: 200px;
             margin: 20px auto;
             padding: 10px;
-            background-color: #007bff;
+            background-color: #0044cc;
             color: white;
             border: none;
             border-radius: 5px;
@@ -54,36 +48,30 @@
         }
 
         #load-more-button:hover {
-            background-color: #0056b3;
+            background-color: #003399;
         }
     </style>
 </head>
 <body>
-<!-- Your existing navbar and topbar content -->
 <#include "navbar.ftl">
 <#include "topbar.ftl">
-<!-- Main content -->
 <div class="main-content">
     <h2>Abgeordnete</h2>
     <br>
     <div class="abgeordnete-list" id="abgeordnete-list">
-        <!-- Abgeordnete entries will be inserted here by JavaScript -->
     </div>
-    <!-- Load more button -->
     <button id="load-more-button">Load More</button>
     <br>
 </div>
 <script>
-    // JavaScript for handling the "load more" functionality
     let currentPage = 1;
-    const limit = 10; // Set this to whatever number of items you want per page
+    const limit = 10;
 
     function loadAbgeordnete() {
         fetch('/abgeordneteData?page=' + currentPage + '&limit=' + limit)
             .then(response => response.json())
             .then(abgeordneteData => {
                 if (abgeordneteData.length > 0) {
-                    // Inside your loadAbgeordnete function, modify the entryHtml construction with concatenations
                     abgeordneteData.forEach(function(abgeordnete) {
                         var wahlperiodenHtml = '<ul>';
                         abgeordnete.wahlperioden.forEach(function(wp) {
@@ -109,10 +97,8 @@
 
                         $('#abgeordnete-list').append(entryHtml);
                     });
-                    // Enable the button if we got 'limit' number of items, else disable
                     $("#load-more-button").prop('disabled', abgeordneteData.length < limit);
                 } else {
-                    // If no data, disable the button
                     $("#load-more-button").prop('disabled', true);
                 }
             })
@@ -126,8 +112,6 @@
         currentPage++;
         loadAbgeordnete();
     });
-
-    // Load initial set of Abgeordnete
     loadAbgeordnete();
 </script>
 </body>

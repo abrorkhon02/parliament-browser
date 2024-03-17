@@ -17,7 +17,7 @@
         }
 
         :root {
-            --primary-color: #F1F4F8;
+            --primary-color: #ebeef2;
             --secondary-color: #222222;
         }
 
@@ -80,7 +80,7 @@
             padding: 10px;
         }
 
-        i {
+        nav i, a i {
             position: relative;
             width: 70px;
             height: 40px;

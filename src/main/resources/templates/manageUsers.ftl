@@ -16,7 +16,7 @@
 
         h1, h2 {
             color: #333;
-            text-align: center;
+            text-align: left;
         }
 
         .main-content {
@@ -32,6 +32,7 @@
             padding: 2rem 3rem;
             background:#fff;
             overflow-y: auto;
+            box-shadow: rgba(50, 50, 105, 0.15) 0px 2px 5px 0px, rgba(0, 0, 0, 0.05) 0px 1px 1px 0px;
             border-radius: 10px;
         }
 
@@ -231,7 +232,6 @@
             });
         });
     });
-
 </script>
 </body>
 </html>
