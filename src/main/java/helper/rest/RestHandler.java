@@ -59,8 +59,6 @@ public class RestHandler implements RestHandlerInterface {
     private MongoCollection<Document> redenCollection;
     private MongoCollection<Document> nlpCollection;
 
-    public static Gson gson = new Gson();
-
     @Override
     public void init(MongoDBDataManager dataManager) throws Exception {
         MongoDBConnectionHandler connectionHandler =  new MongoDBConnectionHandler();

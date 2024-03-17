@@ -8,42 +8,36 @@
     <style>
         @media only screen and (max-width: 768px) {
             body {
-                padding-left: 20px; /* Provide some padding on smaller screens where the navbar might not be as wide or is collapsed */
+                padding-left: 20px;
             }
         }
-        /* Ensure the main content is not obscured or overlapped */
         .main-content {
             padding-left: 300px;
-            margin-top: 60px; /* Adjust based on your navbar's height */
+            margin-top: 60px;
             z-index: 1;
             position: relative;
         }
-
-        /* Style for each Abgeordnete entry */
         .abgeordnete-entry {
+            display: flex; /* Updated */
+            align-items: center; /* Ensure vertical alignment */
             border: 1px solid #ddd;
             margin-bottom: 20px;
             padding: 15px;
             background-color: #fff;
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
-
-        /* Style for the Abgeordnete image */
         .abgeordnete-image img {
-            max-width: 100px; /* Adjust based on your preference */
-            height: auto;
+            width: 100px; /* Fixed width */
+            height: 100px; /* Fixed height */
             border-radius: 50%;
+            object-fit: cover; /* Ensure the image covers the area */
         }
-
-        /* Info section within an Abgeordnete entry */
         .abgeordnete-info {
-            margin-left: 120px; /* Adjust so it does not overlap with the image */
+            margin-left: 20px; /* Adjusted for spacing between image and info */
         }
-
-        /* Style for the 'Load More' button */
         #load-more-button {
             display: block;
-            width: 200px; /* or 100% for full width */
+            width: 200px;
             margin: 20px auto;
             padding: 10px;
             background-color: #007bff;
@@ -52,9 +46,28 @@
             border-radius: 5px;
             cursor: pointer;
         }
-
         #load-more-button:hover {
             background-color: #0056b3;
+        }
+        .collapsible {
+            color: #444;
+            cursor: pointer;
+            border: none;
+            text-align: left;
+            outline: none;
+            font-size: 15px;
+            transition: 0.4s;
+        }
+
+        .active, .collapsible:hover {
+            background-color: #ccc;
+        }
+
+        .content {
+            padding: 0 18px;
+            display: none;
+            overflow: hidden;
+            background-color: #f9f9f9;
         }
     </style>
 </head>
@@ -74,61 +87,89 @@
     <br>
 </div>
 <script>
-    // JavaScript for handling the "load more" functionality
-    let currentPage = 1;
-    const limit = 10; // Set this to whatever number of items you want per page
+    $(document).ready(function() {
+        let currentPage = 1;
+        const limit = 10; // Set this to whatever number of items you want per page
+        const defaultPlaceholderImageUrl = "https://www.shutterstock.com/image-vector/man-silhouette-icon-question-mark-260nw-192704537.jpg";
 
-    function loadAbgeordnete() {
-        fetch('/abgeordneteData?page=' + currentPage + '&limit=' + limit)
-            .then(response => response.json())
-            .then(abgeordneteData => {
-                if (abgeordneteData.length > 0) {
-                    // Inside your loadAbgeordnete function, modify the entryHtml construction with concatenations
-                    abgeordneteData.forEach(function(abgeordnete) {
-                        var wahlperiodenHtml = '<ul>';
-                        abgeordnete.wahlperioden.forEach(function(wp) {
-                            var vonDate = wp.von ? new Date(wp.von).toLocaleDateString() : 'n/a';
-                            var bisDate = wp.bis ? new Date(wp.bis).toLocaleDateString() : 'n/a';
-                            wahlperiodenHtml += '<li>WP: ' + wp.wp + ' (von: ' + vonDate + ', bis: ' + bisDate + ', Mandatsart: ' + wp.mandatsart + ')</li>';
+        function loadAbgeordnete() {
+            fetch('/abgeordneteData?page=' + currentPage + '&limit=' + limit)
+                .then(response => response.json())
+                .then(abgeordneteData => {
+                    if (abgeordneteData.length > 0) {
+                        abgeordneteData.forEach(function(abgeordnete) {
+                            var detailHtml = '<p>Geburtsdatum: ' + (abgeordnete.geburtsdatum ? new Date(abgeordnete.geburtsdatum).toLocaleDateString() : 'Unbekannt') + '</p>' +
+                                '<p>Geburtsort: ' + (abgeordnete.geburtsort ? abgeordnete.geburtsort : 'Unbekannt') + '</p>' +
+                                '<p>Beruf: ' + (abgeordnete.beruf ? abgeordnete.beruf : 'Unbekannt') + '</p>' +
+                                '<p>Akademischer Titel: ' + (abgeordnete.akademischertitel ? abgeordnete.akademischertitel : 'Keiner') + '</p>' +
+                                '<p>Religion: ' + (abgeordnete.religion ? abgeordnete.religion : 'Unbekannt') + '</p>' +
+                                '<p>Vita: ' + (abgeordnete.vita ? abgeordnete.vita : 'Nicht verfügbar') + '</p>' +
+                                '<p>Partei: ' + (abgeordnete.partei ? abgeordnete.partei : 'Unbekannt') + '</p>';
+
+                            // Handling lists (e.g., Fraktionen, Wahlperioden)
+                            if(abgeordnete.fraktionen && abgeordnete.fraktionen.length > 0) {
+                                detailHtml += '<h4>Fraktionen:</h4><ul>';
+                                abgeordnete.fraktionen.forEach(function(fraktion) {
+                                    detailHtml += '<li>' + fraktion.name + '</li>'; // Assuming 'name' is a key in your fraktion objects
+                                });
+                                detailHtml += '</ul>';
+                            }
+
+                            if(abgeordnete.wahlperioden && abgeordnete.wahlperioden.length > 0) {
+                                detailHtml += '<h4>Wahlperioden:</h4><ul>';
+                                abgeordnete.wahlperioden.forEach(function(wp) {
+                                    var von = wp.von ? new Date(wp.von).toLocaleDateString() : 'Unbekannt';
+                                    var bis = wp.bis ? new Date(wp.bis).toLocaleDateString() : 'Unbekannt';
+                                    detailHtml += '<li>WP: ' + wp.wp + ' (von: ' + von + ', bis: ' + bis + ', Mandatsart: ' + wp.mandatsart + ')</li>';
+                                });
+                                detailHtml += '</ul>';
+                            }
+
+                            var entryHtml =
+                                '<div class="abgeordnete-entry">' +
+                                '<div class="abgeordnete-image">' +
+                                '<img src="' + (abgeordnete.imageUrl ? abgeordnete.imageUrl : defaultPlaceholderImageUrl) + '" alt="Abgeordnete Bild">' +
+                                '</div>' +
+                                '<div class="abgeordnete-info">' +
+                                '<h3>' + abgeordnete.name + ' ' + abgeordnete.firstName + '</h3>' +
+                                '<p>ID: ' + abgeordnete.ID + '</p>' +
+                                '<button type="button" class="collapsible"><i class="fa-solid fa-caret-down"></i></button>' +
+                                '<div class="content">' + detailHtml +
+                                '</div>' +
+                                '</div>' +
+                                '</div>';
+
+                            $('#abgeordnete-list').append(entryHtml);
                         });
-                        wahlperiodenHtml += '</ul>';
-
-                        var entryHtml =
-                            '<div class="abgeordnete-entry">' +
-                            '<div class="abgeordnete-image">' +
-                            '<img src="' + abgeordnete.imageUrl + '" alt="Kein Bild verfügbar">' +
-                            '</div>' +
-                            '<div class="abgeordnete-info">' +
-                            '<h3>' + abgeordnete.name + ' ' + abgeordnete.firstName + '</h3>' +
-                            '<p>Geburtsdatum: ' + (abgeordnete.geburtsdatum ? new Date(abgeordnete.geburtsdatum).toLocaleDateString() : '') + ' - ' + 'ID: ' +abgeordnete.ID + '</p>' +
-                            '<p>Partei: ' + abgeordnete.partei + '</p>' +
-                            '<ul>' + wahlperiodenHtml + '</ul>' +
-                            '<span class="status active">Active</span>' +
-                            '</div>' +
-                            '</div>';
-
-                        $('#abgeordnete-list').append(entryHtml);
-                    });
-                    // Enable the button if we got 'limit' number of items, else disable
-                    $("#load-more-button").prop('disabled', abgeordneteData.length < limit);
-                } else {
-                    // If no data, disable the button
+                        $("#load-more-button").prop('disabled', abgeordneteData.length < limit);
+                    } else {
+                        $("#load-more-button").prop('disabled', true);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
                     $("#load-more-button").prop('disabled', true);
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                $("#load-more-button").prop('disabled', true);
-            });
-    }
+                });
+        }
 
-    $('#load-more-button').on('click', function() {
-        currentPage++;
+        $(document).on('click', '.collapsible', function() {
+            this.classList.toggle("active");
+            var content = this.nextElementSibling;
+            if (content.style.display === "block") {
+                content.style.display = "none";
+            } else {
+                content.style.display = "block";
+            }
+        });
+
+        $('#load-more-button').on('click', function() {
+            currentPage++;
+            loadAbgeordnete();
+        });
+
+        // Load the initial set of Abgeordnete
         loadAbgeordnete();
     });
-
-    // Load initial set of Abgeordnete
-    loadAbgeordnete();
 </script>
 </body>
 </html>

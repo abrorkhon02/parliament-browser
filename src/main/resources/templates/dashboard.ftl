@@ -520,7 +520,7 @@
             height = 600 - margin.top - margin.bottom;
 
         // Define a default placeholder image URL
-        var defaultPlaceholderImageUrl = "path/to/your/placeholder-image.png"; // Update this path
+        var defaultPlaceholderImageUrl = "https://www.shutterstock.com/image-vector/man-silhouette-icon-question-mark-260nw-192704537.jpg"; // Update this path
 
         // Set up the SVG
         var svg = d3.select("#bar-chart-redenProRedner").append("svg")
