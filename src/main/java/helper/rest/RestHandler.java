@@ -9,6 +9,8 @@ import com.mongodb.client.MongoCollection;
 
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Projections;
+import com.mongodb.client.result.DeleteResult;
+import com.mongodb.client.result.UpdateResult;
 import com.mongodb.lang.Nullable;
 import data.api.RestHandlerInterface;
 import data.impl.RedeImpl;
@@ -26,6 +28,7 @@ import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.bson.Document;
 import org.bson.conversions.Bson;
+import org.bson.types.ObjectId;
 import spark.*;
 import spark.template.freemarker.FreeMarkerEngine;
 import com.google.gson.Gson;
@@ -398,7 +401,7 @@ public class RestHandler implements RestHandlerInterface {
             return null;
         });
 
-        post("/admin/update-user/:id", (req, res) -> {
+        post("admin/update-user/:id", (req, res) -> {
             if (!hasRole(req, UserRole.ADMIN)) {
                 halt(403, "Access Denied");
             }
@@ -444,16 +447,54 @@ public class RestHandler implements RestHandlerInterface {
         // SPEAKERS MANAGEMENT BEGIN
         //--------------------------------------------------------------------------------------------------------------
 
-        post("/manage-speakers/add", (req, res) -> {
-            return null;
+        Spark.get("/get-speakers", (req, res) -> {
+            if (req.session().attribute("user") == null) {
+                res.redirect("/login");
+                return null;
+            }
+            if (!hasRole(req, UserRole.MANAGER)) {
+                halt(403, "Access Denied");
+            }
+            List<Map<String, Object>> speakersData = getSpeakers(1, 100);
+            res.type("application/json");
+            return gson.toJson(speakersData);
         });
 
-        put("/manage-speakers/update/:id", (req, res) -> {
-            return null;
+        Spark.get("/manage-speakers", (req, res) -> {
+            if (req.session().attribute("user") == null) {
+                res.redirect("/login");
+                return null;
+            }
+            if (!hasRole(req, UserRole.MANAGER)) {
+                halt(403, "Access Denied");
+            }
+            List<Map<String, Object>> speakersData = getSpeakers(1, 10);
+            Map<String, Object> model = new HashMap<>();
+            model.put("speakersData", speakersData);
+            return getModelAndViewWithSession(model, req, "manageSpeakers.ftl");
+        }, new FreeMarkerEngine(cf));
+
+
+        Spark.post("/speakers-add", (req, res) -> {
+            Map<String, Object> newSpeakerData = gson.fromJson(req.body(), Map.class);
+            boolean success = addSpeaker(newSpeakerData);
+            res.status(success ? 201 : 400);
+            return gson.toJson(Collections.singletonMap("success", success));
         });
 
-        delete("/manage-speakers/delete/:id", (req, res) -> {
-            return null;
+        Spark.post("/speakers-update/:id", (req, res) -> {
+            String id = req.params(":id");
+            Map<String, Object> updateData = gson.fromJson(req.body(), Map.class);
+            boolean success = updateSpeaker(id, updateData);
+            res.status(success ? 200 : 400);
+            return gson.toJson(Collections.singletonMap("success", success));
+        });
+
+        Spark.post("/speakers-delete/:id", (req, res) -> {
+            String id = req.params(":id");
+            boolean success = deleteSpeaker(id);
+            res.status(success ? 200 : 400);
+            return gson.toJson(Collections.singletonMap("success", success));
         });
 
         //--------------------------------------------------------------------------------------------------------------
@@ -677,6 +718,25 @@ public class RestHandler implements RestHandlerInterface {
         });
     }
 
+    // Handler for adding a new speaker
+    public boolean addSpeaker(Map<String, Object> newSpeakerData) {
+        Document newSpeakerDoc = new Document(newSpeakerData);
+        abgeordnetenCollection.insertOne(newSpeakerDoc);
+        return true;
+    }
+
+    // Handler for updating a speaker
+    public boolean updateSpeaker(String id, Map<String, Object> updateData) {
+        Bson updates = new Document("$set", new Document(updateData));
+        UpdateResult result = abgeordnetenCollection.updateOne(Filters.eq("_id", new ObjectId(id)), updates);
+        return result.getMatchedCount() > 0;
+    }
+
+    // Handler for deleting a speaker
+    public boolean deleteSpeaker(String id) {
+        DeleteResult result = abgeordnetenCollection.deleteOne(Filters.eq("_id", new ObjectId(id)));
+        return result.getDeletedCount() > 0;
+    }
 
     /**
      * Konstruiert und gibt ein ModelAndView-Objekt zurück, das mit Sessiondaten und Modellattributen gefüllt ist.
@@ -820,6 +880,50 @@ public class RestHandler implements RestHandlerInterface {
             searchResults.add(speechMap);
         }
         return searchResults;
+    }
+
+    public List<Map<String, Object>> getSpeakers(int page, int limit) {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Abgeordnete");
+        FindIterable<Document> documents = collection.find().skip((page - 1) * limit).limit(limit);
+        List<Map<String, Object>> speakersData = new ArrayList<>();
+
+        for (Document doc : documents) {
+            Map<String, Object> speakerMap = new HashMap<>();
+            speakerMap.put("id", doc.getObjectId("_id").toString());
+            speakerMap.put("ID", doc.getString("ID"));
+            speakerMap.put("name", doc.getString("Name"));
+            speakerMap.put("firstName", doc.getString("Vorname"));
+            speakerMap.put("title", doc.getString("Anrede"));
+            speakerMap.put("geburtsdatum", doc.getDate("Geburtsdatum"));
+            speakerMap.put("geburtsort", doc.getString("Geburtsort"));
+            speakerMap.put("sterbedatum", doc.getDate("Sterbedatum"));
+            speakerMap.put("geschlecht", doc.getString("Geschlecht"));
+            speakerMap.put("beruf", doc.getString("Beruf"));
+            speakerMap.put("akademischertitel", doc.getString("AkadTitel"));
+            speakerMap.put("religion", doc.getString("Religion"));
+            speakerMap.put("vita", doc.getString("Vita"));
+            speakerMap.put("partei", doc.getString("Partei"));
+
+            List<?> fraktionenRaw = doc.getList("Fraktionen", Object.class, Collections.emptyList());
+            List<String> fraktionen = fraktionenRaw.stream()
+                    .filter(obj -> obj instanceof Document)
+                    .map(obj -> ((Document) obj).getString("name"))
+                    .collect(Collectors.toList());
+            speakerMap.put("fraktionen", fraktionen);
+
+            List<?> wahlperiodenRaw = doc.getList("Wahlperioden", Object.class, Collections.emptyList());
+            List<String> wahlperioden = wahlperiodenRaw.stream()
+                    .filter(obj -> obj instanceof Document)
+                    .map(obj -> String.format("WP %s: %s - %s",
+                            ((Document) obj).getInteger("wp"),
+                            ((Document) obj).getDate("von"),
+                            ((Document) obj).getDate("bis")))
+                    .collect(Collectors.toList());
+            speakerMap.put("wahlperioden", wahlperioden);
+
+            speakersData.add(speakerMap);
+        }
+        return speakersData;
     }
 
 

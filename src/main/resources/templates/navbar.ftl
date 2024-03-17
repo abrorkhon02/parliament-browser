@@ -10,7 +10,6 @@
             margin: 0;
             padding: 0;
             outline: none;
-            /* border: none; */
             text-decoration: none;
             box-sizing: border-box;
             font-family: "Poppins", sans-serif;
@@ -162,6 +161,14 @@
                 <span class="nav-item">Accounts Managen</span>
             </a>
         </li>
+        </#if>
+        <#if role == "MANAGER">
+            <li>
+                <a href="/manage-speakers">
+                    <i class="fa-solid fa-microphone-lines"></i>
+                    <span class="nav-item">Manage Speakers</span>
+                </a>
+            </li>
         </#if>
         <li>
             <a href="/live-latex">
