@@ -31,11 +31,13 @@ import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
 import spark.*;
 import spark.template.freemarker.FreeMarkerEngine;
-import com.google.gson.Gson;
 
 import java.io.BufferedReader;
 import java.io.File;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -45,6 +47,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
@@ -71,7 +74,7 @@ public class RestHandler implements RestHandlerInterface {
     @Override
     public void init(MongoDBDataManager dataManager) throws Exception {
         MongoDBConnectionHandler connectionHandler =  new MongoDBConnectionHandler();
-        //this.abgeordnetenCollection = connectionHandler.getAbgeordnetenCollection();
+        this.abgeordnetenCollection = connectionHandler.getAbgeordnetenCollection();
         //this.redenCollection = connectionHandler.getRedeCollection();
         //this.nlpCollection = connectionHandler.getNlpCollection();
         this.dataManager = dataManager;
@@ -138,19 +141,15 @@ public class RestHandler implements RestHandlerInterface {
 
         Spark.get("/abgeordnete", "text/html", (req, res) -> {
             int page = 1;
-            int limit = 10; // Default limit or you can make this configurable
-
-            // Try to parse page and limit from the request if they're provided
+            int limit = 10;
             try {
                 page = Integer.parseInt(req.queryParams("page"));
             } catch (NumberFormatException e) {
-                // log error or keep the page at default
             }
 
             try {
                 limit = Integer.parseInt(req.queryParams("limit"));
             } catch (NumberFormatException e) {
-                // log error or keep the limit at default
             }
 
             List<Map<String, Object>> abgeordneteData = getStammdaten(page, limit);
@@ -164,19 +163,15 @@ public class RestHandler implements RestHandlerInterface {
 
         get("/abgeordneteData", (req, res) -> {
             int page = 1;
-            int limit = 10; // Default limit or you can make this configurable
-
-            // Try to parse page and limit from the request if they're provided
+            int limit = 10;
             try {
                 page = Integer.parseInt(req.queryParams("page"));
             } catch (NumberFormatException e) {
-                // log error or keep the page at default
             }
 
             try {
                 limit = Integer.parseInt(req.queryParams("limit"));
             } catch (NumberFormatException e) {
-                // log error or keep the limit at default
             }
 
             List<Map<String, Object>> abgeordneteData = getStammdaten(page, limit);
@@ -720,20 +715,81 @@ public class RestHandler implements RestHandlerInterface {
 
     // Handler for adding a new speaker
     public boolean addSpeaker(Map<String, Object> newSpeakerData) {
-        Document newSpeakerDoc = new Document(newSpeakerData);
+        List<Integer> wahlperiodenList = new ArrayList<>();
+        if (newSpeakerData.containsKey("wahlperioden")) {
+            List<String> wahlperiodenStrings = (List<String>) newSpeakerData.get("wahlperioden");
+            for (String wp : wahlperiodenStrings) {
+                try {
+                    wahlperiodenList.add(Integer.parseInt(wp));
+                } catch (NumberFormatException e) {
+                    System.err.println("Invalid Wahlperiode value: " + wp);
+                }
+            }
+        }
+
+        Document newSpeakerDoc = new Document()
+                .append("Name", newSpeakerData.getOrDefault("name", ""))
+                .append("Vorname", newSpeakerData.getOrDefault("firstName", ""))
+                .append("Ortszusatz", "")
+                .append("Adelssuffix", "")
+                .append("AkadTitel", newSpeakerData.getOrDefault("akademischertitel", ""))
+                .append("Anrede", newSpeakerData.getOrDefault("title", ""))
+                .append("Geburtsdatum", getDateFromISO8601String((String) newSpeakerData.get("geburtsdatum")))
+                .append("Geburtsort", newSpeakerData.getOrDefault("geburtsort", ""))
+                .append("Sterbedatum", newSpeakerData.get("sterbedatum").equals("") ? null : getDateFromISO8601String((String) newSpeakerData.get("sterbedatum")))
+                .append("Geschlecht", newSpeakerData.getOrDefault("geschlecht", ""))
+                .append("Religion", newSpeakerData.getOrDefault("religion", ""))
+                .append("Beruf", newSpeakerData.getOrDefault("beruf", ""))
+                .append("Vita", newSpeakerData.getOrDefault("vita", ""))
+                .append("Partei", newSpeakerData.getOrDefault("partei", ""))
+                .append("Fraktionen", Collections.emptyList())
+                .append("Wahlperioden", wahlperiodenList)
+                .append("Bilder", Collections.emptyList())
+                .append("Reden", Collections.emptyList());
+
         abgeordnetenCollection.insertOne(newSpeakerDoc);
         return true;
     }
 
+    private Date getDateFromISO8601String(String iso8601String) {
+        if (iso8601String == null || iso8601String.isEmpty()) return null;
+        try {
+            return Date.from(Instant.parse(iso8601String));
+        } catch (DateTimeParseException e) {
+            System.err.println("Failed to parse date: " + iso8601String);
+            return null;
+        }
+    }
+
+
     // Handler for updating a speaker
-    public boolean updateSpeaker(String id, Map<String, Object> updateData) {
-        Bson updates = new Document("$set", new Document(updateData));
+    public boolean updateSpeaker(String id, Map<String, Object> updateData) throws ParseException {
+        Document setData = new Document();
+        for (Map.Entry<String, Object> entry : updateData.entrySet()) {
+            String key = entry.getKey();
+            Object value = entry.getValue();
+            if ("geburtsdatum".equals(key) || "sterbedatum".equals(key)) {
+                if (value != null && !"".equals(value)) {
+                    setData.append(key, new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ").parse((String) value));
+                } else {
+                    setData.append(key, null);
+                }
+            } else {
+                setData.append(key, value);
+            }
+        }
+
+        Bson updates = new Document("$set", setData);
         UpdateResult result = abgeordnetenCollection.updateOne(Filters.eq("_id", new ObjectId(id)), updates);
         return result.getMatchedCount() > 0;
     }
 
     // Handler for deleting a speaker
     public boolean deleteSpeaker(String id) {
+        if (id == null || id.trim().isEmpty()) {
+            return false;
+        }
+
         DeleteResult result = abgeordnetenCollection.deleteOne(Filters.eq("_id", new ObjectId(id)));
         return result.getDeletedCount() > 0;
     }
@@ -883,7 +939,7 @@ public class RestHandler implements RestHandlerInterface {
     }
 
     public List<Map<String, Object>> getSpeakers(int page, int limit) {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Abgeordnete");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Abgeordnete_Test");
         FindIterable<Document> documents = collection.find().skip((page - 1) * limit).limit(limit);
         List<Map<String, Object>> speakersData = new ArrayList<>();
 
@@ -894,9 +950,12 @@ public class RestHandler implements RestHandlerInterface {
             speakerMap.put("name", doc.getString("Name"));
             speakerMap.put("firstName", doc.getString("Vorname"));
             speakerMap.put("title", doc.getString("Anrede"));
-            speakerMap.put("geburtsdatum", doc.getDate("Geburtsdatum"));
             speakerMap.put("geburtsort", doc.getString("Geburtsort"));
-            speakerMap.put("sterbedatum", doc.getDate("Sterbedatum"));
+
+            // Safely handle date fields
+            speakerMap.put("geburtsdatum", safelyFormatDate(doc, "Geburtsdatum"));
+            speakerMap.put("sterbedatum", safelyFormatDate(doc, "Sterbedatum"));
+
             speakerMap.put("geschlecht", doc.getString("Geschlecht"));
             speakerMap.put("beruf", doc.getString("Beruf"));
             speakerMap.put("akademischertitel", doc.getString("AkadTitel"));
@@ -904,28 +963,27 @@ public class RestHandler implements RestHandlerInterface {
             speakerMap.put("vita", doc.getString("Vita"));
             speakerMap.put("partei", doc.getString("Partei"));
 
+            // Convert lists directly to string representations
             List<?> fraktionenRaw = doc.getList("Fraktionen", Object.class, Collections.emptyList());
-            List<String> fraktionen = fraktionenRaw.stream()
-                    .filter(obj -> obj instanceof Document)
-                    .map(obj -> ((Document) obj).getString("name"))
-                    .collect(Collectors.toList());
-            speakerMap.put("fraktionen", fraktionen);
+            speakerMap.put("fraktionen", fraktionenRaw.stream().map(Object::toString).collect(Collectors.toList()));
 
             List<?> wahlperiodenRaw = doc.getList("Wahlperioden", Object.class, Collections.emptyList());
-            List<String> wahlperioden = wahlperiodenRaw.stream()
-                    .filter(obj -> obj instanceof Document)
-                    .map(obj -> String.format("WP %s: %s - %s",
-                            ((Document) obj).getInteger("wp"),
-                            ((Document) obj).getDate("von"),
-                            ((Document) obj).getDate("bis")))
-                    .collect(Collectors.toList());
-            speakerMap.put("wahlperioden", wahlperioden);
+            speakerMap.put("wahlperioden", wahlperiodenRaw.stream().map(Object::toString).collect(Collectors.toList()));
 
             speakersData.add(speakerMap);
         }
         return speakersData;
     }
 
+    // Utility method to safely format date fields
+    private String safelyFormatDate(Document document, String fieldName) {
+        Object dateObject = document.get(fieldName);
+        if (dateObject instanceof Date) {
+            return ((Date) dateObject).toString();
+        } else {
+            return (dateObject != null) ? dateObject.toString() : null;
+        }
+    }
 
     @Override
     public List<Map<String, Object>> getStammdaten(int page, int limit) {

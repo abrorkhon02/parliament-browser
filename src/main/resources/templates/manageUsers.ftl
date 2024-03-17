@@ -113,13 +113,11 @@
         form.delete input:hover{
             background-color: #ce0000;
         }
-
         .actions {
             display: flex;
             align-items: center;
             gap: 10px;
         }
-
         form.update, form.delete {
             display: inline-flex;
             align-items: center;
@@ -140,7 +138,6 @@
             margin-top: 1rem;
             text-align: center;
         }
-
         .success-message {
             margin-top: 1rem;
             color: #28a745;

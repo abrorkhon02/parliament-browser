@@ -124,43 +124,43 @@
         </li>
         <li>
             <a href="dashboard">
-                <i class="fa-solid fa-caret-right"></i>
+                <i class="fa-solid fa-house"></i>
                 <span class="nav-item">Dashboard</span>
             </a>
         </li>
         <li>
             <a href="abgeordnete">
-                <i class="fa-solid fa-caret-right"></i>
+                <i class="fa-solid fa-users"></i>
                 <span class="nav-item">Abgeordnete</span>
             </a>
         </li>
         <li>
             <a href="reden">
-                <i class="fa-solid fa-caret-right"></i>
+                <i class="fa-solid fa-comment-dots"></i>
                 <span class="nav-item">Reden</span>
             </a>
         </li>
         <li>
             <a href="/loadSpeeches">
-                <i class="fa-solid fa-caret-right"></i>
+                <i class="fa-solid fa-arrow-rotate-right"></i>
                 <span class="nav-item">Protokolle Nachladen</span>
             </a>
         </li>
         <#if role != "GUEST">
-        <li>
-            <a href="/my-profile">
-                <i class="fa-solid fa-caret-right"></i>
-                <span class="nav-item">Meine Daten</span>
-            </a>
-        </li>
+            <li>
+                <a href="/my-profile">
+                    <i class="fa-solid fa-user"></i>
+                    <span class="nav-item">Meine Daten</span>
+                </a>
+            </li>
         </#if>
         <#if role == "ADMIN">
-        <li>
-            <a href="/manage-users">
-                <i class="fa-solid fa-caret-right"></i>
-                <span class="nav-item">Accounts Managen</span>
-            </a>
-        </li>
+            <li>
+                <a href="/manage-users">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span class="nav-item">Accounts Managen</span>
+                </a>
+            </li>
         </#if>
         <#if role == "MANAGER">
             <li>
@@ -172,7 +172,7 @@
         </#if>
         <li>
             <a href="/live-latex">
-                <i class="fa-solid fa-caret-right"></i>
+                <i class="fa-solid fa-file-code"></i>
                 <span class="nav-item">LaTeX Live Compiler</span>
             </a>
         </li>
