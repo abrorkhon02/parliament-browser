@@ -225,7 +225,7 @@ public class RestHandler implements RestHandlerInterface {
             }
             int sitzungsnummer = Integer.parseInt(sitzungsnummerParam);
             List<Document> redenDocs = dataManager.getRedenBySitzung(sitzungsnummer);
-            List<RedeImpl> reden = convertDocToRede(redenDocs);
+            List<RedeImpl> reden = convertDocsToRede(redenDocs);
             res.type("application/json");
             return new Gson().toJson(reden);
         });
@@ -233,9 +233,7 @@ public class RestHandler implements RestHandlerInterface {
         Spark.get("/rede/:redeId", (req, res) -> {
             String redeId = req.params(":redeId");
             Document redeDoc = dataManager.getRedeById(redeId);
-            List<Document> redeDocList = new ArrayList<>();
-            redeDocList.add(redeDoc);
-            List<RedeImpl> rede = convertDocToRede(redeDocList);
+            RedeImpl rede = convertDocToRede(redeDoc);
             res.type("application/json");
             return new Gson().toJson(rede);
         });
@@ -1262,7 +1260,6 @@ public class RestHandler implements RestHandlerInterface {
             sitzung.setiSitzungsnummer(sitzungDoc.getInteger("sitzungsNr"));
             sitzung.setiWahlperiode(sitzungDoc.getInteger("wahlPeriode"));
             sitzungenList.add(sitzung);
-            System.out.println("Sitzung " + sitzung.getSitzungsnummer() + " wurde convertiert");
         }
         return sitzungenList;
     }
@@ -1272,12 +1269,22 @@ public class RestHandler implements RestHandlerInterface {
      * @param redenDocList Rededocs aus db
      * @return Liste von Redeinstanzen
      */
-    public List<RedeImpl> convertDocToRede(List<Document> redenDocList) {
+    public List<RedeImpl> convertDocsToRede(List<Document> redenDocList) {
         List<RedeImpl> redeList = new ArrayList<>();
         for (Document redeDoc : redenDocList) {
             RedeImpl rede = new RedeImpl(redeDoc);
             redeList.add(rede);
         }
         return redeList;
+    }
+
+    /**
+     * selber Konvertierer aber für ein Element statt Liste
+     * @param redeDoc Rededoc
+     * @return Rede Instanz
+     */
+    public RedeImpl convertDocToRede(Document redeDoc) {
+        RedeImpl rede = new RedeImpl(redeDoc);
+        return rede;
     }
 }
