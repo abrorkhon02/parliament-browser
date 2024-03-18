@@ -450,7 +450,11 @@ public class RestHandler implements RestHandlerInterface {
             if (!hasRole(req, UserRole.MANAGER)) {
                 halt(403, "Access Denied");
             }
-            List<Map<String, Object>> speakersData = getSpeakers(1, 100);
+            int limit = 10;
+            try {
+                limit = Integer.parseInt(req.queryParams("limit"));
+            } catch (NumberFormatException | NullPointerException ignored) {}
+            List<Map<String, Object>> speakersData = getSpeakers(1, limit);
             res.type("application/json");
             return gson.toJson(speakersData);
         });
@@ -463,9 +467,7 @@ public class RestHandler implements RestHandlerInterface {
             if (!hasRole(req, UserRole.MANAGER)) {
                 halt(403, "Access Denied");
             }
-            List<Map<String, Object>> speakersData = getSpeakers(1, 10);
             Map<String, Object> model = new HashMap<>();
-            model.put("speakersData", speakersData);
             return getModelAndViewWithSession(model, req, "manageSpeakers.ftl");
         }, new FreeMarkerEngine(cf));
 

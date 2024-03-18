@@ -133,7 +133,6 @@
             padding: 0.5rem;
             border-bottom: 1px solid #ccc;
         }
-
         .wahlperioden{
             display: flex;
             flex-direction: column;
@@ -143,7 +142,6 @@
             display: flex;
             flex-direction: row;
         }
-
     </style>
 </head>
 <body>
@@ -169,7 +167,6 @@
                     <option value="MAENNLICH">Männlich</option>
                     <option value="Walmart Bag">Walmart Bag</option>
                     <option value="Attack Helicopter">Attack Helicopter</option>
-
                 </select>
                 <input type="text" name="beruf" placeholder="Beruf" required>
                 <input type="text" name="akademischertitel" placeholder="Akademischer Titel">
@@ -196,6 +193,18 @@
             </div>
         </form>
         <h2>Existing Speakers</h2>
+        <div>
+            <label for="displayLimit">Anzahl der Einträge:</label>
+            <select id="limitSelect" onchange="fetchSpeakers(this.value)">
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="600">Alle</option>
+
+
+            </select>
+        </div>
         <div class="table-responsive">
                 <table class="speakers-table">
                     <thead>
@@ -269,7 +278,6 @@
                         <td>
                                 <button class="save-btn" onclick="saveSpeaker('SpeakerID')">Save</button>
                                 <button class="delete-btn" onclick="deleteSpeaker('SpeakerID')">Delete</button>
-
                         </td>
                     </tr>
                     </tbody>
@@ -280,12 +288,14 @@
 <#noparse>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            fetchSpeakers();
+            const limit = 10;
+            fetchSpeakers(limit);
             document.getElementById('add-speaker-form').addEventListener('submit', addSpeaker);
         });
 
-        function fetchSpeakers() {
-            fetch('/get-speakers')
+
+        function fetchSpeakers(value) {
+            fetch(`/get-speakers?limit=${value}`)
                 .then(response => response.json())
                 .then(speakers => {
                     const speakersList = document.getElementById('speakers-list');
@@ -293,12 +303,12 @@
 
                     speakers.forEach(speaker => {
                         const row = document.createElement('tr');
-                        row.id = `speaker-${speaker.id}`; // Use the id from the document
+                        row.id = `speaker-${speaker.id}`;
 
                         // Helper function to create a cell with text content
                         const createTextCell = (text) => {
                             const cell = document.createElement('td');
-                            cell.textContent = text || '—'; // Use em dash for undefined values
+                            cell.textContent = text || '—';
                             return cell;
                         };
 
