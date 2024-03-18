@@ -8,8 +8,8 @@
     <meta charset="UTF-8">
     <title>Reden</title>
     <style>
-        .container {
-            margin: 20px;
+        .main-container {
+            padding: 2rem 0 0 20rem;
         }
 
         #sitzungenDropdown, #redenDropdown {
@@ -32,42 +32,63 @@
     </style>
 </head>
 
+<body>
+<div class="main-container">
+    <h2>Reden</h2>
+    <select id="sitzungenDropdown" onchange="loadRedenDropdown()">
+        <option value="">Wähle eine Sitzung</option>
+    </select>
+
+    <select id="redenDropdown" style="display: none;" onchange="displayRede()">
+        <option value="">Wähle eine Rede</option>
+    </select>
+
+    <div id="redeText">
+    </div>
+</div>
+
+
 <#noparse>
-<script>
+    <script>
 
-    document.addEventListener('DOMContentLoaded', function () {
-        loadSitzungenDropdown();
-    });
+        document.addEventListener('DOMContentLoaded', function () {
+            loadSitzungenDropdown();
+        });
 
-    //Funktion für das Sitzungsdropdown
-    function loadSitzungenDropdown() {
-        fetch('/sitzungen-dropdown')
-            .then(response => response.json())
-            .then(sitzungen => {
-                const sitzungenDropdown = document.getElementById('sitzungenDropdown');
-                sitzungen.forEach(sitzung => {
-                    const option = document.createElement('option');
-                    option.value = sitzung.sitzungsnummer;
-                    option.textContent = `Sitzung ${sitzung.sitzungsnummer}`;
-                    sitzungenDropdown.appendChild(option);
+        //Funktion für das Sitzungsdropdown
+        function loadSitzungenDropdown() {
+            fetch('/sitzungen-dropdown')
+                .then(response => response.json())
+                .then(sitzungen => {
+                    console.log(sitzungen);
+                    const sitzungenDropdown = document.getElementById('sitzungenDropdown');
+                    console.log(sitzungenDropdown);
+                    sitzungen.forEach(sitzung => {
+                        const option = document.createElement('option');
+                        option.value = sitzung.iSitzungsnummer;
+                        option.textContent = `Sitzung ${sitzung.iSitzungsnummer}`;
+                        sitzungenDropdown.appendChild(option);
+                    });
+                })
+                .catch(error => {
+                    console.error('Fehler beim Laden der Sitzungen:', error);
                 });
-            })
-            .catch(error => {
-                console.error('Fehler beim Laden der Sitzungen:', error);
-            });
-    }
-
-    //Funktion für das Rededropdown
-    function loadRedenDropdown() {
-        const sitzungsnummer = document.getElementById('sitzungenDropdown').value;
-        if (!sitzungsnummer || sitzungsnummer === "undefined" ) {
-            console.error("Sitzungsnummer ist nicht definiert im script")
-            return;
         }
+
+        //Funktion für das Rededropdown
+        function loadRedenDropdown() {
+            const sitzungsnummer = document.getElementById('sitzungenDropdown').value;
+            console.log(sitzungsnummer);
+            if (!sitzungsnummer || sitzungsnummer === "undefined" ) {
+                console.error("Sitzungsnummer ist nicht definiert im script")
+                return;
+            }
             fetch(`/reden/${sitzungsnummer}`)
                 .then(response => response.json())
                 .then(reden => {
+                    console.log("scheisse" + reden)
                     const redenDropdown = document.getElementById('redenDropdown');
+                    console.log(redenDropdown)
                     redenDropdown.innerHTML = '';
                     reden.forEach(rede => {
                         const option = document.createElement('option');
@@ -80,14 +101,14 @@
                 .catch(error => {
                     console.error('Fehler beim Laden der Reden:', error);
                 });
-    }
-
-    //Funktion zum Anzeigen der Rede
-    function displayRede() {
-        const redeId = document.getElementById('redenDropdown').value;
-        if (!redeId) {
-            return;
         }
+
+        //Funktion zum Anzeigen der Rede
+        function displayRede() {
+            const redeId = document.getElementById('redenDropdown').value;
+            if (!redeId) {
+                return;
+            }
             fetch(`/rede/${redeId}`)
                 .then(response => response.json())
                 .then(date => {
@@ -103,21 +124,9 @@
                 .catch(error => {
                     console.error('Fehler beim Ladender Rede:', error);
                 });
-    }
+        }
 
-</script>
+    </script>
 </#noparse>
-
-<div class="container">
-    <h2>Reden</h2>
-    <select id="sitzungenDropdown" onchange="loadRedenDropdown()">
-        <option value="">Wähle eine Sitzung</option>
-    </select>
-
-    <select id="redenDropdown" style="display: none;" onchange="displayRede()">
-        <option value="">Wähle eine Rede</option>
-    </select>
-
-    <div id="redeText">
-    </div>
-</div>
+</body>
+</html>
