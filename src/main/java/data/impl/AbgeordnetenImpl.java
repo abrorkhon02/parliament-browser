@@ -1,10 +1,17 @@
 package data.impl;
 
 import data.api.AbgeordneterInterface;
+import freemarker.template.Configuration;
+import freemarker.template.Template;
+import freemarker.template.TemplateException;
 import org.bson.Document;
 import org.texttechnologylab.project.data.Fraktion;
 
 import javax.print.Doc;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.Writer;
 import java.util.*;
 
 public class AbgeordnetenImpl implements AbgeordneterInterface {
@@ -71,6 +78,11 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
         this.vita = doc.getString("Vita");
         this.Id = doc.getString("ID");
         this.partei = doc.getString("Partei");
+        try {
+            setBilder(doc.getList("Bilder", Document.class));
+        } catch (Exception e) {
+            setBilder(null);
+        }
 
     }
 
@@ -294,4 +306,48 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
     public void setBilder(List<Document> bilder) {
         this.bilder = bilder;
     }
+
+
+    /**
+     * Finds and returns the URL of the Picture-document with the highest priority from this instance.
+     *
+     * @return           The URL (as a String) of the document with the highest priority,
+     *                   or an empty string if there are no picuters.
+     */
+    public String getHighestPriorityUrl() {
+        String highestPriorityUrl = "notAvailable";
+        int highestPriority = 0;
+        List<Document> documents = this.getBilder();
+        for (Document document : documents) {
+            int currentPriority = document.getInteger("priority");
+            if (currentPriority >= highestPriority) {
+                highestPriority = currentPriority;
+                highestPriorityUrl = document.getString("url");
+            }
+        }
+        return highestPriorityUrl;
+    }
+
+    /**
+     * Generates a LaTeX-formatted representation of the speaker and writes it to a file.
+     *
+     * @return Writer a FileWriter instance pointing to the generated LaTeX file.
+     */
+    public void toTex() throws IOException, TemplateException {
+        Map<String, Object> abgeordneterExportData = new HashMap<>();
+        abgeordneterExportData.put("name", this.getName());
+        abgeordneterExportData.put("vorname", this.getVorname());
+        abgeordneterExportData.put("id", this.getId());
+        abgeordneterExportData.put("bildUrl", this.getHighestPriorityUrl());
+
+        Configuration cf = Configuration.getDefaultConfiguration();
+        cf.setDirectoryForTemplateLoading(new File("src/main/resources/templates/"));
+        Template templateSpeaker = cf.getTemplate("abgeordneterLatexExport.ftl");
+
+        Writer outputAbgeordneter = new FileWriter(new File("src/main/resources/templates/output","outputAbgeordneter.tex"));
+        templateSpeaker.process(abgeordneterExportData, outputAbgeordneter);
+        outputAbgeordneter.flush();
+    }
+
+
 }
