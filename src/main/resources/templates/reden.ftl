@@ -93,8 +93,9 @@
                     reden.forEach(rede => {
                         const option = document.createElement('option');
                         option.value = rede.id;
-                        option.textContent = rede.title;
+                        option.text = rede.id;
                         redenDropdown.appendChild(option);
+                        console.log(redenDropdown);
                     });
                     redenDropdown.style.display = 'block';
                 })
@@ -111,7 +112,7 @@
             }
             fetch(`/rede/${redeId}`)
                 .then(response => response.json())
-                .then(date => {
+                .then(data => {
                     const redeTextContainer = document.getElementById('redeText');
                     redeTextContainer.innerHTML = '';
 
