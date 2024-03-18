@@ -194,19 +194,22 @@ public class RestHandler implements RestHandlerInterface {
         }, new FreeMarkerEngine(cf));
 
         Spark.get("/reden", "text/html", (req, res) -> {
-
             Map<String, Object> attributes = new HashMap<>();
-            List<Map<String, Object>> speechesData = fetchUnsereReden();
-            Map<String, Object> model = new HashMap<>();
-
-            attributes.put("speeches", speechesData);
-
+            List<Document> sitzungsDocsList = dataManager.getSitzungen();
+            List<SitzungImpl> sitzungList = convertDocToSitzung(sitzungsDocsList);
+            attributes.put("sitzungen", sitzungList);
             return getModelAndViewWithSession(attributes, req, "reden.ftl");
         }, new FreeMarkerEngine(cf));
 
         Spark.get("/sitzungen-dropdown", (req, res) -> {
-            int wahlperiode = Integer.parseInt(req.queryParams("wahlperiode"));
-            List<Document> sitzungen = dataManager.getSitzungenByWahlperiode(wahlperiode);
+            List<Document> sitzungen;
+            if (req.queryParams("wahlperiode") != null) {
+                int wahlperiode = Integer.parseInt(req.queryParams("wahlperiode"));
+                sitzungen = dataManager.getSitzungenByWahlperiode(wahlperiode);
+            } else {
+                sitzungen = dataManager.getSitzungen();
+            }
+            res.type("application/json");
             return new Gson().toJson(sitzungen);
         });
 
@@ -1232,6 +1235,22 @@ public class RestHandler implements RestHandlerInterface {
         }
 
         return redenList;
+    }
+
+    /**
+     * Konvertiert docs aus der db in SItzungsinstanzen mit den relevanten Parametern
+     * @param sitzungenDocList Sitzungsdocs aus db
+     * @return Liste der Instanzen
+     */
+    public List<SitzungImpl> convertDocToSitzung(List<Document> sitzungenDocList) {
+        List<SitzungImpl> sitzungenList = new ArrayList<>();
+        for (Document sitzungDoc : sitzungenDocList) {
+            SitzungImpl sitzung = new SitzungImpl();
+            sitzung.setiSitzungsnummer(sitzungDoc.getInteger("sitzungsNr"));
+            sitzung.setiWahlperiode(sitzungDoc.getInteger("wahlPeriode"));
+            sitzungenList.add(sitzung);
+        }
+        return sitzungenList;
     }
 
 }

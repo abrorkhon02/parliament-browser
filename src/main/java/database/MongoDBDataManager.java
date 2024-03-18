@@ -1,6 +1,7 @@
 package database;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
+import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.Updates;
 import com.mongodb.client.result.DeleteResult;
 import com.mongodb.client.result.UpdateResult;
@@ -419,5 +420,17 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
             System.out.println("Keine Rede mit dieser ID gefunden");
         }
         return rede;
+    }
+
+    /**
+     * Getter für die Sitzungen
+     *
+     * @return Liste der SItzungen
+     */
+    public List<Document> getSitzungen() {
+        MongoCollection<Document> sitzungenCollection = database.getCollection("Sitzungen");
+        List<Document> sitzungenDocsList = new ArrayList<>();
+        sitzungenCollection.find().into(sitzungenDocsList);
+        return sitzungenDocsList;
     }
 }

@@ -46,8 +46,8 @@
                 const sitzungenDropdown = document.getElementById('sitzungenDropdown');
                 sitzungen.forEach(sitzung => {
                     const option = document.createElement('option');
-                    option.value = sitzung.sitzungsNr;
-                    option.textContent = `Sitzung ${sitzung.sitzungsNr} am ${sitzung.date}`;
+                    option.value = sitzung.iSitzungsnummer;
+                    option.textContent = `Sitzung ${sitzung.iSitzungsnummer}`;
                     sitzungenDropdown.appendChild(option);
                 });
             })
@@ -59,7 +59,9 @@
     //Funktion für das Rededropdown
     function loadRedenDropdown() {
         const sitzungsnummer = document.getElementById('sitzungenDropdown').value;
-        if (sitzungsnummer) {
+        if (!sitzungsnummer) {
+            return;
+        }
             fetch(`/reden/${sitzungsnummer}`)
                 .then(response => response.json())
                 .then(reden => {
@@ -76,13 +78,14 @@
                 .catch(error => {
                     console.error('Fehler beim Laden der Reden:', error);
                 });
-        }
     }
 
     //Funktion zum Anzeigen der Rede
     function displayRede() {
         const redeId = document.getElementById('redenDropdown').value;
-        if (redeId) {
+        if (!redeId) {
+            return;
+        }
             fetch(`/rede/${redeId}`)
                 .then(response => response.json())
                 .then(date => {
@@ -95,17 +98,16 @@
 
                     redeTextContainer.innerHTML = redeContentHTML;
                 })
-                .catch(reportError => {
+                .catch(error => {
                     console.error('Fehler beim Ladender Rede:', error);
                 });
-        }
     }
 
 </script>
 
 <div class="container">
     <h2>Reden</h2>
-    <select id="SitzungenDropdown" onchange="loadRedenDropdown()">
+    <select id="sitzungenDropdown" onchange="loadRedenDropdown()">
         <option value="">Wähle eine Sitzung</option>
     </select>
 
