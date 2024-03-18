@@ -414,8 +414,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      */
     public Document getRedeById(String redeId) {
         MongoCollection<Document> redenCollection = database.getCollection("Reden");
-        Object id = new ObjectId(redeId);
-        Document rede = redenCollection.find(new Document("ID", id)).first();
+        Document rede = redenCollection.find(new Document("ID", redeId)).first();
         if (rede == null) {
             System.out.println("Keine Rede mit dieser ID gefunden");
         }

@@ -26,6 +26,7 @@ import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.bson.Document;
 import org.bson.conversions.Bson;
+import org.texttechnologylab.project.data.Rede;
 import spark.*;
 import spark.template.freemarker.FreeMarkerEngine;
 import com.google.gson.Gson;
@@ -223,14 +224,18 @@ public class RestHandler implements RestHandlerInterface {
                 return "Ungültige Sitzungsnummer in /reden/:sitzungsnummer";
             }
             int sitzungsnummer = Integer.parseInt(sitzungsnummerParam);
-            List<Document> reden = dataManager.getRedenBySitzung(sitzungsnummer);
+            List<Document> redenDocs = dataManager.getRedenBySitzung(sitzungsnummer);
+            List<RedeImpl> reden = convertDocToRede(redenDocs);
             res.type("application/json");
             return new Gson().toJson(reden);
         });
 
         Spark.get("/rede/:redeId", (req, res) -> {
             String redeId = req.params(":redeId");
-            Document rede = dataManager.getRedeById(redeId);
+            Document redeDoc = dataManager.getRedeById(redeId);
+            List<Document> redeDocList = new ArrayList<>();
+            redeDocList.add(redeDoc);
+            List<RedeImpl> rede = convertDocToRede(redeDocList);
             res.type("application/json");
             return new Gson().toJson(rede);
         });
@@ -1260,5 +1265,19 @@ public class RestHandler implements RestHandlerInterface {
             System.out.println("Sitzung " + sitzung.getSitzungsnummer() + " wurde convertiert");
         }
         return sitzungenList;
+    }
+
+    /**
+     * Konvertiert die Rede Docs aus der DB zu einer Instanz fürs frontend
+     * @param redenDocList Rededocs aus db
+     * @return Liste von Redeinstanzen
+     */
+    public List<RedeImpl> convertDocToRede(List<Document> redenDocList) {
+        List<RedeImpl> redeList = new ArrayList<>();
+        for (Document redeDoc : redenDocList) {
+            RedeImpl rede = new RedeImpl(redeDoc);
+            redeList.add(rede);
+        }
+        return redeList;
     }
 }
