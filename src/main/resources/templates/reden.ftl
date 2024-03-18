@@ -32,6 +32,7 @@
     </style>
 </head>
 
+<#noparse>
 <script>
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -46,8 +47,8 @@
                 const sitzungenDropdown = document.getElementById('sitzungenDropdown');
                 sitzungen.forEach(sitzung => {
                     const option = document.createElement('option');
-                    option.value = sitzung.iSitzungsnummer;
-                    option.textContent = `Sitzung ${sitzung.iSitzungsnummer}`;
+                    option.value = sitzung.sitzungsnummer;
+                    option.textContent = `Sitzung ${sitzung.sitzungsnummer}`;
                     sitzungenDropdown.appendChild(option);
                 });
             })
@@ -59,7 +60,8 @@
     //Funktion für das Rededropdown
     function loadRedenDropdown() {
         const sitzungsnummer = document.getElementById('sitzungenDropdown').value;
-        if (!sitzungsnummer) {
+        if (!sitzungsnummer || sitzungsnummer === "undefined" ) {
+            console.error("Sitzungsnummer ist nicht definiert im script")
             return;
         }
             fetch(`/reden/${sitzungsnummer}`)
@@ -104,6 +106,7 @@
     }
 
 </script>
+</#noparse>
 
 <div class="container">
     <h2>Reden</h2>

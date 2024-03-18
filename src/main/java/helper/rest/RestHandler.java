@@ -202,19 +202,27 @@ public class RestHandler implements RestHandlerInterface {
         }, new FreeMarkerEngine(cf));
 
         Spark.get("/sitzungen-dropdown", (req, res) -> {
-            List<Document> sitzungen;
+            List<Document> sitzungenDocs;
+            List<SitzungImpl> sitzungen;
             if (req.queryParams("wahlperiode") != null) {
                 int wahlperiode = Integer.parseInt(req.queryParams("wahlperiode"));
-                sitzungen = dataManager.getSitzungenByWahlperiode(wahlperiode);
+                sitzungenDocs = dataManager.getSitzungenByWahlperiode(wahlperiode);
+                sitzungen = convertDocToSitzung(sitzungenDocs);
             } else {
-                sitzungen = dataManager.getSitzungen();
+                sitzungenDocs = dataManager.getSitzungen();
+                sitzungen = convertDocToSitzung(sitzungenDocs);
             }
             res.type("application/json");
             return new Gson().toJson(sitzungen);
         });
 
         Spark.get("/reden/:sitzungsnummer", (req, res) -> {
-            int sitzungsnummer = Integer.parseInt(req.params(":sitzungsnummer"));
+            String sitzungsnummerParam = req.params(":sitzungsnummer");
+            if (sitzungsnummerParam == null || sitzungsnummerParam.isEmpty() || "undefined".equals(sitzungsnummerParam)) {
+                res.status(400);
+                return "Ungültige Sitzungsnummer in /reden/:sitzungsnummer";
+            }
+            int sitzungsnummer = Integer.parseInt(sitzungsnummerParam);
             List<Document> reden = dataManager.getRedenBySitzung(sitzungsnummer);
             res.type("application/json");
             return new Gson().toJson(reden);
@@ -1249,8 +1257,8 @@ public class RestHandler implements RestHandlerInterface {
             sitzung.setiSitzungsnummer(sitzungDoc.getInteger("sitzungsNr"));
             sitzung.setiWahlperiode(sitzungDoc.getInteger("wahlPeriode"));
             sitzungenList.add(sitzung);
+            System.out.println("Sitzung " + sitzung.getSitzungsnummer() + " wurde convertiert");
         }
         return sitzungenList;
     }
-
 }

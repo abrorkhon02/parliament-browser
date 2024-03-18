@@ -72,8 +72,8 @@ public class RedeImpl implements RedeInterface {
 
         Document sitzungDoc = (Document) doc.get("Sitzung");
         this.sitzung = new SitzungImpl();
-        this.sitzung.setiSitzungsnummer(doc.getInteger("sitzungsnummer"));
-        this.sitzung.setiWahlperiode(doc.getInteger("wahlperiode"));
+        this.sitzung.setiSitzungsnummer(doc.getInteger("sitzungsNr"));
+        this.sitzung.setiWahlperiode(doc.getInteger("wahlPeriode"));
 
         List<String> kommentare = doc.getList("kommentare", String.class, new ArrayList<>());
         if (!kommentare.isEmpty()) {
