@@ -58,11 +58,12 @@ public class MongoDBConnectionHandler {
             this.abgeordneteCollection = database.getCollection("Abgeordnete");
             this.redeCollection = database.getCollection("Reden");
             this.nlpCollection = database.getCollection("NLPResults");
-            this.tagesordnungenCollection = database.getCollection("Tagesordnungen");
+            this.tagesordnungenCollection = database.getCollection("Tagesordnungspunkte");
             this.sitzungCollection = database.getCollection("Sitzungen");
             this.kommentareCollection = database.getCollection("Kommentare");
             this.userCollection = database.getCollection("users");
             this.abramiDataCollection = database.getCollection("AbramiData");
+            this.sitzungCollection = database.getCollection("Sitzungen");
 
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -144,5 +145,14 @@ public class MongoDBConnectionHandler {
      */
     public MongoCollection<Document> getAbramiDataCollection() {
         return  this.abramiDataCollection;
+    }
+
+    /**
+     * Getter für die SitzungenCollection
+     *
+     * @return SitzungenCollection
+     */
+    public MongoCollection<Document> getSitzungenCollection() {
+        return  this.sitzungCollection;
     }
 }

@@ -16,8 +16,8 @@ import java.util.*;
 
 public class AbgeordnetenImpl implements AbgeordneterInterface {
 
-    private String name;
-    private String vorname;
+    private String name = "";
+    private String vorname = "";
     private String ortszusatz;
     private String adelssuffix;
     private String akadTitel;
@@ -34,7 +34,7 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
     private Set<Fraktion> fraktionen;
     private Set<RedeImpl> reden;
     private List<Integer> wahlperioden;
-    private List<Document> bilder;
+    private List<Document> bilder = new ArrayList<>(0);
 
     public AbgeordnetenImpl(String name, String vorname, String ortszusatz, String adelssuffix, String anrede,
                                   String akadTitel, java.sql.Date geburtsDatum, String geburtsOrt, java.sql.Date sterbeDatum,
@@ -61,6 +61,9 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
         this.bilder = new ArrayList<>();
     }
 
+    public AbgeordnetenImpl(String ID) {
+        this.Id = ID;
+    }
 
     public AbgeordnetenImpl(Document doc) {
         this.name = doc.getString("Name");
@@ -327,27 +330,4 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
         }
         return highestPriorityUrl;
     }
-
-    /**
-     * Generates a LaTeX-formatted representation of the speaker and writes it to a file.
-     *
-     * @return Writer a FileWriter instance pointing to the generated LaTeX file.
-     */
-    public void toTex() throws IOException, TemplateException {
-        Map<String, Object> abgeordneterExportData = new HashMap<>();
-        abgeordneterExportData.put("name", this.getName());
-        abgeordneterExportData.put("vorname", this.getVorname());
-        abgeordneterExportData.put("id", this.getId());
-        abgeordneterExportData.put("bildUrl", this.getHighestPriorityUrl());
-
-        Configuration cf = Configuration.getDefaultConfiguration();
-        cf.setDirectoryForTemplateLoading(new File("src/main/resources/templates/"));
-        Template templateSpeaker = cf.getTemplate("abgeordneterLatexExport.ftl");
-
-        Writer outputAbgeordneter = new FileWriter(new File("src/main/resources/templates/output","outputAbgeordneter.tex"));
-        templateSpeaker.process(abgeordneterExportData, outputAbgeordneter);
-        outputAbgeordneter.flush();
-    }
-
-
 }
