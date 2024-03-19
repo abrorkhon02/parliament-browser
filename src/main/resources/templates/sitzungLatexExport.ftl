@@ -2,9 +2,13 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \DeclareUnicodeCharacter{202F}{ }
+\DeclareUnicodeCharacter{2003}{ }
+\DeclareUnicodeCharacter{02BC}{'}
+\DeclareUnicodeCharacter{0308}{ }
 \usepackage{hyperref}
 \usepackage{geometry}
-\usepackage{graphicx}
+\usepackage[draft]{graphicx}
+\usepackage[ngerman]{babel}
 
 % Adjust sides of the Latex-Doc
 \geometry{
@@ -14,7 +18,7 @@ top=2cm,
 bottom=2cm,
 }
 
-\title{Sitzung Report}
+\title{Sitzung Report ${iSitzungsnummer} aus Wahlperiode ${iWahlperiode}}
 \date{<#if pDate??>${pDate?string("yyyy-MM-dd")}<#else>Not Available</#if>}
 
 \begin{document}
@@ -25,12 +29,11 @@ bottom=2cm,
 \begin{itemize}
 \item Sitzungsnummer: <#if iSitzungsnummer??>${iSitzungsnummer}<#else>N/A</#if>
 \item Wahlperiode: <#if iWahlperiode??>${iWahlperiode}<#else>N/A</#if>
+\item Sitzung Start: <#if pDate??>${pDate?string("yyyy-MM-dd")}<#else>N/A</#if>
 \item Sitzung Start: <#if pSitzungStart??>${pSitzungStart}<#else>N/A</#if>
 \item Sitzung Ende: <#if pSitzungEnde??>${pSitzungEnde}<#else>N/A</#if>
 \end{itemize}
 
-\newpage
-\section*{Inhaltsverzeichnis}
 \tableofcontents
 \newpage
 
@@ -49,10 +52,8 @@ bottom=2cm,
         <#else>
             \item Redner Bild URL: notAvailable
         </#if>
-        %\item Redner Bild URL: ${rede.abgeordneter.highestPriorityUrl}
         \item Text: ${rede.text}
         \end{itemize}
-        ~
     </#list>
 </#list>
 
