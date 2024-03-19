@@ -438,7 +438,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         String[] segments = redeMitKommentaren.split("<comment>|</comment>");
         for (String segment : segments) {
             Map<String, String> entry = new HashMap<>();
-            if (segment.startsWith("<comment>") && segment.endsWith("</comment>")) {
+            if ((segment.startsWith("(") || segment.startsWith("[")) && (segment.endsWith(")") || segment.endsWith("]"))) {
                 entry.put("Kommentar", segment);
             } else {
                 entry.put("Redetext", segment);
