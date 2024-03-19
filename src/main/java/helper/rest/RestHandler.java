@@ -355,13 +355,12 @@ public class RestHandler implements RestHandlerInterface {
 
 
         Spark.get("/manage-users", (req, res) -> {
-            if (req.session().attribute("user") == null) {
-                res.redirect("/login");
+            UserImpl user = req.session().attribute("userObj");
+            if (user == null || !user.hasFeature("MANAGE_USERS")) {
+                halt(403, "Access Denied");
                 return null;
             }
-            if (!hasRole(req, UserRole.ADMIN)) {
-                halt(403, "Access Denied");
-            }
+
             List<UserImpl> users = dataManager.getAllUsers();
             Map<String, Object> model = new HashMap<>();
             model.put("users", users);
