@@ -455,11 +455,24 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      */
     public Document getAbgeordneterById(String abgeordnetenId) {
         MongoCollection<Document> abgeordnetenCollection = database.getCollection("Abgeordnete");
-        Document rede = abgeordnetenCollection.find(new Document("ID", abgeordnetenId)).first();
-        if (rede == null) {
+        Document abgeordneter = abgeordnetenCollection.find(new Document("ID", abgeordnetenId)).first();
+        if (abgeordneter == null) {
             System.out.println("Kein Abgeordneter mit dieser ID gefunden");
         }
-        return rede;
+        return abgeordneter;
     }
 
+    /**
+     * Sucht die entsprechenden NLP Daten für die redeId
+     * @param redeId  id der rede
+     * @return Document der Daten
+     */
+    public Document getNLPById(String redeId) {
+        MongoCollection<Document> nlpCollection = database.getCollection("nlp_abrami_data_new");
+        Document nlpData = nlpCollection.find(new Document("ID", redeId)).first();
+        if (nlpData == null) {
+            System.out.println("Keine Daten für diese Rede gefunden");
+        }
+        return nlpData;
+    }
 }

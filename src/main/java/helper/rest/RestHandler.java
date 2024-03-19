@@ -237,6 +237,8 @@ public class RestHandler implements RestHandlerInterface {
             RedeImpl rede = convertDocToRede(redeDoc);
             String rednerId = rede.getRednerId();
             Document abgeordnetenDoc = dataManager.getAbgeordneterById(rednerId);
+            Document nlpDataDoc = dataManager.getNLPById(redeId);
+
             List<Map<String, String>> parsedRede = dataManager.parseRedeMitKommentaren(rede.getTextWithComments());
             rede.setParsedRede(parsedRede);
             res.type("application/json");
