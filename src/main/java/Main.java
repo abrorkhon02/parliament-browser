@@ -14,6 +14,7 @@ import org.bson.conversions.Bson;
 import javax.print.Doc;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -32,6 +33,7 @@ public class Main {
 
         //Testing REST--------------------------------------------------------------------------------------------------
 
+
         RestHandler restHandler = new RestHandler();
         System.out.println("Visit Web Server through: http://localhost:8080/home");
         System.out.println("Visit the login page through: http://localhost:8080/login");
@@ -43,5 +45,7 @@ public class Main {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+
+
     }
 }

@@ -12,6 +12,21 @@
             padding: 2rem 0 0 20rem;
         }
 
+        .rede-container {
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .kommentar-container {
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .comment {
+            color: #444;
+            font-style: italic;
+        }
+
         #sitzungenDropdown, #redenDropdown {
             width: 100%;
             padding: 10px;
@@ -25,10 +40,6 @@
             min-height: 150px;
         }
 
-        .comment {
-            color: #444;
-            font-style: italic;
-        }
     </style>
 </head>
 
@@ -116,11 +127,13 @@
                     const redeTextContainer = document.getElementById('redeText');
                     redeTextContainer.innerHTML = '';
 
-                    const redeContentHTML = data.textWithComments
-                        .replace(/<comment>/g, '<span class="comment">')
-                        .replace(/<\/comment>/g, '</span>');
-
-                    redeTextContainer.innerHTML = redeContentHTML;
+                    data.parsedRede.forEach(item => {
+                        if (item.Kommentar) {
+                            redeTextContainer.innerHTML += `<div class="kommentar-container">${item.Kommentar}</div>`;
+                        } else {
+                            redeTextContainer.innerHTML += `<div class="rede-container">${item.Redetext}</div>`;
+                        }
+                    })
                 })
                 .catch(error => {
                     console.error('Fehler beim Ladender Rede:', error);

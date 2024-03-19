@@ -432,4 +432,34 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         sitzungenCollection.find().into(sitzungenDocsList);
         return sitzungenDocsList;
     }
+
+    public List<Map<String, String>> parseRedeMitKommentaren(String redeMitKommentaren) {
+        List<Map<String, String>> parsedRede = new ArrayList<>();
+        String[] segments = redeMitKommentaren.split("<comment>|</comment>");
+        for (String segment : segments) {
+            Map<String, String> entry = new HashMap<>();
+            if (segment.startsWith("<comment>") && segment.endsWith("</comment>")) {
+                entry.put("Kommentar", segment);
+            } else {
+                entry.put("Redetext", segment);
+            }
+            parsedRede.add(entry);
+        }
+        return parsedRede;
+    }
+
+    /**
+     * Sucht den entsprechenden Abgeordneten anhand seiner ID
+     * @param abgeordnetenId Id des gesuchten
+     * @return Document des abgeordneten
+     */
+    public Document getAbgeordneterById(String abgeordnetenId) {
+        MongoCollection<Document> abgeordnetenCollection = database.getCollection("Abgeordnete");
+        Document rede = abgeordnetenCollection.find(new Document("ID", abgeordnetenId)).first();
+        if (rede == null) {
+            System.out.println("Kein Abgeordneter mit dieser ID gefunden");
+        }
+        return rede;
+    }
+
 }

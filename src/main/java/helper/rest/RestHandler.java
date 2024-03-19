@@ -31,6 +31,7 @@ import spark.*;
 import spark.template.freemarker.FreeMarkerEngine;
 import com.google.gson.Gson;
 
+import javax.print.Doc;
 import java.io.BufferedReader;
 import java.io.File;
 
@@ -234,6 +235,10 @@ public class RestHandler implements RestHandlerInterface {
             String redeId = req.params(":redeId");
             Document redeDoc = dataManager.getRedeById(redeId);
             RedeImpl rede = convertDocToRede(redeDoc);
+            String rednerId = rede.getRednerId();
+            Document abgeordnetenDoc = dataManager.getAbgeordneterById(rednerId);
+            List<Map<String, String>> parsedRede = dataManager.parseRedeMitKommentaren(rede.getTextWithComments());
+            rede.setParsedRede(parsedRede);
             res.type("application/json");
             return new Gson().toJson(rede);
         });
