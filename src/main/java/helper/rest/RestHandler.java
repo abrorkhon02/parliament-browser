@@ -53,7 +53,6 @@ import static spark.Spark.*;
 
 public class RestHandler implements RestHandlerInterface {
 
-
     private static final Gson gson = new Gson();
     private static Configuration cf = Configuration.getDefaultConfiguration();
     private MongoDBDataManager dataManager;
@@ -91,12 +90,14 @@ public class RestHandler implements RestHandlerInterface {
 
         Spark.get("/dashboard", "text/html", (req, res) -> {
 
-            Map<String, Object> attributes = new HashMap<>();
             Map<String, Object> model = new HashMap<>();
-            model.put("speechDataJson", gson.toJson(fetchSpeechCountBySpeaker()));
+            model.put("speechDataJson", gson.toJson(fetchSpeechCountBySpeakerAndImage()));
             model.put("sentimentDataJson", gson.toJson(fetchSentimentsFromDB(null)));
             model.put("namedEntitiesDataJson", gson.toJson(fetchNamedEntitiesFromDB(null)));
+            model.put("posDataJson", gson.toJson(fetchPOSData()));
+            model.put("categoryDataJson",gson.toJson(fetchCategoryDataForSunburst()));
 
+            System.out.println(gson.toJson(fetchCategoryDataForSunburst()));
             return getModelAndViewWithSession(model, req, "dashboard.ftl");
         }, new FreeMarkerEngine(cf));
 
@@ -105,7 +106,7 @@ public class RestHandler implements RestHandlerInterface {
             String endDate = req.queryParams("end");
             Map<String, Long> speechesData = fetchSpeechCountByDate(startDate, endDate);
             res.type("application/json");
-            System.out.println(gson.toJson(speechesData));
+
             return gson.toJson(speechesData);
         });
 
@@ -117,7 +118,7 @@ public class RestHandler implements RestHandlerInterface {
 
             List<Map<String, Object>> radarChartData = fetchSentimentsFromDB(speechIds);
             res.type("application/json");
-            System.out.println(gson.toJson(radarChartData));
+
             return gson.toJson(radarChartData);
         });
 
@@ -129,25 +130,24 @@ public class RestHandler implements RestHandlerInterface {
 
             List<Map<String, Object>> bubbleChartData = fetchNamedEntitiesFromDB(speechIds);
             res.type("application/json");
-            System.out.println(gson.toJson(bubbleChartData));
+
             return gson.toJson(bubbleChartData);
         });
 
         Spark.get("/abgeordnete", "text/html", (req, res) -> {
             int page = 1;
-            int limit = 10; // Default limit or you can make this configurable
+            int limit = 10;
 
-            // Try to parse page and limit from the request if they're provided
             try {
                 page = Integer.parseInt(req.queryParams("page"));
             } catch (NumberFormatException e) {
-                // log error or keep the page at default
+
             }
 
             try {
                 limit = Integer.parseInt(req.queryParams("limit"));
             } catch (NumberFormatException e) {
-                // log error or keep the limit at default
+
             }
 
             List<Map<String, Object>> abgeordneteData = getStammdaten(page, limit);
@@ -161,19 +161,18 @@ public class RestHandler implements RestHandlerInterface {
 
         get("/abgeordneteData", (req, res) -> {
             int page = 1;
-            int limit = 10; // Default limit or you can make this configurable
+            int limit = 10;
 
-            // Try to parse page and limit from the request if they're provided
             try {
                 page = Integer.parseInt(req.queryParams("page"));
             } catch (NumberFormatException e) {
-                // log error or keep the page at default
+
             }
 
             try {
                 limit = Integer.parseInt(req.queryParams("limit"));
             } catch (NumberFormatException e) {
-                // log error or keep the limit at default
+
             }
 
             List<Map<String, Object>> abgeordneteData = getStammdaten(page, limit);
@@ -799,14 +798,14 @@ public class RestHandler implements RestHandlerInterface {
         if (speechId == null || speechId.trim().isEmpty()) {
             return Collections.emptyList();
         }
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
 
         Bson filter = Filters.eq("ID", speechId.trim());
         Bson projectionFields = Projections.fields(
                 Projections.include("ID", "Text", "Sentences", "NamedEntities")
         );
 
-        FindIterable<Document> documents = collection.find(filter).projection(projectionFields);
+        FindIterable<Document> documents = collection.find(filter).projection(projectionFields).limit(1000);
         List<Map<String, Object>> searchResults = new ArrayList<>();
         for (Document doc : documents) {
             Map<String, Object> speechMap = new HashMap<>();
@@ -833,16 +832,28 @@ public class RestHandler implements RestHandlerInterface {
         return searchResults;
     }
 
+    /**
+     * Lädt Stammdaten der Abgeordneten aus der Datenbank.
+     *
+     * Diese Methode paginiert die Ergebnisse, um die Leistung zu optimieren und die Benutzerfreundlichkeit zu erhöhen.
+     *
+     * @param page Die Seitennummer der zu ladenden Daten.
+     * @param limit Die maximale Anzahl von Einträgen, die pro Seite zurückgegeben werden sollen.
+     * @return Eine Liste von Maps, wobei jede Map Stammdaten eines Abgeordneten enthält.
+     */
     @Override
     public List<Map<String, Object>> getStammdaten(int page, int limit) {
         MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Abgeordnete");
-        FindIterable<Document> documents = collection.find().skip((page - 1) * limit).limit(limit);
+
+        int skipAmount = (page - 1) * limit + 1;
+
+        FindIterable<Document> documents = collection.find().skip(skipAmount).limit(limit);
         List<Map<String, Object>> abgeordneteData = new ArrayList<>();
 
         for (Document doc : documents) {
             Map<String, Object> abgeordneteMap = new HashMap<>();
             abgeordneteMap.put("id", doc.getObjectId("_id").toString());
-            abgeordneteMap.put("ID", doc.getString("ID"));// Convert ObjectId to String
+            abgeordneteMap.put("ID", doc.getString("ID"));
             abgeordneteMap.put("name", doc.getString("Name"));
             abgeordneteMap.put("firstName", doc.getString("Vorname"));
             abgeordneteMap.put("title", doc.getString("Anrede"));
@@ -856,7 +867,6 @@ public class RestHandler implements RestHandlerInterface {
             abgeordneteMap.put("vita", doc.getString("Vita"));
             abgeordneteMap.put("partei", doc.getString("Partei"));
 
-            // Safely process 'Fraktionen' list
             List<?> fraktionenRaw = doc.getList("Fraktionen", Object.class, Collections.emptyList());
             List<Map<String, Object>> fraktionenList = new ArrayList<>();
             for (Object fraktionObj : fraktionenRaw) {
@@ -870,7 +880,6 @@ public class RestHandler implements RestHandlerInterface {
             }
             abgeordneteMap.put("fraktionen", fraktionenList);
 
-            // Safely process 'Wahlperioden' list
             List<?> wahlperiodenRaw = doc.getList("Wahlperioden", Object.class, Collections.emptyList());
             List<Map<String, Object>> wahlperiodenList = new ArrayList<>();
             for (Object wpObj : wahlperiodenRaw) {
@@ -881,11 +890,19 @@ public class RestHandler implements RestHandlerInterface {
                     wpMap.put("von", wpDoc.getDate("von"));
                     wpMap.put("bis", wpDoc.getDate("bis"));
                     wpMap.put("mandatsart", wpDoc.getString("mandatsart"));
-                    // Extract and add more nested fields from 'wpDoc' as needed
+
                     wahlperiodenList.add(wpMap);
                 }
             }
             abgeordneteMap.put("wahlperioden", wahlperiodenList);
+
+            List<Document> bilderList = doc.getList("Bilder", Document.class, Collections.emptyList());
+            if (!bilderList.isEmpty()) {
+
+                Document primaryImage = bilderList.get(0);
+                String imageUrl = primaryImage.getString("url");
+                abgeordneteMap.put("imageUrl", imageUrl);
+            }
 
             abgeordneteData.add(abgeordneteMap);
         }
@@ -895,13 +912,13 @@ public class RestHandler implements RestHandlerInterface {
 
     @Override
     public List<Map<String, Object>> getReden() {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
 
         Bson projectionFields = Projections.fields(
                 Projections.include("ID", "Text", "Sentences", "NamedEntities")
         );
 
-        FindIterable<Document> documents = collection.find().projection(projectionFields);
+        FindIterable<Document> documents = collection.find().projection(projectionFields).limit(1000);
         List<Map<String, Object>> speechesData = new ArrayList<>();
 
         for (Document doc : documents) {
@@ -930,27 +947,66 @@ public class RestHandler implements RestHandlerInterface {
         return speechesData;
     }
 
-    public Map<String, Long> fetchSpeechCountBySpeaker() {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Reden");
-        Map<String, Long> speechCount = new HashMap<>();
-        collection.aggregate(
-                Arrays.asList(
-                        Aggregates.group("$RednerID", Accumulators.sum("count", 1))
-                )
-        ).forEach((Consumer<? super Document>) doc -> {
-            Number count = (Number) doc.get("count"); // Retrieve count as Number
-            speechCount.put(doc.getString("_id"), count.longValue()); // Convert to Long and use as the count
+    /**
+     * Ermittelt die Anzahl der Reden pro Sprecher und lädt das zugehörige Bild des Sprechers.
+     *
+     * Diese Methode aggregiert Daten aus der Sammlung der Reden und verknüpft sie mit Bildern der Sprecher
+     * aus der Sammlung der Abgeordneten, basierend auf deren ID.
+     *
+     * @return Eine Map, die jedem Sprecher (über ihre ID) ein weiteres Map-Objekt zuordnet, das die Anzahl der Reden und den Bild-URL enthält.
+     */
+    public Map<String, Map<String, Object>> fetchSpeechCountBySpeakerAndImage() {
+        MongoCollection<Document> redenCollection = dataManager.getDatabase().getCollection("Reden");
+        MongoCollection<Document> abgeordneteCollection = dataManager.getDatabase().getCollection("Abgeordnete");
+
+        AggregateIterable<Document> aggregatedReden = redenCollection.aggregate(Arrays.asList(
+                Aggregates.group("$RednerID", Accumulators.sum("count", 1))
+        ));
+
+        Map<String, Map<String, Object>> speechCountAndImageMap = new HashMap<>();
+
+        aggregatedReden.forEach((Consumer<? super Document>) doc -> {
+            String rednerId = doc.getString("_id");
+
+            Number count = (Number) doc.get("count");
+            long countValue = count.longValue();
+
+            Document abgeordneteDoc = abgeordneteCollection.find(Filters.eq("ID", rednerId)).first();
+
+            String imageUrl = null;
+
+            if (abgeordneteDoc != null) {
+                List<Document> bilderList = abgeordneteDoc.getList("Bilder", Document.class, Collections.emptyList());
+                if (!bilderList.isEmpty()) {
+                    Document primaryImage = bilderList.get(0);
+                    imageUrl = primaryImage.getString("url");
+                }
+            }
+
+            Map<String, Object> details = new HashMap<>();
+            details.put("count", countValue);
+            details.put("imageUrl", imageUrl);
+            speechCountAndImageMap.put(rednerId, details);
         });
-        return speechCount;
+
+        return speechCountAndImageMap;
     }
 
+    /**
+     * Ruft benannte Entitäten aus der Datenbank basierend auf einer Liste von Rede-IDs ab.
+     *
+     * Kann verwendet werden, um benannte Entitäten aus spezifischen Reden zu extrahieren, die für weitere Analysen oder Visualisierungen benötigt werden.
+     *
+     * @param speechIds Eine optionale Liste von Rede-IDs, für die benannte Entitäten abgerufen werden sollen. Kann null sein, um Entitäten aus allen Reden zu erhalten.
+     * @return Eine Liste von Maps, wobei jede Map die ID einer Rede und die zugehörigen benannten Entitäten enthält.
+     */
     public List<Map<String, Object>> fetchNamedEntitiesFromDB(@Nullable List<String> speechIds) {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
 
         Bson filter = speechIds == null ? new Document() : Filters.in("ID", speechIds);
         Bson projectionFields = Projections.fields(Projections.include("ID", "NamedEntities"));
 
-        FindIterable<Document> documents = collection.find(filter).projection(projectionFields);
+        FindIterable<Document> documents = collection.find(filter).projection(projectionFields).limit(1000);
         List<Map<String, Object>> namedEntitiesData = new ArrayList<>();
 
         for (Document doc : documents) {
@@ -966,13 +1022,21 @@ public class RestHandler implements RestHandlerInterface {
         return namedEntitiesData;
     }
 
+    /**
+     * Ruft Sentiment-Werte aus der Datenbank basierend auf einer Liste von Rede-IDs ab.
+     *
+     * Diese Methode ermöglicht die Analyse von Stimmungen in spezifischen Reden, was nützlich für die Untersuchung der emotionalen Ausrichtung der Inhalte sein kann.
+     *
+     * @param speechIds Eine optionale Liste von Rede-IDs, für die Sentiment-Werte abgerufen werden sollen. Kann null sein, um Sentiments aus allen Reden zu erhalten.
+     * @return Eine Liste von Maps, jede Map enthält die ID einer Rede und die zugehörigen Sentiment-Werte für die Sätze dieser Rede.
+     */
     public List<Map<String, Object>> fetchSentimentsFromDB(@Nullable List<String> speechIds) {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
 
         Bson filter = speechIds == null ? new Document() : Filters.in("ID", speechIds);
         Bson projectionFields = Projections.fields(Projections.include("ID", "Sentences.Sentiment"));
 
-        FindIterable<Document> documents = collection.find(filter).projection(projectionFields);
+        FindIterable<Document> documents = collection.find(filter).projection(projectionFields).limit(1000);
         List<Map<String, Object>> sentimentsData = new ArrayList<>();
 
         for (Document doc : documents) {
@@ -1001,10 +1065,18 @@ public class RestHandler implements RestHandlerInterface {
         return sentimentsData;
     }
 
+    /**
+     * Ermittelt die Anzahl der Reden innerhalb eines bestimmten Datumsbereichs.
+     *
+     * Diese Methode ist hilfreich, um Trends oder Muster in der Häufigkeit parlamentarischer Reden über die Zeit zu identifizieren.
+     *
+     * @param startDate Das Startdatum des Zeitbereichs im Format YYYY-MM-DD.
+     * @param endDate Das Enddatum des Zeitbereichs im Format YYYY-MM-DD.
+     * @return Eine Map, die jedem Sprecher die Anzahl der Reden im angegebenen Zeitraum zuordnet.
+     */
     public Map<String, Long> fetchSpeechCountByDate(String startDate, String endDate) {
         MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Reden");
 
-        // Convert startDate and endDate from String to Date
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         LocalDate startLocalDate = LocalDate.parse(startDate, formatter);
         LocalDate endLocalDate = LocalDate.parse(endDate, formatter).plusDays(1);
@@ -1039,6 +1111,85 @@ public class RestHandler implements RestHandlerInterface {
             speechCountBySpeaker.put(speakerId, count);
         }
         return speechCountBySpeaker;
+    }
+
+    /**
+     * Retrieves counts of Part-of-Speech (POS) tags from the database.
+     *
+     * This method performs an aggregation on the 'nlp_abrami_data_new' collection to count the occurrences of each unique POS tag. It is useful for analyzing the distribution of POS tags within the dataset.
+     *
+     * The aggregation pipeline limits the results to 1000 documents, unwinds the array of POS data, groups the data by POS tags while summing their occurrences, and sorts the result by POS tag in ascending order.
+     *
+     * @return A list of documents where each document contains a POS tag and its count.
+     */
+    public List<Document> fetchPOSData() {
+        MongoCollection<Document> POSCollection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
+        AggregateIterable<Document> posCounts = POSCollection.aggregate(
+                Arrays.asList(
+                        Aggregates.limit(1000),
+                        Aggregates.unwind("$POSData"),
+                        Aggregates.group("$POSData.POS", Accumulators.sum("count", 1)),
+                        Aggregates.sort(Sorts.ascending("_id"))
+                )
+        );
+        List<Document> result = new ArrayList<>();
+        posCounts.into(result);
+        return result;
+    }
+
+    /**
+     * Fetches category data structured for visualization in a sunburst chart.
+     *
+     * This method queries the 'nlp_abrami_data_new' collection to retrieve documents, extracting and structuring category data along with associated words and scores. The data is formatted to fit a hierarchical structure suitable for a sunburst chart visualization, with categories and subcategories represented as nested elements.
+     *
+     * The hierarchy starts with a root node, under which each unique category forms a branch. Each category contains child nodes representing words associated with that category, along with their respective scores.
+     *
+     * The method processes up to 10 documents, splits category strings to separate the category name from the score, and organizes words under their corresponding category.
+     *
+     * @return A JSON string representing the hierarchical structure of categories, subcategories (words), and their scores, ready for visualization in a sunburst chart.
+     */
+    public String fetchCategoryDataForSunburst() {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
+
+        FindIterable<Document> documents = collection.find().limit(10);
+
+        Map<String, Object> root = new HashMap<>();
+        root.put("name", "Root");
+        List<Map<String, Object>> categoriesList = new ArrayList<>();
+
+        for (Document doc : documents) {
+            List<Document> categoryCoveredData = doc.getList("CategoryCoveredData", Document.class);
+            for (Document categoryData : categoryCoveredData) {
+                String category = categoryData.getString("Category");
+
+                String[] parts = category.split(" \\(Score: ");
+                String categoryName = parts[0];
+                double score = parts.length > 1 ? Double.parseDouble(parts[1].replace(")", "")) : 0;
+                String word = categoryData.getString("Word");
+
+                Map<String, Object> categoryNode = categoriesList.stream()
+                        .filter(m -> categoryName.equals(m.get("name")))
+                        .findFirst()
+                        .orElseGet(() -> {
+                            Map<String, Object> newCategoryNode = new HashMap<>();
+                            newCategoryNode.put("name", categoryName);
+                            newCategoryNode.put("children", new ArrayList<>());
+                            categoriesList.add(newCategoryNode);
+                            return newCategoryNode;
+                        });
+
+                List<Map<String, Object>> children = (List<Map<String, Object>>) categoryNode.get("children");
+                Map<String, Object> wordNode = new HashMap<>();
+                wordNode.put("name", word);
+                wordNode.put("size", score);
+                children.add(wordNode);
+            }
+        }
+
+        root.put("children", categoriesList);
+
+        Gson gson = new Gson();
+        return gson.toJson(root);
     }
 
     @Override
