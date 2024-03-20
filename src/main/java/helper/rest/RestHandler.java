@@ -23,6 +23,7 @@ import database.MongoDBConnectionHandler;
 import database.MongoDBDataManager;
 import freemarker.template.Configuration;
 import helper.ProgressTracker;
+import helper.RoleChecker;
 import helper.nlp.NLPHandler;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
@@ -54,7 +55,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
-import static helper.RoleChecker.hasRole;
+
+import static helper.RoleChecker.hasFeature;
 import static spark.Spark.*;
 
 public class RestHandler implements RestHandlerInterface {
@@ -78,6 +80,7 @@ public class RestHandler implements RestHandlerInterface {
         //this.redenCollection = connectionHandler.getRedeCollection();
         //this.nlpCollection = connectionHandler.getNlpCollection();
         this.dataManager = dataManager;
+        RoleChecker.init(dataManager);
         this.nlpHandler = new NLPHandler(dataManager);
         Spark.port(8080);
         Spark.init();
@@ -269,8 +272,9 @@ public class RestHandler implements RestHandlerInterface {
         });
 
         Spark.get("/my-profile", (req, res) -> {
-            if (hasRole(req, UserRole.GUEST)) {
-                halt(403, "Access Denied");
+            if (!hasFeature(req, "ACCESS_MY_PROFILE")) {
+                res.redirect("/access-denied");
+                halt();
             }
             if (req.session().attribute("user") == null) {
                 res.redirect("/login");
@@ -334,7 +338,7 @@ public class RestHandler implements RestHandlerInterface {
                 boolean userCreated = dataManager.createUser(login, password, role);
                 if (userCreated) {
                     req.session().attribute("success", "User successfully added.");
-                    res.redirect("/manage-users");
+                    res.redirect("/login");
                 } else {
                     req.session().attribute("error", "User with login '" + login + "' already exists.");
                     res.redirect("/create-user");
@@ -355,12 +359,10 @@ public class RestHandler implements RestHandlerInterface {
 
 
         Spark.get("/manage-users", (req, res) -> {
-            UserImpl user = req.session().attribute("userObj");
-            if (user == null || !user.hasFeature("MANAGE_USERS")) {
-                halt(403, "Access Denied");
-                return null;
+            if (!hasFeature(req, "MANAGE_USERS")) {
+                res.redirect("/access-denied");
+                halt();
             }
-
             List<UserImpl> users = dataManager.getAllUsers();
             Map<String, Object> model = new HashMap<>();
             model.put("users", users);
@@ -378,8 +380,9 @@ public class RestHandler implements RestHandlerInterface {
         }, new FreeMarkerEngine(cf));
 
         post("admin/add-user", (req, res) -> {
-            if (!hasRole(req, UserRole.ADMIN)) {
-                halt(403, "Access Denied");
+            if (!hasFeature(req, "MANAGE_USERS")) {
+                res.redirect("/access-denied");
+                halt();
             }
             String login = req.queryParams("login");
             String password = req.queryParams("password");
@@ -387,17 +390,19 @@ public class RestHandler implements RestHandlerInterface {
 
             boolean userAdded = dataManager.addUser(login, password, role);
             if (userAdded) {
+                req.session().attribute("success", "User added successfully.");
                 res.redirect("/manage-users");
             } else {
                 req.session().attribute("error", "Failed to add user.");
-                res.redirect("/add-user-form");
+                res.redirect("/manage-users");
             }
             return null;
         });
 
         post("admin/update-user/:id", (req, res) -> {
-            if (!hasRole(req, UserRole.ADMIN)) {
-                halt(403, "Access Denied");
+            if (!hasFeature(req, "MANAGE_USERS")) {
+                res.redirect("/access-denied");
+                halt();
             }
             String userId = req.params(":id");
             String login = req.queryParams("login");
@@ -416,8 +421,9 @@ public class RestHandler implements RestHandlerInterface {
         });
 
         post("admin/delete-user/:id", (req, res) -> {
-            if (!hasRole(req, UserRole.ADMIN)) {
-                halt(403, "Access Denied");
+            if (!hasFeature(req, "MANAGE_USERS")) {
+                res.redirect("/access-denied");
+                halt();
             }
             String userId = req.params(":id");
 
@@ -436,6 +442,13 @@ public class RestHandler implements RestHandlerInterface {
         // LOGIN AND USER MANAGEMENT END
         //--------------------------------------------------------------------------------------------------------------
 
+        get("/access-denied", (req, res) -> {
+            Map<String, Object> model = new HashMap<>();
+            model.put("loginUrl", "/login");
+            model.put("homeUrl", "/home");
+            return new ModelAndView(model, "accessDenied.ftl");
+        }, new FreeMarkerEngine(cf));
+
 
         //--------------------------------------------------------------------------------------------------------------
         // SPEAKERS MANAGEMENT BEGIN
@@ -446,8 +459,9 @@ public class RestHandler implements RestHandlerInterface {
                 res.redirect("/login");
                 return null;
             }
-            if (!hasRole(req, UserRole.MANAGER)) {
-                halt(403, "Access Denied");
+            if (!hasFeature(req, "MANAGE_DEPUTIES")) {
+                res.redirect("/access-denied");
+                halt();
             }
             int limit = 10;
             try {
@@ -463,8 +477,9 @@ public class RestHandler implements RestHandlerInterface {
                 res.redirect("/login");
                 return null;
             }
-            if (!hasRole(req, UserRole.MANAGER)) {
-                halt(403, "Access Denied");
+            if (!hasFeature(req, "MANAGE_DEPUTIES")) {
+                res.redirect("/access-denied");
+                halt();
             }
             Map<String, Object> model = new HashMap<>();
             return getModelAndViewWithSession(model, req, "manageSpeakers.ftl");

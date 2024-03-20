@@ -497,13 +497,22 @@
 
         function formatDate(dateString) {
             if (!dateString) return '';
-            const date = new Date(dateString);
+            const parts = dateString.split(' ');
+            const months = {
+                'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
+                'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
+            };
+            const date = new Date(parts[5], months[parts[1]], parts[2]);
+
             if (!isNaN(date)) {
+                // Return the date in YYYY-MM-DD format
                 return date.toISOString().split('T')[0];
             } else {
+                console.error('Invalid date string:', dateString);
                 return '';
             }
         }
+
 
         function addSpeaker(event) {
             event.preventDefault(); // Prevent the form from submitting via the default HTTP POST

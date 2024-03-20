@@ -103,7 +103,7 @@
             animation: fa-spin 2s infinite linear;
         }
 
-        button[type="submit"] {
+        .main-content button[type="submit"] {
             margin-top: 1rem;
             padding: 6px 12px;
             border: none;
@@ -117,11 +117,11 @@
             justify-content: center;
         }
 
-        button[type="submit"]:hover {
+        .main-content button[type="submit"]:hover {
             background-color: #003399;
         }
 
-        button[type="submit"] .button-text {
+        .main-content  button[type="submit"] .button-text {
             margin-left: 8px;
         }
 

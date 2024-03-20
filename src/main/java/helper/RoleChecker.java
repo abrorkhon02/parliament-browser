@@ -1,33 +1,54 @@
 package helper;
 
-import data.types.UserRole;
+import com.mongodb.client.MongoCollection;
+import database.MongoDBDataManager;
+import org.bson.Document;
 import spark.Request;
 import spark.Session;
 
-import static spark.Spark.halt;
+import java.util.Collections;
+import java.util.List;
 
-/**
- * Hilfsklasse zum Überprüfen von Benutzerrollen.
- * @author Abrorkhon Azimov
- */
+import static com.mongodb.client.model.Filters.eq;
+
 public class RoleChecker {
 
-    /**
-     * Überprüft, ob die aktuelle Sitzung die angegebene Rolle hat.
-     *
-     * @param req  das Spark Request-Objekt
-     * @param role die zu überprüfende UserRole
-     * @return true, wenn die aktuelle Sitzung die angegebene Rolle hat, sonst false
-     */
-    public static boolean hasRole(Request req, UserRole role) {
+    private static MongoDBDataManager dataManager;
+
+    public static void init(MongoDBDataManager dataManager) {
+        RoleChecker.dataManager = dataManager;
+    }
+
+    public static boolean hasRole(Request req, String role) {
         Session session = req.session(false);
         if (session != null) {
             String sessionRole = session.attribute("role");
-            return role.name().equals(sessionRole.toUpperCase());
+            return role.equalsIgnoreCase(sessionRole);
         }
         System.out.println("Session is null or role not found.");
         return false;
     }
 
+    public static boolean hasFeature(Request req, String featureName) {
+        Session session = req.session(false);
+        if (session != null && dataManager != null) {
+            String userRole = session.attribute("role");
+            List<String> roleFeatures = getRoleFeatures(userRole);
+            return roleFeatures.contains(featureName.toUpperCase());
+        }
+        System.out.println("Session is null, role not found, or dataManager not initialized.");
+        return false;
+    }
 
+    private static List<String> getRoleFeatures(String roleName) {
+        if (roleName == null || dataManager == null) {
+            return Collections.emptyList();
+        }
+        MongoCollection<Document> roleFeaturesCollection = dataManager.getDatabase().getCollection("role_features");
+        Document roleDoc = roleFeaturesCollection.find(eq("role", roleName.toUpperCase())).first();
+        if (roleDoc != null) {
+            return roleDoc.getList("features", String.class);
+        }
+        return Collections.emptyList();
+    }
 }
