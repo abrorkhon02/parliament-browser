@@ -33,20 +33,22 @@ import static com.mongodb.client.model.Filters.eq;
 public class LatexExporter {
 
     /**
-     * Latex xport of desired Sitzung with table of content containg Tagesordnungspunkte, all speeches and if available
+     * Uses template "allSitzungenLatex.ftl"
+     * Latex Export of desired Sitzung with table of content containg Tagesordnungspunkte, all speeches and if available
      * additional info about speaker, including picture.
      * Note: the URL with the highest priority will be chosen for picture.
      * Output in folder src/main/resources/templates/output
+     * Might generate compile error, when pictures not in same folder as tex file
      * @param wahlPeriode Wahlperiode of Sitzung
      * @param sitzungsNr SitzungsNummer
      * @throws IOException
      * @throws TemplateException
      */
-    public void toTextOneSitzzung(int wahlPeriode, int sitzungsNr) throws IOException, TemplateException {
+    public void toTextOneSitzung(int wahlPeriode, int sitzungsNr) throws IOException, TemplateException {
         MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
 
         MongoCollection<Document> meineAbgeordneten = connectionHandler.getAbgeordnetenCollection();
-        MongoCollection<Document> meineReden = connectionHandler.getRedeCollection();
+        MongoCollection<Document> meineReden = connectionHandler.getDatabase().getCollection("Copy_of_Reden");
         MongoCollection<Document> meineSitzungen = connectionHandler.getSitzungenCollection();
         MongoCollection<Document> meineTagesordnungen = connectionHandler.getTagesordnungenCollection();
 
@@ -103,7 +105,8 @@ public class LatexExporter {
                         Map<String, Object> redeMap = new HashMap<>();
                         redeMap.put("id", rede.getId());
                         redeMap.put("rednerId", rede.getRednerId());
-                        redeMap.put("text", escapeSpecialChars(rede.getText()));
+                        redeMap.put("sTotalSentiment", rede.getTotalSentiment());
+                        redeMap.put("text", escapeSpecialChars(rede.getTextWithComments()));
                         //Create Abgeordnete instances##################################################################
                         Document abgeordneterDoc = meineAbgeordneten.find(Filters.eq("ID",
                                 rede.getRednerId())).first();
@@ -160,6 +163,51 @@ public class LatexExporter {
     }
 
 
+    /**
+     * Uses template "allSitzungenLatex.ftl"
+     * Output in folder src/main/resources/templates/output
+     * @throws IOException
+     */
+    public void toTexAllSitzungen() throws IOException {
+        MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
+        MongoCollection<Document> meineSitzungen = connectionHandler.getSitzungenCollection();
+
+        List<Map<String, Object>> simplifiedSitzungenList = new ArrayList<>();
+
+        try (MongoCursor<Document> cursorSitz = meineSitzungen.find().iterator()) {
+            while (cursorSitz.hasNext()) {
+                Document docSitz = cursorSitz.next();
+                SitzungImpl aSitzung = new SitzungImpl(docSitz);
+
+                Map<String, Object> sitzungMap = new HashMap<>();
+                sitzungMap.put("iSitzungsnummer", aSitzung.getSitzungsnummer());
+                sitzungMap.put("iWahlperiode", aSitzung.getWahlperiode());
+                sitzungMap.put("pDate", aSitzung.getDate() != null ? aSitzung.getDate().toString() : "N/A"); // Assuming getDate() returns a Date object. Convert or format this date as required.
+                sitzungMap.put("pSitzungStart", aSitzung.getSitzungsstart());
+                sitzungMap.put("pSitzungEnde", aSitzung.getSitzungsende());
+                sitzungMap.put("pTagesordnungenStringList", aSitzung.getTabeleOfContent());
+
+
+                simplifiedSitzungenList.add(sitzungMap);
+            }
+        }
+
+        Map<String, Object> sitzungExportData = new HashMap<>();
+        sitzungExportData.put("sitzungen", simplifiedSitzungenList);
+
+        Configuration cf = Configuration.getDefaultConfiguration();
+        cf.setDirectoryForTemplateLoading(new File("src/main/resources/templates/"));
+        Template templateSitzung;
+        try {
+            templateSitzung = cf.getTemplate("allSitzungenLatex.ftl");
+            Writer outputSitzung = new FileWriter(new File("src/main/resources/templates/output", "outputAllSitzung.tex"));
+            templateSitzung.process(sitzungExportData, outputSitzung);
+            outputSitzung.flush();
+            outputSitzung.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
 
     /**
      * Function takes an URL that leads to a download source and downloads the image, which is then stored in an
@@ -195,6 +243,22 @@ public class LatexExporter {
      * @return output String (speech)
      */
     public static String escapeSpecialChars(String input) {
+        String sCommentStart = "<comment>";
+        String sCommentEnd = "</comment>";
+        String sLatexStart = "\\textcolor{gray}{";
+        String sLatexEnd = "}";
+        int startIndex = input.indexOf(sCommentStart);
+
+        while (startIndex != -1) {
+            int endIndex = input.indexOf(sCommentEnd, startIndex);
+            if (endIndex != -1 && startIndex < endIndex) {
+                String commentText = input.substring(startIndex + sCommentStart.length(), endIndex);
+                input = input.replace(sCommentStart + commentText + sCommentEnd,
+                        sLatexStart + commentText + sLatexEnd);
+            }
+            // Search for the next occurrence of comment tags
+            startIndex = input.indexOf(sCommentStart, startIndex + 1);
+        }
         return input.replace("&", "\\&").
                 replace("#", "\\#");
     }

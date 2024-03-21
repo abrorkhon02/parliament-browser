@@ -122,17 +122,16 @@ public class SitzungImpl implements SitzungInterface {
         return this.pTagesordnungenStringList;
     }
 
-//    /**
-//     * Extracts the tagesordnungspunkte from a list of strings. And prepares the table of content
-//     * for latex export
-//     *
-//     * @param pTagesordnungenStringList List of Tagesordnungspunkten as Strings
-//     * @return A List of strings representing tagesordnungspunkte.
-//     */
-//    public List<String> getTabeleOfContent(List<String> pTagesordnungenStringList){
-//        return pTagesordnungenStringList.stream()
-//                .map(s -> s.substring(s.lastIndexOf("_") + 1))
-//                .collect(Collectors.toList());
-//    }
+    /**
+     * Extracts the tagesordnungspunkte from a list of strings. And prepares the table of content
+     * for latex export
+     *
+     * @return A List of strings representing tagesordnungspunkte.
+     */
+    public List<String> getTabeleOfContent(){
+        return pTagesordnungenStringList.stream()
+                .map(s -> s.substring(s.lastIndexOf("_") + 1))
+                .collect(Collectors.toList());
+    }
 
 }

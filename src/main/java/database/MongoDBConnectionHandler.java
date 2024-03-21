@@ -27,6 +27,7 @@ public class MongoDBConnectionHandler {
     public MongoCollection<Document> kommentareCollection;
     public MongoCollection<Document> userCollection;
     public MongoCollection<Document> abramiDataCollection;
+    public MongoCollection<Document> nlpAbramiDataNewCollection;
     private MongoClient mongoClient;
     private MongoDatabase database;
 
@@ -64,6 +65,7 @@ public class MongoDBConnectionHandler {
             this.userCollection = database.getCollection("users");
             this.abramiDataCollection = database.getCollection("AbramiData");
             this.sitzungCollection = database.getCollection("Sitzungen");
+            this.nlpAbramiDataNewCollection = database.getCollection("nlp_abrami_data_new");
 
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -154,5 +156,14 @@ public class MongoDBConnectionHandler {
      */
     public MongoCollection<Document> getSitzungenCollection() {
         return  this.sitzungCollection;
+    }
+
+    /**
+     * Getter für die nlpAbramiDataNewCollection
+     *
+     * @return nlpAbramiDataNewCollection
+     */
+    public MongoCollection<Document> getNlpAbramiDataNewCollection() {
+        return  this.nlpAbramiDataNewCollection;
     }
 }

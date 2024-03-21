@@ -7,10 +7,11 @@
 \DeclareUnicodeCharacter{0308}{ }
 \usepackage{hyperref}
 \usepackage{geometry}
-\usepackage[draft]{graphicx}
+\usepackage{graphicx}
+\usepackage{xcolor}
 \usepackage[ngerman]{babel}
 
-% Adjust sides of the Latex-Doc
+
 \geometry{
 left=2cm,
 right=2cm,
@@ -52,6 +53,7 @@ bottom=2cm,
         <#else>
             \item Redner Bild URL: notAvailable
         </#if>
+        \item TotalSentiment der NLP-Analyse: ${rede.sTotalSentiment!"notAvailable"}
         \item Text: ${rede.text}
         \end{itemize}
     </#list>

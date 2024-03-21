@@ -31,6 +31,7 @@ public class RedeImpl implements RedeInterface {
     private Date datum = null;
     private TagesordnungspunktImpl pTagesordnungspunkt = null;
     private List<KommentarImpl> pKommentare = new ArrayList<>(0);
+    private String sTotalSentiment = "";
 
     //constructor
     /**
@@ -63,6 +64,8 @@ public class RedeImpl implements RedeInterface {
         this.id = doc.getString("ID");
         this.text = doc.getString("Text");
         this.rednerId = doc.get("RednerID");
+        this.textWithComments = doc.getString("TextWithComments");
+        this.sTotalSentiment = doc.getString("TotalSentiment");
         /*
         Document sitzungDoc = (Document) doc.get("Sitzung");
         this.sitzung =
@@ -148,5 +151,13 @@ public class RedeImpl implements RedeInterface {
     @Override
     public List<KommentarImpl> getKommentare() {
         return this.pKommentare;
+    }
+
+    /**
+     * Returns the total Sentiment for this speech
+     * @return totalSentiment-String
+     */
+    public String getTotalSentiment(){
+        return this.sTotalSentiment;
     }
 }
