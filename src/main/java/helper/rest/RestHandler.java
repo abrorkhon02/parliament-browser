@@ -235,10 +235,11 @@ public class RestHandler implements RestHandlerInterface {
         Spark.get("/rede/:redeId", (req, res) -> {
             String redeId = req.params(":redeId");
             Document redeDoc = dataManager.getRedeById(redeId);
-            RedeImpl rede = convertDocToRede(redeDoc);
+            RedeImpl rede = new RedeImpl(redeDoc);
             String rednerId = rede.getRednerId();
             Document abgeordnetenDoc = dataManager.getAbgeordneterById(rednerId);
-            Document nlpDataDoc = dataManager.getNLPById(redeId);
+            List<Map<String, Object>> nlpSentences = dataManager.getNLPSentencesById(redeId);
+            String totalSentiment = dataManager.getTotalSentiment(redeId);
             AbgeordnetenImpl abgeordneter = new AbgeordnetenImpl(abgeordnetenDoc);
             List<Map<String, String>> parsedRede = dataManager.parseRedeMitKommentaren(rede.getTextWithComments());
             rede.setParsedRede(parsedRede);
@@ -246,6 +247,7 @@ public class RestHandler implements RestHandlerInterface {
             Map<String, Object> responseMap = new HashMap<>();
             responseMap.put("rede", rede);
             responseMap.put("abgeordneter", abgeordneter);
+            responseMap.put("totalSentiment", totalSentiment);
 
             res.type("application/json");
             return new Gson().toJson(responseMap);
@@ -1292,12 +1294,20 @@ public class RestHandler implements RestHandlerInterface {
     }
 
     /**
-     * selber Konvertierer aber für ein Element statt Liste
-     * @param redeDoc Rededoc
-     * @return Rede Instanz
+     * Matcht den entsprechenden Satz aus der nlpSentence Liste und gibt das Sentiment
+     *
+     * @param sentence gesuchter Sentence
+     * @param nlpSentences Sentimentliste
+     * @return Map mit Satz und Sentiment
      */
-    public RedeImpl convertDocToRede(Document redeDoc) {
-        RedeImpl rede = new RedeImpl(redeDoc);
-        return rede;
+    private Map<String, Object> matchNLPSentence (String sentence, List<Map<String, Object>> nlpSentences) {
+        Map<String, Object> matchingSentence = null;
+        for (Map<String, Object> nlpSentence : nlpSentences) {
+            if (sentence.equals(nlpSentence.get("Sentence"))) {
+                matchingSentence = nlpSentence;
+                break;
+            }
+        }
+        return matchingSentence;
     }
 }

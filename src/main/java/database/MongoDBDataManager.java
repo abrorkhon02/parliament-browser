@@ -467,12 +467,35 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      * @param redeId  id der rede
      * @return Document der Daten
      */
-    public Document getNLPById(String redeId) {
+    public List<Map<String, Object>> getNLPSentencesById(String redeId) {
         MongoCollection<Document> nlpCollection = database.getCollection("nlp_abrami_data_new");
         Document nlpData = nlpCollection.find(new Document("ID", redeId)).first();
-        if (nlpData == null) {
-            System.out.println("Keine Daten für diese Rede gefunden");
+        List<Map<String, Object>> sentencesSentimentList = new ArrayList<>();
+
+        if (nlpData != null) {
+            List<Document> sentences = (List<Document>) nlpData.get("Sentences");
+            for (Document sentence : sentences) {
+                Map<String, Object> sentenceMap = new HashMap<>();
+                sentenceMap.put("Sentence", sentence.getString("Sentence"));
+                sentenceMap.put("Sentiment", sentence.getDouble("Sentiment"));
+                sentencesSentimentList.add(sentenceMap);
+            }
         }
-        return nlpData;
+        return sentencesSentimentList;
+    }
+
+    /**
+     * Getter für das TotalSentiment einer Rede
+     * @param redeId die id der Rede die gesucht wird
+     * @return Sentimentwert
+     */
+    public String getTotalSentiment(String redeId) {
+        MongoCollection<Document> nlpCollection = database.getCollection("nlp_abrami_data_new");
+        Document nlpData = nlpCollection.find(new Document("ID", redeId)).first();
+
+        if (nlpData != null) {
+            return nlpData.getString("TotalSentiment");
+        }
+        return null;
     }
 }
