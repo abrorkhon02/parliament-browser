@@ -7,6 +7,7 @@ import java.sql.Time;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Implementation of Sitzung
@@ -21,6 +22,7 @@ public class SitzungImpl implements SitzungInterface {
     private Integer iWahlperiode = -1;
     private Time pSitzungStart = null;
     private Time pSitzungEnde = null;
+    private List<String> pTagesordnungenStringList = new ArrayList<>(0);
     private List<TagesordnungspunktImpl> tagesordnungspunktList = new ArrayList<>(0);
 
     //Constructor
@@ -43,9 +45,17 @@ public class SitzungImpl implements SitzungInterface {
     }
 
     /**
-     * Secondary Constructor für die Konvertierung vom DB Doc
+     * Constructs an object for SitzungImpl from a Document object.
+     *
+     * @param doc The Document object containing the infos.
      */
-    public SitzungImpl() {
+    public SitzungImpl(Document doc) {
+        this.pDate = doc.getDate("date");
+        this.iSitzungsnummer = doc.getInteger("sitzungsNr");
+        this.iWahlperiode = doc.getInteger("wahlPeriode");
+        this.pSitzungStart = new Time(doc.getDate("sitzungsStart").getTime());
+        this.pSitzungEnde = new Time(doc.getDate("sitzungsEnde").getTime());
+        this.pTagesordnungenStringList = doc.getList("tagesordnungspunkte", String.class);
     }
 
     //methods
@@ -105,20 +115,23 @@ public class SitzungImpl implements SitzungInterface {
     }
 
     /**
-     * Setter für die Sitzungsnummer
-     *
-     * @param sitzungsnummer Sitzungsnummer
+     * Gets the Tagesordnungen as a List of Strings.
+     * @return A List of Strings for the Tagesordnungen.
      */
-    public void setiSitzungsnummer(Integer sitzungsnummer) {
-        this.iSitzungsnummer = sitzungsnummer;
+    public List<String> getpTagesordnungenStringList(){
+        return this.pTagesordnungenStringList;
     }
 
     /**
-     * Setter für die Wahlperiode
+     * Extracts the tagesordnungspunkte from a list of strings. And prepares the table of content
+     * for latex export
      *
-     * @param wahlperiode Wahlperiode
+     * @return A List of strings representing tagesordnungspunkte.
      */
-    public void setiWahlperiode(Integer wahlperiode) {
-        this.iWahlperiode = wahlperiode;
+    public List<String> getTabeleOfContent(){
+        return pTagesordnungenStringList.stream()
+                .map(s -> s.substring(s.lastIndexOf("_") + 1))
+                .collect(Collectors.toList());
     }
+
 }

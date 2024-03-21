@@ -141,6 +141,12 @@
                 <span class="nav-item">Reden</span>
             </a>
         </li>
+        <li>
+            <a href="/loadSpeeches">
+                <i class="fa-solid fa-caret-right"></i>
+                <span class="nav-item">Protokolle Nachladen</span>
+            </a>
+        </li>
         <#if role != "GUEST">
         <li>
             <a href="/my-profile">
