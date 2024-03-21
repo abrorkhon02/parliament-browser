@@ -22,7 +22,7 @@
     <h1>Access Denied</h1>
     <p>You do not have permission to access this page.</p>
     <p><a href="${loginUrl}">Log in</a> or <a href="${homeUrl}">go back to the home page</a>.</p>
-    <img src="https://media.tenor.com/hFWtw7c5Z4QAAAAM/sad-cat-crying-cat.gif" alt="sorry for the trouble cat">
+    <img src="https://i.pinimg.com/736x/50/6e/e2/506ee22b38ada4c5390498809fca404f.jpg" alt="BONK">
 </div>
 </body>
 </html>

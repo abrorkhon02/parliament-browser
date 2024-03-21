@@ -1,24 +1,20 @@
 package helper.rest;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mongodb.client.*;
-import com.mongodb.client.model.Accumulators;
-import com.mongodb.client.model.Aggregates;
+import com.mongodb.client.model.*;
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 
-import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.Projections;
 import com.mongodb.client.result.DeleteResult;
 import com.mongodb.client.result.UpdateResult;
 import com.mongodb.lang.Nullable;
 import data.api.RestHandlerInterface;
-import data.impl.RedeImpl;
-import data.impl.SitzungImpl;
-import data.impl.UserImpl;
+import data.impl.*;
 import data.importing.RedenImport;
 import data.importing.RedenScraper;
-import data.types.UserRole;
 import database.MongoDBConnectionHandler;
 import database.MongoDBDataManager;
 import freemarker.template.Configuration;
@@ -57,6 +53,7 @@ import java.util.stream.StreamSupport;
 
 
 import static helper.RoleChecker.hasFeature;
+import static helper.RoleChecker.hasRole;
 import static spark.Spark.*;
 
 public class RestHandler implements RestHandlerInterface {
@@ -357,15 +354,26 @@ public class RestHandler implements RestHandlerInterface {
             return new ModelAndView(attributes, "createUser.ftl");
         }, new FreeMarkerEngine(cf));
 
-
         Spark.get("/manage-users", (req, res) -> {
-            if (!hasFeature(req, "MANAGE_USERS")) {
+            boolean hasAccess = hasFeature(req, "MANAGE_USERS")
+                    || hasFeature(req, "MANAGE_RIGHTS")
+                    || hasRole(req, "ADMIN");
+
+            if (!hasAccess) {
                 res.redirect("/access-denied");
                 halt();
             }
+
             List<UserImpl> users = dataManager.getAllUsers();
+            List<RoleFeaturesImpl> rolesWithFeatures = dataManager.getRolesWithFeatures();
+            List<FeaturesImpl> features = dataManager.getAllFeatures();
+
             Map<String, Object> model = new HashMap<>();
             model.put("users", users);
+            model.put("canManageRights", hasFeature(req, "MANAGE_RIGHTS") || hasRole(req, "ADMIN"));
+            model.put("roles", rolesWithFeatures);
+            model.put("features", features);
+
             String successMessage = req.session().attribute("success");
             if (successMessage != null) {
                 model.put("success", successMessage);
@@ -379,9 +387,11 @@ public class RestHandler implements RestHandlerInterface {
             return getModelAndViewWithSession(model, req, "manageUsers.ftl");
         }, new FreeMarkerEngine(cf));
 
+
         post("admin/add-user", (req, res) -> {
             if (!hasFeature(req, "MANAGE_USERS")) {
-                res.redirect("/access-denied");
+                req.session().attribute("error", "You don't have enough permission for this action.");
+                res.redirect("/manage-users");
                 halt();
             }
             String login = req.queryParams("login");
@@ -401,7 +411,8 @@ public class RestHandler implements RestHandlerInterface {
 
         post("admin/update-user/:id", (req, res) -> {
             if (!hasFeature(req, "MANAGE_USERS")) {
-                res.redirect("/access-denied");
+                req.session().attribute("error", "You don't have enough permission for this action.");
+                res.redirect("/manage-users");
                 halt();
             }
             String userId = req.params(":id");
@@ -422,7 +433,8 @@ public class RestHandler implements RestHandlerInterface {
 
         post("admin/delete-user/:id", (req, res) -> {
             if (!hasFeature(req, "MANAGE_USERS")) {
-                res.redirect("/access-denied");
+                req.session().attribute("error", "You don't have enough permission for this action.");
+                res.redirect("/manage-users");
                 halt();
             }
             String userId = req.params(":id");
@@ -438,6 +450,22 @@ public class RestHandler implements RestHandlerInterface {
             return null;
         });
 
+        post("/update-feature-role", (req, res) -> {
+            JsonObject jsonObject = JsonParser.parseString(req.body()).getAsJsonObject();
+            String role = jsonObject.get("role").getAsString();
+            String featureName = jsonObject.get("featureName").getAsString();
+            boolean isChecked = jsonObject.get("isChecked").getAsBoolean();
+
+            boolean success = updateRoleFeatures(role, featureName, isChecked);
+
+            res.type("application/json");
+            if (success) {
+                return "{\"message\": \"Role-feature updated successfully.\"}";
+            } else {
+                res.status(400);
+                return "{\"error\": \"Failed to update role-feature.\"}";
+            }
+        });
         //--------------------------------------------------------------------------------------------------------------
         // LOGIN AND USER MANAGEMENT END
         //--------------------------------------------------------------------------------------------------------------
@@ -459,10 +487,14 @@ public class RestHandler implements RestHandlerInterface {
                 res.redirect("/login");
                 return null;
             }
-            if (!hasFeature(req, "MANAGE_DEPUTIES")) {
+            boolean hasAccess = hasFeature(req, "MANAGE_DEPUTIES") ||
+                    hasFeature(req, "DELETE_DEPUTIES");
+
+            if (!hasAccess) {
                 res.redirect("/access-denied");
                 halt();
             }
+
             int limit = 10;
             try {
                 limit = Integer.parseInt(req.queryParams("limit"));
@@ -477,16 +509,26 @@ public class RestHandler implements RestHandlerInterface {
                 res.redirect("/login");
                 return null;
             }
-            if (!hasFeature(req, "MANAGE_DEPUTIES")) {
+
+            boolean hasAccess = hasFeature(req, "CREATE_DEPUTY") ||
+                    hasFeature(req, "MANAGE_DEPUTIES") ||
+                    hasFeature(req, "DELETE_DEPUTIES");
+
+            if (!hasAccess) {
                 res.redirect("/access-denied");
                 halt();
             }
+
             Map<String, Object> model = new HashMap<>();
             return getModelAndViewWithSession(model, req, "manageSpeakers.ftl");
         }, new FreeMarkerEngine(cf));
 
 
         Spark.post("/speakers-add", (req, res) -> {
+            if (!hasFeature(req, "CREATE_DEPUTY")) {
+                res.status(400);
+                halt();
+            }
             Map<String, Object> newSpeakerData = gson.fromJson(req.body(), Map.class);
             boolean success = addSpeaker(newSpeakerData);
             res.status(success ? 201 : 400);
@@ -494,6 +536,11 @@ public class RestHandler implements RestHandlerInterface {
         });
 
         Spark.post("/speakers-update/:id", (req, res) -> {
+            if (!hasFeature(req, "MANAGE_DEPUTIES")) {
+                res.status(400);
+                res.redirect("/manage-speakers");
+                halt();
+            }
             String id = req.params(":id");
             Map<String, Object> updateData = gson.fromJson(req.body(), Map.class);
             boolean success = updateSpeaker(id, updateData);
@@ -502,6 +549,11 @@ public class RestHandler implements RestHandlerInterface {
         });
 
         Spark.post("/speakers-delete/:id", (req, res) -> {
+            if (!hasFeature(req, "DELETE_DEPUTIES")) {
+                res.status(400);
+                res.redirect("/manage-speakers");
+                halt();
+            }
             String id = req.params(":id");
             boolean success = deleteSpeaker(id);
             res.status(success ? 200 : 400);
@@ -511,7 +563,6 @@ public class RestHandler implements RestHandlerInterface {
         //--------------------------------------------------------------------------------------------------------------
         // SPEAKERS MANAGEMENT END
         //--------------------------------------------------------------------------------------------------------------
-
 
         //--------------------------------------------------------------------------------------------------------------
         // MANUELLE NACHLADEN DER PROTOKOLLE BEGIN
@@ -729,6 +780,18 @@ public class RestHandler implements RestHandlerInterface {
         });
     }
 
+    private boolean updateRoleFeatures(String role, String featureName, boolean isChecked) {
+        MongoCollection<Document> roleFeaturesCollection = dataManager.getDatabase().getCollection("role_features");
+        Bson updateOperation;
+        if (isChecked) {
+            updateOperation = Updates.addToSet("features", featureName);
+        } else {
+            updateOperation = Updates.pull("features", featureName);
+        }
+        UpdateResult result = roleFeaturesCollection.updateOne(Filters.eq("role", role), updateOperation);
+        return result.getModifiedCount() > 0;
+    }
+
     // Handler for adding a new speaker
     public boolean addSpeaker(Map<String, Object> newSpeakerData) {
         List<Integer> wahlperiodenList = new ArrayList<>();
@@ -825,11 +888,13 @@ public class RestHandler implements RestHandlerInterface {
 
     private ModelAndView getModelAndViewWithSession(Map<String, Object> model, Request req, String templateName) {
         Session session = req.session(false);
-        String user = (session != null) ? req.session().attribute("user") : null;
-        String role = (session != null) ? req.session().attribute("role") : null;
+        String user = (session != null) ? session.attribute("user") : null;
+        String role = (session != null) ? session.attribute("role") : null;
+        List<String> userFeatures = dataManager.getFeaturesForRole(role);
 
         if (role == null || role.isEmpty()) {
             role = "GUEST";
+            userFeatures = Collections.emptyList();
             if (session != null) {
                 session.attribute("role", role);
             }
@@ -837,6 +902,7 @@ public class RestHandler implements RestHandlerInterface {
 
         model.put("user", (user != null) ? user : "guest");
         model.put("role", role);
+        model.put("featuresForRole", userFeatures);
         return new ModelAndView(model, templateName);
     }
 

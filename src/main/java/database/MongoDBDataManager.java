@@ -1,4 +1,5 @@
 package database;
+import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.Updates;
@@ -6,16 +7,9 @@ import com.mongodb.client.result.DeleteResult;
 import com.mongodb.client.result.UpdateResult;
 import data.api.MongoDBDataManagerInterface;
 import com.mongodb.client.model.Filters;
-import data.impl.AbgeordnetenImpl;
-import data.impl.KommentarImpl;
-import data.impl.RedeImpl;
-import data.impl.TagesordnungImpl;
-import data.impl.UserImpl;
+import data.impl.*;
 import org.bson.Document;
 import org.bson.conversions.Bson;
-import org.texttechnologylab.project.data.Rede;
-
-import javax.print.Doc;
 import org.bson.types.ObjectId;
 import org.mindrot.jbcrypt.BCrypt;
 import java.util.*;
@@ -49,6 +43,45 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         this.connectionHandler.close();
     }
 
+    public List<RoleFeaturesImpl> getRolesWithFeatures() {
+        MongoCollection<Document> roleFeaturesCollection = database.getCollection("role_features");
+        List<Document> documents = roleFeaturesCollection.find().into(new ArrayList<>());
+
+        List<RoleFeaturesImpl> rolesWithFeatures = new ArrayList<>();
+        for (Document doc : documents) {
+            RoleFeaturesImpl roleFeatures = new RoleFeaturesImpl();
+            roleFeatures.setRole(doc.getString("role"));
+            roleFeatures.setFeatures(doc.getList("features", String.class));
+            rolesWithFeatures.add(roleFeatures);
+        }
+        return rolesWithFeatures;
+    }
+
+    public List<String> getFeaturesForRole(String role) {
+        MongoCollection<Document> roleFeaturesCollection = database.getCollection("role_features");
+        Document roleDoc = roleFeaturesCollection.find(Filters.eq("role", role)).first();
+
+        if (roleDoc != null && roleDoc.containsKey("features")) {
+            return roleDoc.getList("features", String.class);
+        } else {
+            return Collections.emptyList();
+        }
+    }
+
+    public List<FeaturesImpl> getAllFeatures() {
+        MongoCollection<Document> featuresCollection = database.getCollection("features");
+        List<FeaturesImpl> featureList = new ArrayList<>();
+
+        FindIterable<Document> documents = featuresCollection.find();
+        for (Document doc : documents) {
+            String featureName = doc.getString("featureName");
+            String description = doc.getString("description");
+            FeaturesImpl feature = new FeaturesImpl(featureName, description);
+            featureList.add(feature);
+        }
+
+        return featureList;
+    }
     @Override
     public void addAbgeordnete(Set<AbgeordnetenImpl> abgeordnetenSet) {
 

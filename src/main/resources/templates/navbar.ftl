@@ -146,7 +146,7 @@
                 <span class="nav-item">Protokolle Nachladen</span>
             </a>
         </li>
-        <#if role != "GUEST">
+        <#if featuresForRole?seq_contains("ACCESS_MY_PROFILE")>
             <li>
                 <a href="/my-profile">
                     <i class="fa-solid fa-user"></i>
@@ -154,7 +154,8 @@
                 </a>
             </li>
         </#if>
-        <#if role == "ADMIN">
+
+        <#if featuresForRole?seq_contains("MANAGE_USERS") || featuresForRole?seq_contains("MANAGE_RIGHTS") || role == "ADMIN" >
             <li>
                 <a href="/manage-users">
                     <i class="fa-solid fa-user-shield"></i>
@@ -162,7 +163,8 @@
                 </a>
             </li>
         </#if>
-        <#if role == "MANAGER">
+
+        <#if featuresForRole?seq_contains("MANAGE_DEPUTIES") || featuresForRole?seq_contains("CREATE_DEPUTY") || featuresForRole?seq_contains("DELETE_DEPUTIES")>
             <li>
                 <a href="/manage-speakers">
                     <i class="fa-solid fa-microphone-lines"></i>

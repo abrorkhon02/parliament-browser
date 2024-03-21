@@ -469,9 +469,7 @@
                         throw new Error('Update failed.');
                     }
                 })
-                .catch(error => {
-                    console.error('Error updating speaker:', error);
-                });
+                .catch(error => alert("You don't have enough permissions for this action."));
         }
 
 
@@ -550,9 +548,7 @@
                         throw new Error('Failed to add new speaker.');
                     }
                 })
-                .catch(error => {
-                    console.error('Error adding new speaker:', error);
-                });
+                .catch(error => alert("You don't have enough permissions for this action."));
         }
 
         function deleteSpeaker(speakerId) {
@@ -568,7 +564,7 @@
                     console.log('Speaker deleted:', data);
                     fetchSpeakers(); // Refresh the speakers list
                 })
-                .catch(error => console.error('Error deleting speaker:', error));
+                .catch(error => alert("You don't have enough permissions for this action."));
         }
 
         function formatElectionPeriods(periods) {
