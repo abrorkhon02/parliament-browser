@@ -88,7 +88,7 @@
                     console.log(sitzungenDropdown);
                     sitzungen.forEach(sitzung => {
                         const option = document.createElement('option');
-                        option.value = sitzung.iSitzungsnummer;
+                         option.value = sitzung.iSitzungsnummer;
                         option.textContent = `Sitzung ${sitzung.iSitzungsnummer}`;
                         sitzungenDropdown.appendChild(option);
                     });
@@ -137,6 +137,16 @@
                 .then(response => response.json())
                 .then(data => {
 
+                    const redeTextContainer = document.getElementById('redeText');
+                    redeTextContainer.innerHTML = '';
+                    data.rede.parsedRede.forEach(item => {
+                        if (item.Kommentar) {
+                            redeTextContainer.innerHTML += `<div class="kommentar-container">${item.Kommentar}</div>`;
+                        } else {
+                            redeTextContainer.innerHTML += `<div class="rede-container">${item.Redetext}</div>`;
+                        }
+                    })
+
                     const abgeordnetenContainer = document.getElementById('abgeordneterContainer');
                     console.log(abgeordnetenContainer)
                     abgeordnetenContainer.innerHTML =
@@ -151,15 +161,7 @@
                         abgeordnetenContainer.innerHTML += `<img src="${bildUrl}" alt="Bild des Abgeordneten">`
                     }
 
-                    const redeTextContainer = document.getElementById('redeText');
-                    redeTextContainer.innerHTML = '';
-                    data.parsedRede.forEach(item => {
-                        if (item.Kommentar) {
-                            redeTextContainer.innerHTML += `<div class="kommentar-container">${item.Kommentar}</div>`;
-                        } else {
-                            redeTextContainer.innerHTML += `<div class="rede-container">${item.Redetext}</div>`;
-                        }
-                    })
+
                 })
                 .catch(error => {
                     console.error('Fehler beim Ladender Rede:', error);
