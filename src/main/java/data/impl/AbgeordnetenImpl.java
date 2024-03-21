@@ -1,16 +1,23 @@
 package data.impl;
 
 import data.api.AbgeordneterInterface;
+import freemarker.template.Configuration;
+import freemarker.template.Template;
+import freemarker.template.TemplateException;
 import org.bson.Document;
 import org.texttechnologylab.project.data.Fraktion;
 
 import javax.print.Doc;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.Writer;
 import java.util.*;
 
 public class AbgeordnetenImpl implements AbgeordneterInterface {
 
-    private String name;
-    private String vorname;
+    private String name = "";
+    private String vorname = "";
     private String ortszusatz;
     private String adelssuffix;
     private String akadTitel;
@@ -27,7 +34,7 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
     private Set<Fraktion> fraktionen;
     private Set<RedeImpl> reden;
     private List<Integer> wahlperioden;
-    private List<Document> bilder;
+    private List<Document> bilder = new ArrayList<>(0);
 
     public AbgeordnetenImpl(String name, String vorname, String ortszusatz, String adelssuffix, String anrede,
                                   String akadTitel, java.sql.Date geburtsDatum, String geburtsOrt, java.sql.Date sterbeDatum,
@@ -54,6 +61,9 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
         this.bilder = new ArrayList<>();
     }
 
+    public AbgeordnetenImpl(String ID) {
+        this.Id = ID;
+    }
 
     public AbgeordnetenImpl(Document doc) {
         this.name = doc.getString("Name");
@@ -71,6 +81,11 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
         this.vita = doc.getString("Vita");
         this.Id = doc.getString("ID");
         this.partei = doc.getString("Partei");
+        try {
+            setBilder(doc.getList("Bilder", Document.class));
+        } catch (Exception e) {
+            setBilder(null);
+        }
 
     }
 
@@ -293,5 +308,26 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
 
     public void setBilder(List<Document> bilder) {
         this.bilder = bilder;
+    }
+
+
+    /**
+     * Finds and returns the URL of the Picture-document with the highest priority from this instance.
+     *
+     * @return           The URL (as a String) of the document with the highest priority,
+     *                   or an empty string if there are no picuters.
+     */
+    public String getHighestPriorityUrl() {
+        String highestPriorityUrl = "notAvailable";
+        int highestPriority = 0;
+        List<Document> documents = this.getBilder();
+        for (Document document : documents) {
+            int currentPriority = document.getInteger("priority");
+            if (currentPriority >= highestPriority) {
+                highestPriority = currentPriority;
+                highestPriorityUrl = document.getString("url");
+            }
+        }
+        return highestPriorityUrl;
     }
 }

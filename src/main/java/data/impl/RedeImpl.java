@@ -1,14 +1,19 @@
 package data.impl;
 
 import data.api.RedeInterface;
+import freemarker.template.Configuration;
+import freemarker.template.Template;
+import freemarker.template.TemplateException;
 import org.apache.uima.UIMAException;
 import org.apache.uima.fit.factory.JCasFactory;
 import org.apache.uima.jcas.JCas;
 import org.bson.Document;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.Writer;
+import java.util.*;
 
 /**
  * Implementation of Rede
@@ -26,6 +31,7 @@ public class RedeImpl implements RedeInterface {
     private Date datum = null;
     private TagesordnungspunktImpl pTagesordnungspunkt = null;
     private List<KommentarImpl> pKommentare = new ArrayList<>(0);
+    private String sTotalSentiment = "";
 
     //constructor
     /**
@@ -58,6 +64,8 @@ public class RedeImpl implements RedeInterface {
         this.id = doc.getString("ID");
         this.text = doc.getString("Text");
         this.rednerId = doc.get("RednerID");
+        this.textWithComments = doc.getString("TextWithComments");
+        this.sTotalSentiment = doc.getString("TotalSentiment");
         /*
         Document sitzungDoc = (Document) doc.get("Sitzung");
         this.sitzung =
@@ -143,5 +151,13 @@ public class RedeImpl implements RedeInterface {
     @Override
     public List<KommentarImpl> getKommentare() {
         return this.pKommentare;
+    }
+
+    /**
+     * Returns the total Sentiment for this speech
+     * @return totalSentiment-String
+     */
+    public String getTotalSentiment(){
+        return this.sTotalSentiment;
     }
 }
