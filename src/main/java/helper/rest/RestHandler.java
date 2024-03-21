@@ -10,6 +10,7 @@ import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Projections;
 import com.mongodb.lang.Nullable;
 import data.api.RestHandlerInterface;
+import data.impl.AbgeordnetenImpl;
 import data.impl.RedeImpl;
 import data.impl.SitzungImpl;
 import data.impl.UserImpl;
@@ -238,11 +239,16 @@ public class RestHandler implements RestHandlerInterface {
             String rednerId = rede.getRednerId();
             Document abgeordnetenDoc = dataManager.getAbgeordneterById(rednerId);
             Document nlpDataDoc = dataManager.getNLPById(redeId);
-
+            AbgeordnetenImpl abgeordneter = new AbgeordnetenImpl(abgeordnetenDoc);
             List<Map<String, String>> parsedRede = dataManager.parseRedeMitKommentaren(rede.getTextWithComments());
             rede.setParsedRede(parsedRede);
+
+            Map<String, Object> responseMap = new HashMap<>();
+            responseMap.put("rede", rede);
+            responseMap.put("abgeordneter", abgeordneter);
+
             res.type("application/json");
-            return new Gson().toJson(rede);
+            return new Gson().toJson(responseMap);
         });
 
         Spark.get("/searchReden", "text/html", (req, res) -> {

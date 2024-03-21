@@ -22,15 +22,25 @@
             margin-bottom: 10px;
         }
 
+        .abgeordneter-container {
+            padding: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+        }
+
         .comment {
             color: #444;
             font-style: italic;
         }
 
         #sitzungenDropdown, #redenDropdown {
-            width: 100%;
+            width: 30%;
             padding: 10px;
             margin-bottom: 20px;
+        }
+
+        #abgeordneterContainer {
+            width: 50%;
         }
 
         #redeText {
@@ -53,6 +63,8 @@
     <select id="redenDropdown" style="display: none;" onchange="displayRede()">
         <option value="">Wähle eine Rede</option>
     </select>
+
+    <div id="abgeordneterContainer"></div>
 
     <div id="redeText">
     </div>
@@ -124,9 +136,23 @@
             fetch(`/rede/${redeId}`)
                 .then(response => response.json())
                 .then(data => {
+
+                    const abgeordnetenContainer = document.getElementById('abgeordneterContainer');
+                    console.log(abgeordnetenContainer)
+                    abgeordnetenContainer.innerHTML =
+                        `<div class="abgeordneter-container">
+                            <p>${data.abgeordneter.anrede ? data.abgeordneter.anrede: ''}
+                               ${data.abgeordneter.akadTitel ? data.abgeordneter.akadTitel: ''}
+                               ${data.abgeordneter.vorname} ${data.abgeordneter.name}</p>
+                            <p>Partei: ${data.abgeordneter.partei}</p>
+                        </div>`;
+                    if (data.abgeordneter.bilder.length > 0) {
+                        const bildUrl = data.abgeordneter.bilder[0].url;
+                        abgeordnetenContainer.innerHTML += `<img src="${bildUrl}" alt="Bild des Abgeordneten">`
+                    }
+
                     const redeTextContainer = document.getElementById('redeText');
                     redeTextContainer.innerHTML = '';
-
                     data.parsedRede.forEach(item => {
                         if (item.Kommentar) {
                             redeTextContainer.innerHTML += `<div class="kommentar-container">${item.Kommentar}</div>`;
