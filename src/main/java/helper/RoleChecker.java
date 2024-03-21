@@ -6,8 +6,19 @@ import spark.Session;
 
 import static spark.Spark.halt;
 
+/**
+ * Hilfsklasse zum Überprüfen von Benutzerrollen.
+ * @author Abrorkhon Azimov
+ */
 public class RoleChecker {
 
+    /**
+     * Überprüft, ob die aktuelle Sitzung die angegebene Rolle hat.
+     *
+     * @param req  das Spark Request-Objekt
+     * @param role die zu überprüfende UserRole
+     * @return true, wenn die aktuelle Sitzung die angegebene Rolle hat, sonst false
+     */
     public static boolean hasRole(Request req, UserRole role) {
         Session session = req.session(false);
         if (session != null) {
