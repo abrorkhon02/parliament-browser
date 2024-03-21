@@ -458,6 +458,11 @@ public class RestHandler implements RestHandlerInterface {
         });
 
         post("/update-feature-role", (req, res) -> {
+            if (!hasFeature(req, "MANAGE_RIGHTS")) {
+                req.session().attribute("error", "You don't have enough permission for this action.");
+                res.redirect("/manage-users");
+                halt();
+            }
             JsonObject jsonObject = JsonParser.parseString(req.body()).getAsJsonObject();
             String role = jsonObject.get("role").getAsString();
             String featureName = jsonObject.get("featureName").getAsString();
