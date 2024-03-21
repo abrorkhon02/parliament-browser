@@ -2,13 +2,10 @@ package helper.rest;
 
 import com.google.gson.Gson;
 import com.mongodb.client.*;
-import com.mongodb.client.model.Accumulators;
-import com.mongodb.client.model.Aggregates;
+import com.mongodb.client.model.*;
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 
-import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.Projections;
 import com.mongodb.lang.Nullable;
 import data.api.RestHandlerInterface;
 import data.impl.RedeImpl;
