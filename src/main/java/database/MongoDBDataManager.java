@@ -1,16 +1,13 @@
 package database;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
+import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.Updates;
 import com.mongodb.client.result.DeleteResult;
 import com.mongodb.client.result.UpdateResult;
 import data.api.MongoDBDataManagerInterface;
 import com.mongodb.client.model.Filters;
-import data.impl.AbgeordnetenImpl;
-import data.impl.KommentarImpl;
-import data.impl.RedeImpl;
-import data.impl.TagesordnungImpl;
-import data.impl.UserImpl;
+import data.impl.*;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.texttechnologylab.project.data.Rede;
@@ -110,6 +107,29 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         }
     }
 
+    /**
+     * Adder für die Sitzungen zu DB
+     *
+     * @param sitzungenList Liste der Sitzungen die hinzugefügt werden sollen
+     */
+    public void addSitzungen(List<SitzungImpl> sitzungenList) {
+        MongoCollection<Document> sitzungenCollection = connectionHandler.getSitzungenCollection();
+
+        List<Document> fehlendeSitzungenDocs = new ArrayList<>();
+        for (SitzungImpl sitzung : sitzungenList) {
+            Integer sitzungsnummer = sitzung.getSitzungsnummer();
+            long count = sitzungenCollection.countDocuments(Filters.eq("sitzungsNr", sitzungsnummer));
+            if (count == 0) {
+                Document sitzungDoc = sitzung.toDoc();
+                fehlendeSitzungenDocs.add(sitzungDoc);
+            }
+        }
+
+        if (!fehlendeSitzungenDocs.isEmpty()) {
+            sitzungenCollection.insertMany(fehlendeSitzungenDocs);
+        }
+    }
+
     /*
     @Override
     public void addNLPResult(Document nlpResult) {
@@ -196,13 +216,6 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         return false;
     }
 
-    /**
-     * Gibt die Benutzerrolle für den angegebenen Benutzernamen zurück.
-     *
-     * @param login der Benutzername
-     * @return die Benutzerrolle oder null, wenn der Benutzer nicht gefunden wurde
-     * @author Abrorkhon Azimov
-     */
     public String getUserRole(String login) {
         MongoCollection<Document> users = connectionHandler.getUserCollection();
         Document user = users.find(Filters.eq("login", login)).first();
@@ -217,7 +230,6 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      *
      * @param login    Der Login des Benutzers.
      * @param password Das Passwort des Benutzers.
-     * @author Abrorkhon Azimov
      */
 
     public boolean createUser(String login, String password, String role) {
@@ -235,21 +247,6 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         }
     }
 
-    /**
-     * Ändert das Passwort des Benutzers mit dem angegebenen Benutzernamen, falls das aktuelle Passwort korrekt ist.
-     *
-     * @param login           der Benutzername
-     * @param currentPassword das aktuelle Passwort des Benutzers
-     * @param newPassword     das neue Passwort des Benutzers
-     * @author Abrorkhon Azimov
-     * @return true, wenn das Passwort erfolgreich geändert wurde, sonst false
-     * @see BCrypt#checkpw(CharSequence, String)
-     * @see BCrypt#hashpw(CharSequence, String)
-     * @see MongoCollection
-     * @see Document
-     * @see Bson
-     * @see UpdateResult
-     */
     public boolean changeUserPassword(String login, String currentPassword, String newPassword) {
         MongoCollection<Document> users = connectionHandler.getUserCollection();
         Document user = users.find(Filters.eq("login", login)).first();
@@ -266,14 +263,6 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         return false;
     }
 
-    /**
-     * Gibt eine Liste aller Benutzer zurück.
-     * @author Abrorkhon Azimov
-     * @return eine Liste von Benutzerobjekten
-     * @see MongoCollection
-     * @see Document
-     * @see UserImpl
-     */
     public List<UserImpl> getAllUsers() {
         MongoCollection<Document> usersCollection = connectionHandler.getUserCollection();
         List<UserImpl> userList = new ArrayList<>();
@@ -290,18 +279,6 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         return userList;
     }
 
-    /**
-     * Fügt einen neuen Benutzer hinzu, falls der Benutzername noch nicht existiert.
-     *
-     * @param login    der Benutzername des neuen Benutzers
-     * @param password das Passwort des neuen Benutzers
-     * @param role     die Rolle des neuen Benutzers
-     * @author Abrorkhon Azimov
-     * @return true, wenn der Benutzer erfolgreich hinzugefügt wurde, sonst false
-     * @see MongoCollection
-     * @see Document
-     * @see BCrypt#hashpw(CharSequence, String)
-     */
 
     public boolean addUser(String login, String password, String role) {
         MongoCollection<Document> usersCollection = connectionHandler.getUserCollection();
@@ -317,20 +294,6 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         return true;
     }
 
-    /**
-     * Aktualisiert die Informationen eines vorhandenen Benutzers.
-     *
-     * @param userId   die ID des zu aktualisierenden Benutzers
-     * @param login    der neue Benutzername des Benutzers
-     * @param password das neue Passwort des Benutzers
-     * @param role     die neue Rolle des Benutzers
-     * @author Abrorkhon Azimov
-     * @return true, wenn der Benutzer erfolgreich aktualisiert wurde, sonst false
-     * @see MongoCollection
-     * @see Document
-     * @see Bson
-     * @see UpdateResult
-     */
     public boolean updateUser(String userId, String login, String password, String role) {
         MongoCollection<Document> usersCollection = connectionHandler.getUserCollection();
         Document userToUpdate = usersCollection.find(Filters.eq("_id", new ObjectId(userId))).first();
@@ -349,18 +312,124 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         return result.getModifiedCount() > 0;
     }
 
-    /**
-     * Löscht den Benutzer mit der angegebenen ID.
-     *
-     * @param userId die ID des zu löschenden Benutzers
-     * @author Abrorkhon Azimov
-     * @return true, wenn der Benutzer erfolgreich gelöscht wurde, sonst false
-     * @see MongoCollection
-     * @see DeleteResult
-     */
     public boolean deleteUser(String userId) {
         MongoCollection<Document> usersCollection = connectionHandler.getUserCollection();
         DeleteResult result = usersCollection.deleteOne(Filters.eq("_id", new ObjectId(userId)));
         return result.getDeletedCount() > 0;
+    }
+
+    /**
+     * Holt alle Sitzungen einer bestimmten Wahlperiode
+     *
+     * @param wahlperiode gewünschte WP
+     * @return Liste der Sitzugnen aus der WP
+     */
+    public List<Document> getSitzungenByWahlperiode(int wahlperiode) {
+        MongoCollection<Document> sitzungenCollection = database.getCollection("Sitzungen");
+        return sitzungenCollection.find(Filters.eq("wahlPeriode", wahlperiode)).into(new ArrayList<>());
+    }
+
+    /**
+     * Holt alle Reden aus einer bestimmten Sitzung
+     *
+     * @param sitzungsnummer gewünschte Sitzung
+     * @return Liste der Reden
+     */
+    public List<Document> getRedenBySitzung(int sitzungsnummer) {
+        MongoCollection<Document> redeCollection = database.getCollection("Reden");
+        return redeCollection.find(Filters.eq("sitzungsnummer", sitzungsnummer)).into(new ArrayList<>());
+    }
+
+    /**
+     * Rede in der DB anhand ihrer ID finden
+     *
+     * @param redeId ID der Rede
+     * @return Rededokument
+     */
+    public Document getRedeById(String redeId) {
+        MongoCollection<Document> redenCollection = database.getCollection("Reden");
+        Document rede = redenCollection.find(new Document("ID", redeId)).first();
+        if (rede == null) {
+            System.out.println("Keine Rede mit dieser ID gefunden");
+        }
+        return rede;
+    }
+
+    /**
+     * Getter für die Sitzungen
+     *
+     * @return Liste der SItzungen
+     */
+    public List<Document> getSitzungen() {
+        MongoCollection<Document> sitzungenCollection = database.getCollection("Sitzungen");
+        List<Document> sitzungenDocsList = new ArrayList<>();
+        sitzungenCollection.find().into(sitzungenDocsList);
+        return sitzungenDocsList;
+    }
+
+    public List<Map<String, String>> parseRedeMitKommentaren(String redeMitKommentaren) {
+        List<Map<String, String>> parsedRede = new ArrayList<>();
+        String[] segments = redeMitKommentaren.split("<comment>|</comment>");
+        for (String segment : segments) {
+            Map<String, String> entry = new HashMap<>();
+            if ((segment.startsWith("(") || segment.startsWith("[")) && (segment.endsWith(")") || segment.endsWith("]"))) {
+                entry.put("Kommentar", segment);
+            } else {
+                entry.put("Redetext", segment);
+            }
+            parsedRede.add(entry);
+        }
+        return parsedRede;
+    }
+
+    /**
+     * Sucht den entsprechenden Abgeordneten anhand seiner ID
+     * @param abgeordnetenId Id des gesuchten
+     * @return Document des abgeordneten
+     */
+    public Document getAbgeordneterById(String abgeordnetenId) {
+        MongoCollection<Document> abgeordnetenCollection = database.getCollection("Abgeordnete");
+        Document abgeordneter = abgeordnetenCollection.find(new Document("ID", abgeordnetenId)).first();
+        if (abgeordneter == null) {
+            System.out.println("Kein Abgeordneter mit dieser ID gefunden");
+        }
+        return abgeordneter;
+    }
+
+    /**
+     * Sucht die entsprechenden NLP Daten für die redeId
+     * @param redeId  id der rede
+     * @return Document der Daten
+     */
+    public List<Map<String, Object>> getNLPSentencesById(String redeId) {
+        MongoCollection<Document> nlpCollection = database.getCollection("nlp_abrami_data_new");
+        Document nlpData = nlpCollection.find(new Document("ID", redeId)).first();
+        List<Map<String, Object>> sentencesSentimentList = new ArrayList<>();
+
+        if (nlpData != null) {
+            List<Document> sentences = (List<Document>) nlpData.get("Sentences");
+            for (Document sentence : sentences) {
+                Map<String, Object> sentenceMap = new HashMap<>();
+                sentenceMap.put("Sentence", sentence.getString("Sentence"));
+                sentenceMap.put("Sentiment", sentence.getString("Sentiment"));
+                sentencesSentimentList.add(sentenceMap);
+            }
+        }
+        return sentencesSentimentList;
+    }
+
+    /**
+     * Getter für das TotalSentiment einer Rede
+     * @param redeId die id der Rede die gesucht wird
+     * @return Sentimentwert
+     */
+    public String getTotalSentiment(String redeId) {
+        MongoCollection<Document> nlpCollection = database.getCollection("nlp_abrami_data_new");
+        Document nlpData = nlpCollection.find(new Document("ID", redeId)).first();
+
+        if (nlpData != null) {
+            return nlpData.getString("TotalSentiment");
+        }
+        return null;
     }
 }

@@ -4,6 +4,7 @@ import data.impl.KommentarImpl;
 import data.impl.RedeImpl;
 import data.impl.SitzungImpl;
 import data.impl.TagesordnungspunktImpl;
+import org.texttechnologylab.project.data.Rede;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -71,7 +72,6 @@ public class RedenImport {
 //                System.out.println(xmlUrl);
 
                 System.out.println("Parse Sitzung: " + iSitzungNr + " aus Wahlperiode: " + iWahlperiode);
-
                 java.sql.Date sqlDate = stringToSqlDate(sitzung.getAttribute("sitzung-datum"));
                 java.sql.Time pStartUhrzeit = stringToSqlTime(sitzung.getAttribute("sitzung-start-uhrzeit"));
                 java.sql.Time pEndeUhrzeit = stringToSqlTime(sitzung.getAttribute("sitzung-ende-uhrzeit"));

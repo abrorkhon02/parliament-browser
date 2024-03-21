@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.mongodb.client.*;
 import com.mongodb.client.model.Accumulators;
 import com.mongodb.client.model.Aggregates;
+
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 
@@ -11,25 +12,26 @@ import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Projections;
 import com.mongodb.lang.Nullable;
 import data.api.RestHandlerInterface;
+import data.impl.AbgeordnetenImpl;
 import data.impl.RedeImpl;
 import data.impl.SitzungImpl;
 import data.impl.UserImpl;
-import data.importing.RedenImport;
-import data.importing.RedenScraper;
 import data.types.UserRole;
 import database.MongoDBConnectionHandler;
 import database.MongoDBDataManager;
+import de.tudarmstadt.ukp.dkpro.core.api.syntax.type.chunk.O;
 import freemarker.template.Configuration;
-import helper.ProgressTracker;
 import helper.nlp.NLPHandler;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.bson.Document;
 import org.bson.conversions.Bson;
+import org.texttechnologylab.project.data.Rede;
 import spark.*;
 import spark.template.freemarker.FreeMarkerEngine;
 import com.google.gson.Gson;
 
+import javax.print.Doc;
 import java.io.BufferedReader;
 import java.io.File;
 
@@ -57,12 +59,9 @@ public class RestHandler implements RestHandlerInterface {
     private static Configuration cf = Configuration.getDefaultConfiguration();
     private MongoDBDataManager dataManager;
     private NLPHandler nlpHandler;
-
     private MongoCollection<Document> abgeordnetenCollection;
     private MongoCollection<Document> redenCollection;
     private MongoCollection<Document> nlpCollection;
-    private ProgressTracker progressTracker;
-    private volatile boolean isLoading = true;
 
     @Override
     public void init(MongoDBDataManager dataManager) throws Exception {
@@ -90,14 +89,12 @@ public class RestHandler implements RestHandlerInterface {
 
         Spark.get("/dashboard", "text/html", (req, res) -> {
 
+            Map<String, Object> attributes = new HashMap<>();
             Map<String, Object> model = new HashMap<>();
-            model.put("speechDataJson", gson.toJson(fetchSpeechCountBySpeakerAndImage()));
+            model.put("speechDataJson", gson.toJson(fetchSpeechCountBySpeaker()));
             model.put("sentimentDataJson", gson.toJson(fetchSentimentsFromDB(null)));
             model.put("namedEntitiesDataJson", gson.toJson(fetchNamedEntitiesFromDB(null)));
-            model.put("posDataJson", gson.toJson(fetchPOSData()));
-            model.put("categoryDataJson",gson.toJson(fetchCategoryDataForSunburst()));
 
-            System.out.println(gson.toJson(fetchCategoryDataForSunburst()));
             return getModelAndViewWithSession(model, req, "dashboard.ftl");
         }, new FreeMarkerEngine(cf));
 
@@ -106,7 +103,7 @@ public class RestHandler implements RestHandlerInterface {
             String endDate = req.queryParams("end");
             Map<String, Long> speechesData = fetchSpeechCountByDate(startDate, endDate);
             res.type("application/json");
-
+            System.out.println(gson.toJson(speechesData));
             return gson.toJson(speechesData);
         });
 
@@ -118,7 +115,7 @@ public class RestHandler implements RestHandlerInterface {
 
             List<Map<String, Object>> radarChartData = fetchSentimentsFromDB(speechIds);
             res.type("application/json");
-
+            System.out.println(gson.toJson(radarChartData));
             return gson.toJson(radarChartData);
         });
 
@@ -130,24 +127,25 @@ public class RestHandler implements RestHandlerInterface {
 
             List<Map<String, Object>> bubbleChartData = fetchNamedEntitiesFromDB(speechIds);
             res.type("application/json");
-
+            System.out.println(gson.toJson(bubbleChartData));
             return gson.toJson(bubbleChartData);
         });
 
         Spark.get("/abgeordnete", "text/html", (req, res) -> {
             int page = 1;
-            int limit = 10;
+            int limit = 10; // Default limit or you can make this configurable
 
+            // Try to parse page and limit from the request if they're provided
             try {
                 page = Integer.parseInt(req.queryParams("page"));
             } catch (NumberFormatException e) {
-
+                // log error or keep the page at default
             }
 
             try {
                 limit = Integer.parseInt(req.queryParams("limit"));
             } catch (NumberFormatException e) {
-
+                // log error or keep the limit at default
             }
 
             List<Map<String, Object>> abgeordneteData = getStammdaten(page, limit);
@@ -161,18 +159,19 @@ public class RestHandler implements RestHandlerInterface {
 
         get("/abgeordneteData", (req, res) -> {
             int page = 1;
-            int limit = 10;
+            int limit = 10; // Default limit or you can make this configurable
 
+            // Try to parse page and limit from the request if they're provided
             try {
                 page = Integer.parseInt(req.queryParams("page"));
             } catch (NumberFormatException e) {
-
+                // log error or keep the page at default
             }
 
             try {
                 limit = Integer.parseInt(req.queryParams("limit"));
             } catch (NumberFormatException e) {
-
+                // log error or keep the limit at default
             }
 
             List<Map<String, Object>> abgeordneteData = getStammdaten(page, limit);
@@ -192,15 +191,61 @@ public class RestHandler implements RestHandlerInterface {
         }, new FreeMarkerEngine(cf));
 
         Spark.get("/reden", "text/html", (req, res) -> {
-
             Map<String, Object> attributes = new HashMap<>();
-            List<Map<String, Object>> speechesData = getReden();
-            Map<String, Object> model = new HashMap<>();
-
-            attributes.put("speeches", speechesData);
-
-            return getModelAndViewWithSession(model, req, "reden.ftl");
+            List<Document> sitzungsDocsList = dataManager.getSitzungen();
+            List<SitzungImpl> sitzungList = convertDocToSitzung(sitzungsDocsList);
+            attributes.put("sitzungen", sitzungList);
+            return getModelAndViewWithSession(attributes, req, "reden.ftl");
         }, new FreeMarkerEngine(cf));
+
+        Spark.get("/sitzungen-dropdown", (req, res) -> {
+            List<Document> sitzungenDocs;
+            List<SitzungImpl> sitzungen;
+            if (req.queryParams("wahlperiode") != null) {
+                int wahlperiode = Integer.parseInt(req.queryParams("wahlperiode"));
+                sitzungenDocs = dataManager.getSitzungenByWahlperiode(wahlperiode);
+                sitzungen = convertDocToSitzung(sitzungenDocs);
+            } else {
+                sitzungenDocs = dataManager.getSitzungen();
+                sitzungen = convertDocToSitzung(sitzungenDocs);
+            }
+            res.type("application/json");
+            return new Gson().toJson(sitzungen);
+        });
+
+        Spark.get("/reden/:sitzungsnummer", (req, res) -> {
+            String sitzungsnummerParam = req.params(":sitzungsnummer");
+            if (sitzungsnummerParam == null || sitzungsnummerParam.isEmpty() || "undefined".equals(sitzungsnummerParam)) {
+                res.status(400);
+                return "Ungültige Sitzungsnummer in /reden/:sitzungsnummer";
+            }
+            int sitzungsnummer = Integer.parseInt(sitzungsnummerParam);
+            List<Document> redenDocs = dataManager.getRedenBySitzung(sitzungsnummer);
+            List<RedeImpl> reden = convertDocsToRede(redenDocs);
+            res.type("application/json");
+            return new Gson().toJson(reden);
+        });
+
+        Spark.get("/rede/:redeId", (req, res) -> {
+            String redeId = req.params(":redeId");
+            Document redeDoc = dataManager.getRedeById(redeId);
+            RedeImpl rede = new RedeImpl(redeDoc);
+            String rednerId = rede.getRednerId();
+            Document abgeordnetenDoc = dataManager.getAbgeordneterById(rednerId);
+            List<Map<String, Object>> nlpSentences = dataManager.getNLPSentencesById(redeId);
+            String totalSentiment = dataManager.getTotalSentiment(redeId);
+            AbgeordnetenImpl abgeordneter = new AbgeordnetenImpl(abgeordnetenDoc);
+            List<Map<String, String>> parsedRede = dataManager.parseRedeMitKommentaren(rede.getTextWithComments());
+            rede.setParsedRede(parsedRede);
+
+            Map<String, Object> responseMap = new HashMap<>();
+            responseMap.put("rede", rede);
+            responseMap.put("abgeordneter", abgeordneter);
+            responseMap.put("totalSentiment", totalSentiment);
+
+            res.type("application/json");
+            return new Gson().toJson(responseMap);
+        });
 
         Spark.get("/searchReden", "text/html", (req, res) -> {
 
@@ -429,120 +474,6 @@ public class RestHandler implements RestHandlerInterface {
         // LOGIN AND USER MANAGEMENT END
         //--------------------------------------------------------------------------------------------------------------
 
-        //--------------------------------------------------------------------------------------------------------------
-        // MANUELLE NACHLADEN DER PROTOKOLLE BEGIN
-        //--------------------------------------------------------------------------------------------------------------
-
-
-        Spark.get("/loadSpeeches", (req, res) -> {
-            Map<String, Object> model = new HashMap<>();
-            return getModelAndViewWithSession(model, req, "loadSpeeches.ftl");
-        }, new FreeMarkerEngine(cf));
-
-
-        Spark.get("/check-and-load-new-protocols", new Route() {
-            @Override
-            public Object handle(Request req, Response res) throws Exception {
-                progressTracker = new ProgressTracker(100);
-                new Thread(() -> {
-                    try {
-                        isLoading = true;
-
-                        // FOR TESTING PURPOSES. IF THERE ARE NO MORE NEW PROTOCOLS. USE THE VARIABLES BELOW FOR TESTING THE LOADING OUT:
-                        // MongoCollection<Document> sitzungenCollection = dataManager.getDatabase().getCollection("sitzungen_protokolle_nachladen_test");
-                        // long existingProtocolCount = 393;
-
-                        MongoCollection<Document> sitzungenCollection = dataManager.getDatabase().getCollection("Sitzungen");
-                        long existingProtocolCount = sitzungenCollection.countDocuments();
-
-                        String url20 = "https://www.bundestag.de/ajax/filterlist/de/services/opendata/866354-866354";
-                        String url19 = "https://www.bundestag.de/ajax/filterlist/de/services/opendata/543410-543410";
-
-                        List<String> xmlLinkList20 = RedenScraper.bundestagXmlLinkScraper(url20);
-                        List<String> xmlLinkList19 = RedenScraper.bundestagXmlLinkScraper(url19);
-
-                        int bundestagProtocolsCount = xmlLinkList20.size() + xmlLinkList19.size();
-                        int newProtocolsCount = bundestagProtocolsCount - (int) existingProtocolCount;
-                        progressTracker.setTotal(newProtocolsCount);
-
-                        List<String> newProtocolsUrls = RedenScraper.bundestagXmlLinkScraperUpdate(url20, (int) existingProtocolCount);
-
-                        RedenImport redenImport = new RedenImport();
-                        for (int i = 0; i < newProtocolsUrls.size(); i++) {
-                            if (!isLoading) {
-                                break;
-                            }
-                            redenImport.importReden(Collections.singletonList(newProtocolsUrls.get(i)));
-                            progressTracker.updateProgress(i + 1);
-
-                            // Insert parsed sitzungen into the MongoDB collection
-                            for (SitzungImpl sitzung : redenImport.getSitzungList()) {
-                                Document sitzungDoc = sitzung.toDoc();
-
-                                // FOR TESTING PURPOSES. IF THERE ARE NO MORE NEW PROTOCOLS. USE THE VARIABLES BELOW FOR TESTING THE LOADING OUT:
-                                // dataManager.getDatabase().getCollection("sitzungen_protokolle_nachladen_test").insertOne(sitzungDoc);
-
-                                dataManager.getDatabase().getCollection("Sitzungen").insertOne(sitzungDoc);
-                            }
-                            // Insert parsed speeches into the MongoDB collection
-                            for (RedeImpl rede : redenImport.getRedeList()) {
-                                Document redeDoc = rede.toDoc();
-
-                                // FOR TESTING PURPOSES. IF THERE ARE NO MORE NEW PROTOCOLS. USE THE VARIABLES BELOW FOR TESTING THE LOADING OUT:
-                                // dataManager.getDatabase().getCollection("reden_protokolle_nachladen_test").insertOne(redeDoc);
-
-                               dataManager.getDatabase().getCollection("Reden").insertOne(redeDoc);
-                            }
-                        }
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                }).start();
-
-                return progressTracker.getInitialProgressStatus();
-            }
-        });
-
-        Spark.post("/stop-loading", (req, res) -> {
-            isLoading = false;
-            return "Loading process is signalled to stop.";
-        });
-
-        Spark.get("/protocol-counts", (req, res) -> {
-            res.type("application/json");
-            long existingProtocolCount = dataManager.getDatabase().getCollection("Sitzungen").countDocuments();
-            String url20 = "https://www.bundestag.de/ajax/filterlist/de/services/opendata/866354-866354";
-            String url19 = "https://www.bundestag.de/ajax/filterlist/de/services/opendata/543410-543410";
-
-            List<String> xmlLinkList20 = RedenScraper.bundestagXmlLinkScraper(url20);
-            List<String> xmlLinkList19 = RedenScraper.bundestagXmlLinkScraper(url19);
-
-            int bundestagProtocolsCount = xmlLinkList20.size() + xmlLinkList19.size();
-            int newProtocolsCount = bundestagProtocolsCount - (int) existingProtocolCount;
-
-            Map<String, Long> data = new HashMap<>();
-            data.put("existing", existingProtocolCount);
-            data.put("new", (long) newProtocolsCount);
-            data.put("loadable", (long) newProtocolsCount);
-
-            return data;
-        }, new Gson()::toJson);
-
-        Spark.get("/initial-progress", (req, res) -> {
-            res.type("application/json");
-            return progressTracker != null ? progressTracker.getInitialProgressStatus() : "{}";
-        });
-
-        Spark.get("/progress-updates", (req, res) -> {
-            res.type("application/json");
-            return progressTracker != null ? progressTracker.getProgressStatus() : "{}";
-        });
-
-        //--------------------------------------------------------------------------------------------------------------
-        // MANUELLE NACHLADEN DER PROTOKOLLE END
-        //--------------------------------------------------------------------------------------------------------------
-
-
         post("/debates-add", (req, res) -> {
             // Logic to add a new debate
             return null;
@@ -646,33 +577,15 @@ public class RestHandler implements RestHandlerInterface {
     }
 
 
-    /**
-     * Konstruiert und gibt ein ModelAndView-Objekt zurück, das mit Sessiondaten und Modellattributen gefüllt ist.
-     * Wenn eine Sitzung existiert, werden die Benutzer- und Rollenattribute aus der Sitzung abgerufen; andernfalls wird die Rolle auf "GUEST" gesetzt.
-     * Wenn eine Sitzung existiert, wird das Rollenattribut in der Sitzung auf "GUEST" aktualisiert, wenn es leer oder null ist.
-     * Füllt das Modell mit dem Benutzerattribut (falls vorhanden) oder "GUEST" und dem Rollenattribut.
-     *
-     * @param model        eine Map mit Modellattributen
-     * @param req          das Request-Objekt zum Abrufen von Sitzungsdaten
-     * @param templateName der Name der zu rendernden Vorlage
-     * @return ein ModelAndView-Objekt, das mit Sitzungsdaten und Modellattributen gefüllt ist
-     * @author Abrorkhon Azimov
-     */
-
     private ModelAndView getModelAndViewWithSession(Map<String, Object> model, Request req, String templateName) {
         Session session = req.session(false);
-        String user = (session != null) ? req.session().attribute("user") : null;
-        String role = (session != null) ? req.session().attribute("role") : null;
+        String user = req.session().attribute("user");
+        String role = req.session().attribute("role");
 
-        if (role == null || role.isEmpty()) {
-            role = "GUEST";
-            if (session != null) {
-                session.attribute("role", role);
-            }
+        if (session != null) {
+            model.put("user", user != null ? user : "");
         }
-
-        model.put("user", (user != null) ? user : "guest");
-        model.put("role", role);
+        model.put("role", role != null ? role : "Guest");
         return new ModelAndView(model, templateName);
     }
 
@@ -798,14 +711,14 @@ public class RestHandler implements RestHandlerInterface {
         if (speechId == null || speechId.trim().isEmpty()) {
             return Collections.emptyList();
         }
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
 
         Bson filter = Filters.eq("ID", speechId.trim());
         Bson projectionFields = Projections.fields(
                 Projections.include("ID", "Text", "Sentences", "NamedEntities")
         );
 
-        FindIterable<Document> documents = collection.find(filter).projection(projectionFields).limit(1000);
+        FindIterable<Document> documents = collection.find(filter).projection(projectionFields);
         List<Map<String, Object>> searchResults = new ArrayList<>();
         for (Document doc : documents) {
             Map<String, Object> speechMap = new HashMap<>();
@@ -832,28 +745,16 @@ public class RestHandler implements RestHandlerInterface {
         return searchResults;
     }
 
-    /**
-     * Lädt Stammdaten der Abgeordneten aus der Datenbank.
-     *
-     * Diese Methode paginiert die Ergebnisse, um die Leistung zu optimieren und die Benutzerfreundlichkeit zu erhöhen.
-     *
-     * @param page Die Seitennummer der zu ladenden Daten.
-     * @param limit Die maximale Anzahl von Einträgen, die pro Seite zurückgegeben werden sollen.
-     * @return Eine Liste von Maps, wobei jede Map Stammdaten eines Abgeordneten enthält.
-     */
     @Override
     public List<Map<String, Object>> getStammdaten(int page, int limit) {
         MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Abgeordnete");
-
-        int skipAmount = (page - 1) * limit + 1;
-
-        FindIterable<Document> documents = collection.find().skip(skipAmount).limit(limit);
+        FindIterable<Document> documents = collection.find().skip((page - 1) * limit).limit(limit);
         List<Map<String, Object>> abgeordneteData = new ArrayList<>();
 
         for (Document doc : documents) {
             Map<String, Object> abgeordneteMap = new HashMap<>();
             abgeordneteMap.put("id", doc.getObjectId("_id").toString());
-            abgeordneteMap.put("ID", doc.getString("ID"));
+            abgeordneteMap.put("ID", doc.getString("ID"));// Convert ObjectId to String
             abgeordneteMap.put("name", doc.getString("Name"));
             abgeordneteMap.put("firstName", doc.getString("Vorname"));
             abgeordneteMap.put("title", doc.getString("Anrede"));
@@ -867,6 +768,7 @@ public class RestHandler implements RestHandlerInterface {
             abgeordneteMap.put("vita", doc.getString("Vita"));
             abgeordneteMap.put("partei", doc.getString("Partei"));
 
+            // Safely process 'Fraktionen' list
             List<?> fraktionenRaw = doc.getList("Fraktionen", Object.class, Collections.emptyList());
             List<Map<String, Object>> fraktionenList = new ArrayList<>();
             for (Object fraktionObj : fraktionenRaw) {
@@ -880,6 +782,7 @@ public class RestHandler implements RestHandlerInterface {
             }
             abgeordneteMap.put("fraktionen", fraktionenList);
 
+            // Safely process 'Wahlperioden' list
             List<?> wahlperiodenRaw = doc.getList("Wahlperioden", Object.class, Collections.emptyList());
             List<Map<String, Object>> wahlperiodenList = new ArrayList<>();
             for (Object wpObj : wahlperiodenRaw) {
@@ -890,19 +793,11 @@ public class RestHandler implements RestHandlerInterface {
                     wpMap.put("von", wpDoc.getDate("von"));
                     wpMap.put("bis", wpDoc.getDate("bis"));
                     wpMap.put("mandatsart", wpDoc.getString("mandatsart"));
-
+                    // Extract and add more nested fields from 'wpDoc' as needed
                     wahlperiodenList.add(wpMap);
                 }
             }
             abgeordneteMap.put("wahlperioden", wahlperiodenList);
-
-            List<Document> bilderList = doc.getList("Bilder", Document.class, Collections.emptyList());
-            if (!bilderList.isEmpty()) {
-
-                Document primaryImage = bilderList.get(0);
-                String imageUrl = primaryImage.getString("url");
-                abgeordneteMap.put("imageUrl", imageUrl);
-            }
 
             abgeordneteData.add(abgeordneteMap);
         }
@@ -912,13 +807,13 @@ public class RestHandler implements RestHandlerInterface {
 
     @Override
     public List<Map<String, Object>> getReden() {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
 
         Bson projectionFields = Projections.fields(
                 Projections.include("ID", "Text", "Sentences", "NamedEntities")
         );
 
-        FindIterable<Document> documents = collection.find().projection(projectionFields).limit(1000);
+        FindIterable<Document> documents = collection.find().projection(projectionFields);
         List<Map<String, Object>> speechesData = new ArrayList<>();
 
         for (Document doc : documents) {
@@ -947,66 +842,27 @@ public class RestHandler implements RestHandlerInterface {
         return speechesData;
     }
 
-    /**
-     * Ermittelt die Anzahl der Reden pro Sprecher und lädt das zugehörige Bild des Sprechers.
-     *
-     * Diese Methode aggregiert Daten aus der Sammlung der Reden und verknüpft sie mit Bildern der Sprecher
-     * aus der Sammlung der Abgeordneten, basierend auf deren ID.
-     *
-     * @return Eine Map, die jedem Sprecher (über ihre ID) ein weiteres Map-Objekt zuordnet, das die Anzahl der Reden und den Bild-URL enthält.
-     */
-    public Map<String, Map<String, Object>> fetchSpeechCountBySpeakerAndImage() {
-        MongoCollection<Document> redenCollection = dataManager.getDatabase().getCollection("Reden");
-        MongoCollection<Document> abgeordneteCollection = dataManager.getDatabase().getCollection("Abgeordnete");
-
-        AggregateIterable<Document> aggregatedReden = redenCollection.aggregate(Arrays.asList(
-                Aggregates.group("$RednerID", Accumulators.sum("count", 1))
-        ));
-
-        Map<String, Map<String, Object>> speechCountAndImageMap = new HashMap<>();
-
-        aggregatedReden.forEach((Consumer<? super Document>) doc -> {
-            String rednerId = doc.getString("_id");
-
-            Number count = (Number) doc.get("count");
-            long countValue = count.longValue();
-
-            Document abgeordneteDoc = abgeordneteCollection.find(Filters.eq("ID", rednerId)).first();
-
-            String imageUrl = null;
-
-            if (abgeordneteDoc != null) {
-                List<Document> bilderList = abgeordneteDoc.getList("Bilder", Document.class, Collections.emptyList());
-                if (!bilderList.isEmpty()) {
-                    Document primaryImage = bilderList.get(0);
-                    imageUrl = primaryImage.getString("url");
-                }
-            }
-
-            Map<String, Object> details = new HashMap<>();
-            details.put("count", countValue);
-            details.put("imageUrl", imageUrl);
-            speechCountAndImageMap.put(rednerId, details);
+    public Map<String, Long> fetchSpeechCountBySpeaker() {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Reden");
+        Map<String, Long> speechCount = new HashMap<>();
+        collection.aggregate(
+                Arrays.asList(
+                        Aggregates.group("$RednerID", Accumulators.sum("count", 1))
+                )
+        ).forEach((Consumer<? super Document>) doc -> {
+            Number count = (Number) doc.get("count"); // Retrieve count as Number
+            speechCount.put(doc.getString("_id"), count.longValue()); // Convert to Long and use as the count
         });
-
-        return speechCountAndImageMap;
+        return speechCount;
     }
 
-    /**
-     * Ruft benannte Entitäten aus der Datenbank basierend auf einer Liste von Rede-IDs ab.
-     *
-     * Kann verwendet werden, um benannte Entitäten aus spezifischen Reden zu extrahieren, die für weitere Analysen oder Visualisierungen benötigt werden.
-     *
-     * @param speechIds Eine optionale Liste von Rede-IDs, für die benannte Entitäten abgerufen werden sollen. Kann null sein, um Entitäten aus allen Reden zu erhalten.
-     * @return Eine Liste von Maps, wobei jede Map die ID einer Rede und die zugehörigen benannten Entitäten enthält.
-     */
     public List<Map<String, Object>> fetchNamedEntitiesFromDB(@Nullable List<String> speechIds) {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
 
         Bson filter = speechIds == null ? new Document() : Filters.in("ID", speechIds);
         Bson projectionFields = Projections.fields(Projections.include("ID", "NamedEntities"));
 
-        FindIterable<Document> documents = collection.find(filter).projection(projectionFields).limit(1000);
+        FindIterable<Document> documents = collection.find(filter).projection(projectionFields);
         List<Map<String, Object>> namedEntitiesData = new ArrayList<>();
 
         for (Document doc : documents) {
@@ -1022,21 +878,13 @@ public class RestHandler implements RestHandlerInterface {
         return namedEntitiesData;
     }
 
-    /**
-     * Ruft Sentiment-Werte aus der Datenbank basierend auf einer Liste von Rede-IDs ab.
-     *
-     * Diese Methode ermöglicht die Analyse von Stimmungen in spezifischen Reden, was nützlich für die Untersuchung der emotionalen Ausrichtung der Inhalte sein kann.
-     *
-     * @param speechIds Eine optionale Liste von Rede-IDs, für die Sentiment-Werte abgerufen werden sollen. Kann null sein, um Sentiments aus allen Reden zu erhalten.
-     * @return Eine Liste von Maps, jede Map enthält die ID einer Rede und die zugehörigen Sentiment-Werte für die Sätze dieser Rede.
-     */
     public List<Map<String, Object>> fetchSentimentsFromDB(@Nullable List<String> speechIds) {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("AbramiData");
 
         Bson filter = speechIds == null ? new Document() : Filters.in("ID", speechIds);
         Bson projectionFields = Projections.fields(Projections.include("ID", "Sentences.Sentiment"));
 
-        FindIterable<Document> documents = collection.find(filter).projection(projectionFields).limit(1000);
+        FindIterable<Document> documents = collection.find(filter).projection(projectionFields);
         List<Map<String, Object>> sentimentsData = new ArrayList<>();
 
         for (Document doc : documents) {
@@ -1065,18 +913,10 @@ public class RestHandler implements RestHandlerInterface {
         return sentimentsData;
     }
 
-    /**
-     * Ermittelt die Anzahl der Reden innerhalb eines bestimmten Datumsbereichs.
-     *
-     * Diese Methode ist hilfreich, um Trends oder Muster in der Häufigkeit parlamentarischer Reden über die Zeit zu identifizieren.
-     *
-     * @param startDate Das Startdatum des Zeitbereichs im Format YYYY-MM-DD.
-     * @param endDate Das Enddatum des Zeitbereichs im Format YYYY-MM-DD.
-     * @return Eine Map, die jedem Sprecher die Anzahl der Reden im angegebenen Zeitraum zuordnet.
-     */
     public Map<String, Long> fetchSpeechCountByDate(String startDate, String endDate) {
         MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Reden");
 
+        // Convert startDate and endDate from String to Date
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         LocalDate startLocalDate = LocalDate.parse(startDate, formatter);
         LocalDate endLocalDate = LocalDate.parse(endDate, formatter).plusDays(1);
@@ -1113,88 +953,71 @@ public class RestHandler implements RestHandlerInterface {
         return speechCountBySpeaker;
     }
 
-    /**
-     * Retrieves counts of Part-of-Speech (POS) tags from the database.
-     *
-     * This method performs an aggregation on the 'nlp_abrami_data_new' collection to count the occurrences of each unique POS tag. It is useful for analyzing the distribution of POS tags within the dataset.
-     *
-     * The aggregation pipeline limits the results to 1000 documents, unwinds the array of POS data, groups the data by POS tags while summing their occurrences, and sorts the result by POS tag in ascending order.
-     *
-     * @return A list of documents where each document contains a POS tag and its count.
-     */
-    public List<Document> fetchPOSData() {
-        MongoCollection<Document> POSCollection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
-        AggregateIterable<Document> posCounts = POSCollection.aggregate(
-                Arrays.asList(
-                        Aggregates.limit(1000),
-                        Aggregates.unwind("$POSData"),
-                        Aggregates.group("$POSData.POS", Accumulators.sum("count", 1)),
-                        Aggregates.sort(Sorts.ascending("_id"))
-                )
-        );
-        List<Document> result = new ArrayList<>();
-        posCounts.into(result);
-        return result;
-    }
-
-    /**
-     * Fetches category data structured for visualization in a sunburst chart.
-     *
-     * This method queries the 'nlp_abrami_data_new' collection to retrieve documents, extracting and structuring category data along with associated words and scores. The data is formatted to fit a hierarchical structure suitable for a sunburst chart visualization, with categories and subcategories represented as nested elements.
-     *
-     * The hierarchy starts with a root node, under which each unique category forms a branch. Each category contains child nodes representing words associated with that category, along with their respective scores.
-     *
-     * The method processes up to 10 documents, splits category strings to separate the category name from the score, and organizes words under their corresponding category.
-     *
-     * @return A JSON string representing the hierarchical structure of categories, subcategories (words), and their scores, ready for visualization in a sunburst chart.
-     */
-    public String fetchCategoryDataForSunburst() {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
-
-        FindIterable<Document> documents = collection.find().limit(10);
-
-        Map<String, Object> root = new HashMap<>();
-        root.put("name", "Root");
-        List<Map<String, Object>> categoriesList = new ArrayList<>();
-
-        for (Document doc : documents) {
-            List<Document> categoryCoveredData = doc.getList("CategoryCoveredData", Document.class);
-            for (Document categoryData : categoryCoveredData) {
-                String category = categoryData.getString("Category");
-
-                String[] parts = category.split(" \\(Score: ");
-                String categoryName = parts[0];
-                double score = parts.length > 1 ? Double.parseDouble(parts[1].replace(")", "")) : 0;
-                String word = categoryData.getString("Word");
-
-                Map<String, Object> categoryNode = categoriesList.stream()
-                        .filter(m -> categoryName.equals(m.get("name")))
-                        .findFirst()
-                        .orElseGet(() -> {
-                            Map<String, Object> newCategoryNode = new HashMap<>();
-                            newCategoryNode.put("name", categoryName);
-                            newCategoryNode.put("children", new ArrayList<>());
-                            categoriesList.add(newCategoryNode);
-                            return newCategoryNode;
-                        });
-
-                List<Map<String, Object>> children = (List<Map<String, Object>>) categoryNode.get("children");
-                Map<String, Object> wordNode = new HashMap<>();
-                wordNode.put("name", word);
-                wordNode.put("size", score);
-                children.add(wordNode);
-            }
-        }
-
-        root.put("children", categoriesList);
-
-        Gson gson = new Gson();
-        return gson.toJson(root);
-    }
-
     @Override
     public List<Map<String, Object>> getNLP() {
         return null;
     }
 
+    public List<Map<String, Object>> fetchUnsereReden() {
+        MongoCollection redenCollection = dataManager.getDatabase().getCollection("Reden");
+        FindIterable<Document> redenDocs = redenCollection.find();
+        List<Map<String, Object>> redenList = new ArrayList<>();
+
+        for (Document redeDoc : redenDocs) {
+            RedeImpl rede = new RedeImpl(redeDoc);
+            Map<String, Object> redeMap = new HashMap<>();
+            redeMap.put(rede.getId(), rede);
+            redenList.add(redeMap);
+        }
+
+        return redenList;
+    }
+
+    /**
+     * Konvertiert docs aus der db in SItzungsinstanzen mit den relevanten Parametern
+     * @param sitzungenDocList Sitzungsdocs aus db
+     * @return Liste der Instanzen
+     */
+    public List<SitzungImpl> convertDocToSitzung(List<Document> sitzungenDocList) {
+        List<SitzungImpl> sitzungenList = new ArrayList<>();
+        for (Document sitzungDoc : sitzungenDocList) {
+            SitzungImpl sitzung = new SitzungImpl();
+            sitzung.setiSitzungsnummer(sitzungDoc.getInteger("sitzungsNr"));
+            sitzung.setiWahlperiode(sitzungDoc.getInteger("wahlPeriode"));
+            sitzungenList.add(sitzung);
+        }
+        return sitzungenList;
+    }
+
+    /**
+     * Konvertiert die Rede Docs aus der DB zu einer Instanz fürs frontend
+     * @param redenDocList Rededocs aus db
+     * @return Liste von Redeinstanzen
+     */
+    public List<RedeImpl> convertDocsToRede(List<Document> redenDocList) {
+        List<RedeImpl> redeList = new ArrayList<>();
+        for (Document redeDoc : redenDocList) {
+            RedeImpl rede = new RedeImpl(redeDoc);
+            redeList.add(rede);
+        }
+        return redeList;
+    }
+
+    /**
+     * Matcht den entsprechenden Satz aus der nlpSentence Liste und gibt das Sentiment
+     *
+     * @param sentence gesuchter Sentence
+     * @param nlpSentences Sentimentliste
+     * @return Map mit Satz und Sentiment
+     */
+    private Map<String, Object> matchNLPSentence (String sentence, List<Map<String, Object>> nlpSentences) {
+        Map<String, Object> matchingSentence = null;
+        for (Map<String, Object> nlpSentence : nlpSentences) {
+            if (sentence.equals(nlpSentence.get("Sentence"))) {
+                matchingSentence = nlpSentence;
+                break;
+            }
+        }
+        return matchingSentence;
+    }
 }

@@ -23,11 +23,10 @@ public class MongoDBConnectionHandler {
     public MongoCollection<Document> redeCollection;
     public MongoCollection<Document> nlpCollection;
     public MongoCollection<Document> tagesordnungenCollection;
-    public MongoCollection<Document> sitzungCollection;
+    public MongoCollection<Document> sitzungenCollection;
     public MongoCollection<Document> kommentareCollection;
     public MongoCollection<Document> userCollection;
     public MongoCollection<Document> abramiDataCollection;
-    public MongoCollection<Document> nlpAbramiDataNewCollection;
     private MongoClient mongoClient;
     private MongoDatabase database;
 
@@ -59,13 +58,11 @@ public class MongoDBConnectionHandler {
             this.abgeordneteCollection = database.getCollection("Abgeordnete");
             this.redeCollection = database.getCollection("Reden");
             this.nlpCollection = database.getCollection("NLPResults");
-            this.tagesordnungenCollection = database.getCollection("Tagesordnungspunkte");
-            this.sitzungCollection = database.getCollection("Sitzungen");
+            this.tagesordnungenCollection = database.getCollection("Tagesordnungen");
+            this.sitzungenCollection = database.getCollection("Sitzungen");
             this.kommentareCollection = database.getCollection("Kommentare");
             this.userCollection = database.getCollection("users");
             this.abramiDataCollection = database.getCollection("AbramiData");
-            this.sitzungCollection = database.getCollection("Sitzungen");
-            this.nlpAbramiDataNewCollection = database.getCollection("nlp_abrami_data_new");
 
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -130,9 +127,9 @@ public class MongoDBConnectionHandler {
     }
 
     /**
+     * @author Abrorkhon Azimov
      * Ruft die Collection von Benutzerdokumenten aus der MongoDB.
      * Diese Methode gibt die Collection zurück, die die Benutzerdaten enthält.
-     * @author Abrorkhon Azimov
      *
      * @return Die MongoCollection von Benutzerdokumenten.
      */
@@ -152,18 +149,9 @@ public class MongoDBConnectionHandler {
     /**
      * Getter für die SitzungenCollection
      *
-     * @return SitzungenCollection
+     * @return Sitzungencollection
      */
     public MongoCollection<Document> getSitzungenCollection() {
-        return  this.sitzungCollection;
-    }
-
-    /**
-     * Getter für die nlpAbramiDataNewCollection
-     *
-     * @return nlpAbramiDataNewCollection
-     */
-    public MongoCollection<Document> getNlpAbramiDataNewCollection() {
-        return  this.nlpAbramiDataNewCollection;
+        return this.sitzungenCollection;
     }
 }
