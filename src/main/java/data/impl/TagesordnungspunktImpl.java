@@ -3,7 +3,6 @@ package data.impl;
 import data.api.TagesordnungspunktInterface;
 import org.bson.Document;
 
-import java.sql.Time;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,8 +19,6 @@ public class TagesordnungspunktImpl implements TagesordnungspunktInterface {
     private List<RedeImpl> pRedeListe = new ArrayList<>(0);
     private SitzungImpl pSitzung = null;
     private String sUniqueName = "";
-    private List<String> pRedenStringList = new ArrayList<>(0);
-
 
     //Constructor
     /**
@@ -37,17 +34,6 @@ public class TagesordnungspunktImpl implements TagesordnungspunktInterface {
         this.pRedeListe = redeListe;
         this.sUniqueName = sUniqueName;
         this.pSitzung = pSitzung;
-    }
-
-    /**
-     * Constructs an object for TagesordnungspunktImpl from a Document object.
-     *
-     * @param doc The Document object containing the infos.
-     */
-    public TagesordnungspunktImpl(Document doc) {
-        this.eintrag = doc.getString("eintrag");
-        this.sUniqueName = doc.getString("uniqueID");
-        this.pRedenStringList = doc.getList("reden", String.class);
     }
 
     //methods
@@ -102,20 +88,5 @@ public class TagesordnungspunktImpl implements TagesordnungspunktInterface {
     @Override
     public void setEintrag(String eintrag) {
         this.eintrag = eintrag;
-    }
-
-    /**
-     * Gets the Reden as a List of Strings.
-     * @return A List of Strings for the Reden.
-     */
-    public List<String> getpRedenStringList(){
-        return this.pRedenStringList;
-    }
-
-    /**
-     * Sets the List of Reden for this Tagesordnungspunkt.
-     */
-    public void setpRedeListe(List<RedeImpl> pRedeListe){
-        this.pRedeListe = pRedeListe;
     }
 }
