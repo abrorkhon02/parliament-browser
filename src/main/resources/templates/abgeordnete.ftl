@@ -54,6 +54,7 @@
         }
 
         .collapsible {
+            padding:1rem;
             margin-left: 20px;
             cursor: pointer;
             background: none;

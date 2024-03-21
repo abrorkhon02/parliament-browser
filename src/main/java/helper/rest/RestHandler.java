@@ -1012,13 +1012,10 @@ public class RestHandler implements RestHandlerInterface {
         if (searchQuery == null || searchQuery.trim().isEmpty()) {
             return Collections.emptyList();
         }
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
 
         MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Reden");
         Bson textSearch = Filters.text("\"" + searchQuery.trim() + "\"");
         FindIterable<Document> documents = collection.find(textSearch).projection(Projections.include("ID", "Text"));
-
-        FindIterable<Document> documents = collection.find(filter).projection(projectionFields).limit(1000);
         List<Map<String, Object>> searchResults = new ArrayList<>();
         for (Document doc : documents) {
             Map<String, Object> speechMap = new HashMap<>();
