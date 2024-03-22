@@ -45,6 +45,12 @@ public class SitzungImpl implements SitzungInterface {
     }
 
     /**
+     * Secondary Constructor für die Konvertierung vom DB Doc
+     */
+    public SitzungImpl() {
+    }
+
+    /**
      * Constructs an object for SitzungImpl from a Document object.
      *
      * @param doc The Document object containing the infos.
@@ -115,6 +121,24 @@ public class SitzungImpl implements SitzungInterface {
     }
 
     /**
+     * Setter für die Sitzungsnummer
+     *
+     * @param sitzungsnummer Sitzungsnummer
+     */
+    public void setiSitzungsnummer(Integer sitzungsnummer) {
+        this.iSitzungsnummer = sitzungsnummer;
+    }
+
+    /**
+     * Setter für die Wahlperiode
+     *
+     * @param wahlperiode Wahlperiode
+     */
+    public void setiWahlperiode(Integer wahlperiode) {
+        this.iWahlperiode = wahlperiode;
+    }
+
+    /**
      * Gets the Tagesordnungen as a List of Strings.
      * @return A List of Strings for the Tagesordnungen.
      */
@@ -133,5 +157,4 @@ public class SitzungImpl implements SitzungInterface {
                 .map(s -> s.substring(s.lastIndexOf("_") + 1))
                 .collect(Collectors.toList());
     }
-
 }
