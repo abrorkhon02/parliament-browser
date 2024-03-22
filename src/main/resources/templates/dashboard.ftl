@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -130,6 +131,9 @@
 
 </body>
 <script>
+    /**
+     * @author Kai Zhang
+     * */
     function hideAllExceptSunburst() {
         document.querySelectorAll('.section').forEach(function(section) {
             if (section.id !== 'date-selector') {
@@ -180,13 +184,25 @@
     });
 
     function updateSunburst(startDate, endDate) {
-        console.log("Updating Sunburst diagram for range:" + startDate + "to" + endDate);
+        fetch('/categoryByDate?start=' + startDate + '&end=' + endDate)
+            .then(response => response.json())
+            .then(data => {
+                const newData = JSON.parse(data);
+                d3.select('#sunburst svg').remove();
+                drawSunburstChart(newData);
+            })
+            .catch(error => console.error('Error fetching sunburst data:', error));
     }
 
     function updateBarChart1(startDate, endDate) {
-        console.log("Updating BarChart1 diagram for range:" + startDate + "to" + endDate);
+        fetch('/posByDate?start=' + startDate + '&end=' + endDate)
+            .then(response => response.json())
+            .then(data => {
+                d3.select('#bar-chart-POS svg').remove();
+                drawBarChart(data);
+            })
+            .catch(error => console.error('Error fetching POS data:', error));
     }
-
     function updateRadarChart(startDate, endDate) {
         const url = "/sentimentsByDate?start=" + startDate + "&end=" + endDate;
 
@@ -262,8 +278,6 @@
 
     let sunburstData = JSON.parse(${categoryDataJson});
 
-    // Your drawSunburstChart function goes here
-
     function drawSunburstChart(data) {
         const width = 600;
         const height = 600;
@@ -293,7 +307,6 @@
             .innerRadius(d => d.y0)
             .outerRadius(d => d.y1);
 
-        // Create a tooltip div
         const tooltip = d3.select("body").append("div")
             .attr("class", "tooltip")
             .style("opacity", 0);
@@ -307,7 +320,7 @@
                 return color(d.data.name);
             })
             .attr('stroke', 'white')
-            // Mouseover event to show the tooltip
+
             .on('mouseover', function(event, d) {
                 tooltip.transition()
                     .duration(200)
@@ -316,12 +329,12 @@
                     .style("left", (event.pageX) + "px")
                     .style("top", (event.pageY - 28) + "px");
             })
-            // Mousemove event to make the tooltip follow the cursor
+
             .on('mousemove', function(event) {
                 tooltip.style("left", (event.pageX) + "px")
                     .style("top", (event.pageY - 28) + "px");
             })
-            // Mouseout event to hide the tooltip
+
             .on('mouseout', function() {
                 tooltip.transition()
                     .duration(500)
@@ -340,29 +353,24 @@
             width = 1200 - margin.left - margin.right,
             height = 600 - margin.top - margin.bottom;
 
-        // Create SVG container
         const svg = d3.select("#bar-chart-POS").append("svg")
             .attr("width", width + margin.left + margin.right)
             .attr("height", height + margin.top + margin.bottom)
             .append("g")
             .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
 
-        // Create x scale
         const x = d3.scaleLinear()
             .domain([0, d3.max(data, d => d.count)])
             .range([0, width]);
 
-        // Create y scale
         const y = d3.scaleBand()
             .range([0, height])
             .domain(data.map(d => d._id))
             .padding(0.1);
 
-        // Append y-axis
         svg.append("g")
             .call(d3.axisLeft(y));
 
-        // Append bars and add hover effects
         svg.selectAll("rect")
             .data(data)
             .enter().append("rect")
@@ -372,19 +380,17 @@
             .attr("height", y.bandwidth())
             .attr("fill", "#69b3a2")
             .on("mouseover", function(event, d) {
-                d3.select(this).attr("fill", "#31708E"); // Change color on hover
+                d3.select(this).attr("fill", "#31708E");
 
-                // Show tooltip with count on hover
                 d3.select(".tooltip")
                     .style("opacity", 1)
-                    .html("Count: " + d.count) // Using string concatenation for tooltip content
+                    .html("Count: " + d.count)
                     .style("left", (event.pageX + 10) + "px")
                     .style("top", (event.pageY - 10) + "px");
             })
             .on("mouseout", function() {
-                d3.select(this).attr("fill", "#69b3a2"); // Reset color when not hovering
+                d3.select(this).attr("fill", "#69b3a2");
 
-                // Hide the tooltip when not hovering
                 d3.select(".tooltip").style("opacity", 0);
             });
 
@@ -498,7 +504,7 @@
                 tooltip.transition().duration(200).style("opacity", 1);
                 let tooltipHtml = "Values:<br/>";
                 d.forEach(data => {
-                    const percentage = ((data.value / totalSum) * 100).toFixed(2); // Calculate percentage
+                    const percentage = ((data.value / totalSum) * 100).toFixed(2);
                     tooltipHtml += data.axis + ": " + percentage + "%<br/>";
                 });
                 tooltip.html(tooltipHtml)

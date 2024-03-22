@@ -56,7 +56,6 @@ import static spark.Spark.*;
 
 public class RestHandler implements RestHandlerInterface {
 
-
     private static final Gson gson = new Gson();
     private static Configuration cf = Configuration.getDefaultConfiguration();
     private MongoDBDataManager dataManager;
@@ -83,6 +82,9 @@ public class RestHandler implements RestHandlerInterface {
 
     @Override
     public void setupFreeMarker() throws Exception {
+        /**
+         * @author Kai Zhang
+         * */
         cf.setDirectoryForTemplateLoading(new File("src/main/resources/templates/"));
 
         Spark.redirect.get("/", "/login");
@@ -92,20 +94,25 @@ public class RestHandler implements RestHandlerInterface {
             return getModelAndViewWithSession(model, req, "index.ftl");
         }, new FreeMarkerEngine(cf));
 
+        /**
+         * @author Kai Zhang
+         * */
         Spark.get("/dashboard", "text/html", (req, res) -> {
 
-            Map<String, Object> attributes = new HashMap<>();
             Map<String, Object> model = new HashMap<>();
             model.put("speechDataJson", gson.toJson(fetchSpeechCountBySpeakerAndImage()));
-            model.put("sentimentDataJson", gson.toJson(fetchSentimentsFromDB(null)));
-            model.put("namedEntitiesDataJson", gson.toJson(fetchNamedEntitiesFromDB(null)));
-            model.put("posDataJson", gson.toJson(fetchPOSData()));
-            model.put("categoryDataJson",gson.toJson(fetchCategoryDataForSunburst()));
+            model.put("sentimentDataJson", gson.toJson(fetchSentimentsFromDB(null, null)));
+            model.put("namedEntitiesDataJson", gson.toJson(fetchNamedEntitiesFromDB(null, null)));
+            model.put("posDataJson", gson.toJson(fetchPOSData(null, null)));
+            model.put("categoryDataJson",gson.toJson(fetchCategoryDataForSunburst(null, null)));
 
             System.out.println(gson.toJson(fetchCategoryDataForSunburst()));
             return getModelAndViewWithSession(model, req, "dashboard.ftl");
         }, new FreeMarkerEngine(cf));
 
+        /**
+         * @author Kai Zhang
+         * */
         get("/speechesByDate", (req, res) -> {
             String startDate = req.queryParams("start");
             String endDate = req.queryParams("end");
@@ -115,30 +122,61 @@ public class RestHandler implements RestHandlerInterface {
             return gson.toJson(speechesData);
         });
 
+        /**
+         * @author Kai Zhang
+         * */
         get("/sentimentsByDate", (req, res) -> {
             String startDate = req.queryParams("start");
             String endDate = req.queryParams("end");
-            Map<String, Long> speechesByDate = fetchSpeechCountByDate(startDate, endDate);
-            List<String> speechIds = new ArrayList<>(speechesByDate.keySet());
 
-            List<Map<String, Object>> radarChartData = fetchSentimentsFromDB(speechIds);
+            List<Map<String, Object>> radarChartData = fetchSentimentsFromDB(startDate, endDate);
             res.type("application/json");
 
             return gson.toJson(radarChartData);
         });
 
+        /**
+         * @author Kai Zhang
+         * */
         get("/namedEntitiesByDate", (req, res) -> {
             String startDate = req.queryParams("start");
             String endDate = req.queryParams("end");
-            Map<String, Long> speechesByDate = fetchSpeechCountByDate(startDate, endDate);
-            List<String> speechIds = new ArrayList<>(speechesByDate.keySet());
 
-            List<Map<String, Object>> bubbleChartData = fetchNamedEntitiesFromDB(speechIds);
+            List<Map<String, Object>> bubbleChartData = fetchNamedEntitiesFromDB(startDate, endDate);
             res.type("application/json");
 
             return gson.toJson(bubbleChartData);
         });
 
+        /**
+         * @author Kai Zhang
+         * */
+        get("/posByDate", (req, res) -> {
+            String startDate = req.queryParams("start");
+            String endDate = req.queryParams("end");
+
+            List<Document> posChartData = fetchPOSData(startDate, endDate);
+            res.type("application/json");
+
+            return gson.toJson(posChartData);
+        });
+
+        /**
+         * @author Kai Zhang
+         * */
+        get("/categoryByDate", (req, res) -> {
+            String startDate = req.queryParams("start");
+            String endDate = req.queryParams("end");
+
+            String categoryChartData = fetchCategoryDataForSunburst(startDate, endDate);
+            res.type("application/json");
+
+            return gson.toJson(categoryChartData);
+        });
+
+        /**
+         * @author Kai Zhang
+         * */
         Spark.get("/abgeordnete", "text/html", (req, res) -> {
             int page = 1;
             int limit = 10;
@@ -164,6 +202,9 @@ public class RestHandler implements RestHandlerInterface {
             return getModelAndViewWithSession(model, req, "abgeordnete.ftl");
         }, new FreeMarkerEngine(cf));
 
+        /**
+         * @author Kai Zhang
+         * */
         get("/abgeordneteData", (req, res) -> {
             int page = 1;
             int limit = 10;
@@ -1004,6 +1045,7 @@ public class RestHandler implements RestHandlerInterface {
      * Diese Methode aggregiert Daten aus der Sammlung der Reden und verknüpft sie mit Bildern der Sprecher
      * aus der Sammlung der Abgeordneten, basierend auf deren ID.
      *
+     * @author Kai Zhang
      * @return Eine Map, die jedem Sprecher (über ihre ID) ein weiteres Map-Objekt zuordnet, das die Anzahl der Reden und den Bild-URL enthält.
      */
     public Map<String, Map<String, Object>> fetchSpeechCountBySpeakerAndImage() {
@@ -1044,20 +1086,37 @@ public class RestHandler implements RestHandlerInterface {
     }
 
     /**
-     * Ruft benannte Entitäten aus der Datenbank basierend auf einer Liste von Rede-IDs ab.
+     * Fetches named entities from speeches within a specified date range.
      *
-     * Kann verwendet werden, um benannte Entitäten aus spezifischen Reden zu extrahieren, die für weitere Analysen oder Visualisierungen benötigt werden.
+     * This method is designed for extracting and analyzing named entities (e.g., persons, locations, organizations) from parliamentary speeches. It facilitates understanding the focus of discussions and identifying key subjects mentioned over selected periods.
      *
-     * @param speechIds Eine optionale Liste von Rede-IDs, für die benannte Entitäten abgerufen werden sollen. Kann null sein, um Entitäten aus allen Reden zu erhalten.
-     * @return Eine Liste von Maps, wobei jede Map die ID einer Rede und die zugehörigen benannten Entitäten enthält.
+     * @author Kai Zhang
+     * @param startDate The start date of the period in the format YYYY-MM-DD. If null or empty, the filter is not applied.
+     * @param endDate The end date of the period in the format YYYY-MM-DD. If null or empty, the filter is not applied.
+     * @return A list of maps, each map represents a speech identified by its ID, including a list of named entities recognized within the speech.
      */
-    public List<Map<String, Object>> fetchNamedEntitiesFromDB(@Nullable List<String> speechIds) {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
+    public List<Map<String, Object>> fetchNamedEntitiesFromDB(@Nullable String startDate, @Nullable String endDate) {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("RedenIncudingNLPAbramiDataNew");
 
-        Bson filter = speechIds == null ? new Document() : Filters.in("ID", speechIds);
+        List<Bson> filters = new ArrayList<>();
+        filters.add(Filters.exists("NamedEntities", true)); // Ensure NamedEntities exists
+
+        if (startDate != null && !startDate.isEmpty() && endDate != null && !endDate.isEmpty()) {
+            // Date filter construction
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+            LocalDate startLocalDate = LocalDate.parse(startDate, formatter);
+            LocalDate endLocalDate = LocalDate.parse(endDate, formatter);
+            Date start = Date.from(startLocalDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+            Date end = Date.from(endLocalDate.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant());
+
+            filters.add(Filters.and(Filters.gte("Datum", start), Filters.lt("Datum", end)));
+        }
+
+        Bson dateFilter = filters.size() > 1 ? Filters.and(filters) : filters.get(0); // Combine filters using AND if necessary
+
         Bson projectionFields = Projections.fields(Projections.include("ID", "NamedEntities"));
+        FindIterable<Document> documents = collection.find(dateFilter).projection(projectionFields);
 
-        FindIterable<Document> documents = collection.find(filter).projection(projectionFields).limit(1000);
         List<Map<String, Object>> namedEntitiesData = new ArrayList<>();
 
         for (Document doc : documents) {
@@ -1074,20 +1133,37 @@ public class RestHandler implements RestHandlerInterface {
     }
 
     /**
-     * Ruft Sentiment-Werte aus der Datenbank basierend auf einer Liste von Rede-IDs ab.
+     * Retrieves sentiment analysis results for sentences within speeches made in a specified date range.
      *
-     * Diese Methode ermöglicht die Analyse von Stimmungen in spezifischen Reden, was nützlich für die Untersuchung der emotionalen Ausrichtung der Inhalte sein kann.
+     * This method is crucial for sentiment analysis, offering insights into the emotional tone of parliamentary speeches. By fetching sentiment scores for sentences, it supports the evaluation of the overall sentiment trend across different time periods.
      *
-     * @param speechIds Eine optionale Liste von Rede-IDs, für die Sentiment-Werte abgerufen werden sollen. Kann null sein, um Sentiments aus allen Reden zu erhalten.
-     * @return Eine Liste von Maps, jede Map enthält die ID einer Rede und die zugehörigen Sentiment-Werte für die Sätze dieser Rede.
+     * @author Kai Zhang
+     * @param startDate The start date of the period in the format YYYY-MM-DD. If null or empty, the filter is not applied.
+     * @param endDate The end date of the period in the format YYYY-MM-DD. If null or empty, the filter is not applied.
+     * @return A list of maps, each representing a speech with its ID and a list of sentences with associated sentiment scores.
      */
-    public List<Map<String, Object>> fetchSentimentsFromDB(@Nullable List<String> speechIds) {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
+    public List<Map<String, Object>> fetchSentimentsFromDB(@Nullable String startDate, @Nullable String endDate) {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("RedenIncudingNLPAbramiDataNew");
 
-        Bson filter = speechIds == null ? new Document() : Filters.in("ID", speechIds);
+        List<Bson> filters = new ArrayList<>();
+        filters.add(Filters.elemMatch("Sentences", Filters.exists("Sentiment", true))); // Ensure Sentiment exists within Sentences
+
+        if (startDate != null && !startDate.isEmpty() && endDate != null && !endDate.isEmpty()) {
+            // Date filter construction
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+            LocalDate startLocalDate = LocalDate.parse(startDate, formatter);
+            LocalDate endLocalDate = LocalDate.parse(endDate, formatter);
+            Date start = Date.from(startLocalDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+            Date end = Date.from(endLocalDate.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant());
+
+            filters.add(Filters.and(Filters.gte("Datum", start), Filters.lt("Datum", end)));
+        }
+
+        Bson filter = filters.size() > 1 ? Filters.and(filters) : filters.get(0); // Combine filters using AND if necessary
+
         Bson projectionFields = Projections.fields(Projections.include("ID", "Sentences.Sentiment"));
+        FindIterable<Document> documents = collection.find(filter).projection(projectionFields);
 
-        FindIterable<Document> documents = collection.find(filter).projection(projectionFields).limit(1000);
         List<Map<String, Object>> sentimentsData = new ArrayList<>();
 
         for (Document doc : documents) {
@@ -1095,15 +1171,13 @@ public class RestHandler implements RestHandlerInterface {
             List<Document> sentences = doc.getList("Sentences", Document.class);
 
             List<Map<String, Object>> sentencesWithSentiment = new ArrayList<>();
-            if (sentences != null) {
-                for (Document sentenceDoc : sentences) {
-                    Map<String, Object> sentenceMap = new HashMap<>();
-                    String sentiment = sentenceDoc.getString("Sentiment");
-                    if (sentiment != null) { // Check for null to avoid NPE
-                        sentenceMap.put("Sentence", sentenceDoc.getString("Sentence"));
-                        sentenceMap.put("Sentiment", sentiment);
-                        sentencesWithSentiment.add(sentenceMap);
-                    }
+            for (Document sentenceDoc : sentences) {
+                Map<String, Object> sentenceMap = new HashMap<>();
+                String sentiment = sentenceDoc.getString("Sentiment");
+                if (sentiment != null) { // Avoid NPE
+                    sentenceMap.put("Sentence", sentenceDoc.getString("Sentence"));
+                    sentenceMap.put("Sentiment", sentiment);
+                    sentencesWithSentiment.add(sentenceMap);
                 }
             }
 
@@ -1121,6 +1195,7 @@ public class RestHandler implements RestHandlerInterface {
      *
      * Diese Methode ist hilfreich, um Trends oder Muster in der Häufigkeit parlamentarischer Reden über die Zeit zu identifizieren.
      *
+     * @author Kai Zhang
      * @param startDate Das Startdatum des Zeitbereichs im Format YYYY-MM-DD.
      * @param endDate Das Enddatum des Zeitbereichs im Format YYYY-MM-DD.
      * @return Eine Map, die jedem Sprecher die Anzahl der Reden im angegebenen Zeitraum zuordnet.
@@ -1165,44 +1240,82 @@ public class RestHandler implements RestHandlerInterface {
     }
 
     /**
-     * Retrieves counts of Part-of-Speech (POS) tags from the database.
+     * Retrieves Parts of Speech (POS) data for speeches within a specified date range.
      *
-     * This method performs an aggregation on the 'nlp_abrami_data_new' collection to count the occurrences of each unique POS tag. It is useful for analyzing the distribution of POS tags within the dataset.
+     * This method is essential for analyzing linguistic patterns in parliamentary speeches by identifying the distribution of parts of speech. It aggregates the count of each POS tag occurring within the specified date range.
      *
-     * The aggregation pipeline limits the results to 1000 documents, unwinds the array of POS data, groups the data by POS tags while summing their occurrences, and sorts the result by POS tag in ascending order.
-     *
-     * @return A list of documents where each document contains a POS tag and its count.
+     * @author Kai Zhang
+     * @param startDate The start date of the period in the format YYYY-MM-DD. If null or empty, the filter is not applied.
+     * @param endDate The end date of the period in the format YYYY-MM-DD. If null or empty, the filter is not applied.
+     * @return A list of Documents, each representing a POS tag with its aggregated count.
      */
-    public List<Document> fetchPOSData() {
-        MongoCollection<Document> POSCollection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
-        AggregateIterable<Document> posCounts = POSCollection.aggregate(
-                Arrays.asList(
-                        Aggregates.limit(1000),
-                        Aggregates.unwind("$POSData"),
-                        Aggregates.group("$POSData.POS", Accumulators.sum("count", 1)),
-                        Aggregates.sort(Sorts.ascending("_id"))
-                )
+    public List<Document> fetchPOSData(@Nullable String startDate, @Nullable String endDate) {
+        MongoCollection<Document> POSCollection = dataManager.getDatabase().getCollection("RedenIncudingNLPAbramiDataNew");
+
+        // List to hold filters including date and existence of POSData
+        List<Bson> filters = new ArrayList<>();
+        filters.add(Filters.exists("POSData", true)); // Ensure POSData exists
+
+        if (startDate != null && !startDate.isEmpty() && endDate != null && !endDate.isEmpty()) {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+            LocalDate startLocalDate = LocalDate.parse(startDate, formatter);
+            LocalDate endLocalDate = LocalDate.parse(endDate, formatter);
+            Date start = Date.from(startLocalDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+            Date end = Date.from(endLocalDate.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant());
+
+            filters.add(Filters.and(Filters.gte("Datum", start), Filters.lt("Datum", end)));
+        }
+
+        Bson dateFilter = filters.size() > 1 ? Filters.and(filters) : filters.get(0); // Combine filters using AND if necessary
+
+        List<Bson> pipeline = Arrays.asList(
+                Aggregates.match(dateFilter), // Use the combined date and existence filter here
+                Aggregates.unwind("$POSData"),
+                Aggregates.group("$POSData.POS", Accumulators.sum("count", 1)),
+                Aggregates.sort(Sorts.ascending("_id"))
         );
+
+        AggregateIterable<Document> posCounts = POSCollection.aggregate(pipeline);
         List<Document> result = new ArrayList<>();
         posCounts.into(result);
         return result;
     }
 
     /**
-     * Fetches category data structured for visualization in a sunburst chart.
+     * Fetches category data for generating a Sunburst visualization, based on the categorized analysis of speeches within a specified date range.
      *
-     * This method queries the 'nlp_abrami_data_new' collection to retrieve documents, extracting and structuring category data along with associated words and scores. The data is formatted to fit a hierarchical structure suitable for a sunburst chart visualization, with categories and subcategories represented as nested elements.
+     * This method processes and organizes speech data into hierarchical categories suitable for Sunburst visualization. It is pivotal for visualizing the distribution of speech content categories over time, highlighting prevalent themes and topics.
      *
-     * The hierarchy starts with a root node, under which each unique category forms a branch. Each category contains child nodes representing words associated with that category, along with their respective scores.
-     *
-     * The method processes up to 10 documents, splits category strings to separate the category name from the score, and organizes words under their corresponding category.
-     *
-     * @return A JSON string representing the hierarchical structure of categories, subcategories (words), and their scores, ready for visualization in a sunburst chart.
+     * @author Kai Zhang
+     * @param startDate The start date of the period in the format YYYY-MM-DD. If null, the filter is not applied.
+     * @param endDate The end date of the period in the format YYYY-MM-DD. If null, the filter is not applied.
+     * @return A JSON string representing the hierarchical structure of categories and their related words, along with the scores indicating the relevance of each category or word.
      */
-    public String fetchCategoryDataForSunburst() {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
+    public String fetchCategoryDataForSunburst(@Nullable String startDate, @Nullable String endDate) {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("RedenIncudingNLPAbramiDataNew");
 
-        FindIterable<Document> documents = collection.find().limit(10);
+        List<Bson> filters = new ArrayList<>();
+
+        // Ensure CategoryCoveredData exists and is not an empty array
+        filters.add(Filters.exists("CategoryCoveredData", true));
+        filters.add(Filters.ne("CategoryCoveredData", Collections.emptyList()));
+
+        if (startDate != null && endDate != null) {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+            LocalDate startLocalDate = LocalDate.parse(startDate, formatter);
+            LocalDate endLocalDate = LocalDate.parse(endDate, formatter).plusDays(1);
+
+            Date start = Date.from(startLocalDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+            Date end = Date.from(endLocalDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+
+            filters.add(Filters.gte("Datum", start));
+            filters.add(Filters.lt("Datum", end));
+        }
+
+        // Combine all filters with an AND operation
+        Bson combinedFilter = Filters.and(filters);
+
+        FindIterable<Document> documents = collection.find(combinedFilter).limit(2);
 
         Map<String, Object> root = new HashMap<>();
         root.put("name", "Root");
