@@ -253,7 +253,10 @@ public class RestHandler implements RestHandlerInterface {
             return getModelAndViewWithSession(model, req, "search.ftl");
         }, new FreeMarkerEngine(cf));
 
-
+        /**
+         * Sparkroute für die Reden
+         * @author Noah Stein
+         */
         Spark.get("/reden", "text/html", (req, res) -> {
             Map<String, Object> attributes = new HashMap<>();
             List<Document> sitzungsDocsList = dataManager.getSitzungen();
@@ -262,6 +265,10 @@ public class RestHandler implements RestHandlerInterface {
             return getModelAndViewWithSession(attributes, req, "reden.ftl");
         }, new FreeMarkerEngine(cf));
 
+        /**
+         * Sparkroute für das Sitzungsdropdown
+         * @author Noah Stein
+         */
         Spark.get("/sitzungen-dropdown", (req, res) -> {
             List<Document> sitzungenDocs;
             List<SitzungImpl> sitzungen;
@@ -277,6 +284,10 @@ public class RestHandler implements RestHandlerInterface {
             return new Gson().toJson(sitzungen);
         });
 
+        /**
+         * Sparkroute für die Reden nach SItzungsnummer
+         * @author Noah Stein
+         */
         Spark.get("/reden/:sitzungsnummer", (req, res) -> {
             String sitzungsnummerParam = req.params(":sitzungsnummer");
             if (sitzungsnummerParam == null || sitzungsnummerParam.isEmpty() || "undefined".equals(sitzungsnummerParam)) {
@@ -290,6 +301,10 @@ public class RestHandler implements RestHandlerInterface {
             return new Gson().toJson(reden);
         });
 
+        /**
+         * Sparkroute für die Reden nach redeID
+         * @author Noah Stein
+         */
         Spark.get("/rede/:redeId", (req, res) -> {
             String redeId = req.params(":redeId");
             Document redeDoc = dataManager.getRedeById(redeId);

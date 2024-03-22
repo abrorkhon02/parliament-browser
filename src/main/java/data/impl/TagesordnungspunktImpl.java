@@ -12,9 +12,8 @@ import java.util.List;
  * @author Noah Stein
  * @author Marius Kurth
  */
-
 public class TagesordnungspunktImpl implements TagesordnungspunktInterface {
-    //attributes
+
     private Integer nummer = 0;
     private String eintrag = "";
     private List<RedeImpl> pRedeListe = new ArrayList<>(0);
@@ -22,15 +21,13 @@ public class TagesordnungspunktImpl implements TagesordnungspunktInterface {
     private String sUniqueName = "";
     private List<String> pRedenStringList = new ArrayList<>(0);
 
-
-    //Constructor
     /**
-     * Constructor for TagesordnungspunktImpl
+     * Konstruktor für die Tagesordnungspunkte
      * @param eintrag
      * @param redeListe
      * @param pSitzung
      * @param sUniqueName
-     *
+     * @author Noah Stein
      */
     public TagesordnungspunktImpl(String eintrag, List<RedeImpl> redeListe, SitzungImpl pSitzung, String sUniqueName) {
         this.eintrag = eintrag;
@@ -40,9 +37,10 @@ public class TagesordnungspunktImpl implements TagesordnungspunktInterface {
     }
 
     /**
-     * Constructs an object for TagesordnungspunktImpl from a Document object.
+     * Konstruktor für Doc zu Instanz
      *
-     * @param doc The Document object containing the infos.
+     * @param doc mit den Daten
+     * @author Noah Stein
      */
     public TagesordnungspunktImpl(Document doc) {
         this.eintrag = doc.getString("eintrag");
@@ -50,11 +48,11 @@ public class TagesordnungspunktImpl implements TagesordnungspunktInterface {
         this.pRedenStringList = doc.getList("reden", String.class);
     }
 
-    //methods
     /**
-     * Creates and returns a Document object with the information of this Tagesordnungspunkt.
+     * toDoc für Tagesordnungspunkte
      *
-     * @return A Document object containing the info of the Tagesordnungspunkt.
+     * @return Dokument mit den Daten des Tagesordnungspunktes
+     * @author Noah Stein
      */
     public Document toDoc() {
         List<String> redenDokument = new ArrayList<>(0);
@@ -69,6 +67,7 @@ public class TagesordnungspunktImpl implements TagesordnungspunktInterface {
                 .append("reden", redenDokument);
         return tagesordnungspunktDoc;
     }
+
     @Override
     public Integer getNummer() {
         return nummer;

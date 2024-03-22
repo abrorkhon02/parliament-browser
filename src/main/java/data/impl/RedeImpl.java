@@ -1,18 +1,10 @@
 package data.impl;
 
 import data.api.RedeInterface;
-import freemarker.template.Configuration;
-import freemarker.template.Template;
-import freemarker.template.TemplateException;
 import org.apache.uima.UIMAException;
 import org.apache.uima.fit.factory.JCasFactory;
 import org.apache.uima.jcas.JCas;
 import org.bson.Document;
-import java.io.File;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.io.Writer;
-import java.util.*;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -23,9 +15,8 @@ import java.util.Map;
  * @author Noah Stein
  * @author Marius Kurth
  */
-
 public class RedeImpl implements RedeInterface {
-    //attributes
+
     private String id = "";
     private String text = "";
     private String textWithComments ="";
@@ -37,16 +28,16 @@ public class RedeImpl implements RedeInterface {
     private List<Map<String, Object>> parsedRedeWithSentiment = new ArrayList();
     private String sTotalSentiment = "";
 
-    //constructor
     /**
-     * Constructs an object for RedeImpl from parsing.
+     * Primärkonstruktor für die Reden
      *
-     * @param id Id of the speech.
-     * @param text Text of the speech.
-     * @param rednerId Id of the speaker.
-     * @param sitzung Instance of the plenary-sitzung of this speech.
-     * @param datum Date of the speech.
-     * @param pKommentare List of comments made during this speech.
+     * @param id Id der Rede.
+     * @param text Text der Rede.
+     * @param rednerId Id des Redners.
+     * @param sitzung Siztung der Rede.
+     * @param datum Date der Rede.
+     * @param pKommentare List of comments der Rede.
+     * @author Noah Stein
      */
     public RedeImpl(String id, String text, String textWithComments, String rednerId, SitzungImpl sitzung, Date datum,
                     List<KommentarImpl> pKommentare){
@@ -60,9 +51,10 @@ public class RedeImpl implements RedeInterface {
     }
 
     /**
-     * Constructs an object for KommentarImpl from a Document object.
+     * Konstruktor für doc nach Instanz
      *
-     * @param doc The Document object containing the infos.
+     * @param doc mit den Daten der Rede.
+     * @author Noah Stein
      */
     public RedeImpl(Document doc) {
         this.id = doc.getString("ID");
@@ -88,11 +80,12 @@ public class RedeImpl implements RedeInterface {
             }
         }
     }
-    //methods
+
     /**
-     * Creates a JCas Object for the comment
+     * toJCas konverter
      * @return JCas-Object.
      * @throws UIMAException
+     * @author Noah Stein
      */
     public JCas toCAS() throws UIMAException {
         JCas jCas = JCasFactory.createJCas();
@@ -102,9 +95,10 @@ public class RedeImpl implements RedeInterface {
     }
 
     /**
-     * Creates and returns a Document object with the information of this Rede
+     * toDoc Methode
      *
-     * @return A Document object containing the info of the Rede.
+     * @return Document mit den Daten der Rede
+     * @author Noah Stein
      */
     public Document toDoc() {
         List<String> kommentarDokument = new ArrayList<>(0);

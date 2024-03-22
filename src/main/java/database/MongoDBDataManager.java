@@ -2,7 +2,6 @@ package database;
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
-import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.Updates;
 import com.mongodb.client.result.DeleteResult;
 import com.mongodb.client.result.UpdateResult;
@@ -15,6 +14,10 @@ import org.bson.types.ObjectId;
 import org.mindrot.jbcrypt.BCrypt;
 import java.util.*;
 
+/**
+ * Datamanager für unsere Datenbank
+ * @author Noah Stein
+ */
 public class MongoDBDataManager implements MongoDBDataManagerInterface {
 
     private final MongoDBConnectionHandler connectionHandler;
@@ -22,6 +25,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
 
     /**
      * Konstruktor, der eine Verbindung zur MongoDB-Datenbank herstellt und die Datenbank initialisiert.
+     * @author Noah Stein
      */
     public MongoDBDataManager(MongoDBConnectionHandler connectionHandler) {
         this.connectionHandler = connectionHandler;
@@ -32,6 +36,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      * Gibt die MongoDatabase-Instanz zurück, um Operationen auszuführen.
      *
      * @return Die MongoDatabase-Instanz.
+     * @author Noah Stein
      */
     public MongoDatabase getDatabase() {
         return database;
@@ -39,6 +44,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
 
     /**
      * Schließt die Verbindung zur MongoDB-Datenbank.
+     * @author Noah Stein
      */
     public void closeConnection() {
         this.connectionHandler.close();
@@ -83,6 +89,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
 
         return featureList;
     }
+
     @Override
     public void addAbgeordnete(Set<AbgeordnetenImpl> abgeordnetenSet) {
 
@@ -214,6 +221,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      * @param collectionName Name der Collection mit dem Doc
      * @param filter Filter um die gewünschten Einträge herauszusuchen
      * @return Liste der gesuchten Docs
+     * @author Noah Stein
      */
     public List<Document> findDocs(String collectionName, Bson filter) {
         MongoCollection<Document> collection = database.getCollection(collectionName);
@@ -227,6 +235,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      * @param filter Filter um den gewünschten Eintrag zu finden
      * @param updateData was an dem Doc geändert werden soll
      * @return das geupdatete Doc
+     * @author Noah Stein
      */
     public UpdateResult updateDoc(String collectionName, Bson filter, Bson updateData) {
         MongoCollection<Document> collection = database.getCollection(collectionName);
@@ -239,12 +248,19 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      * @param collectionName Name der Collection mit dem Doc
      * @param filter Filter um den gewünschten Eintrag zu finden
      * @return Ergebnis des Löschens
+     * @author Noah Stein
      */
     public DeleteResult deleteDoc(String collectionName, Bson filter) {
         MongoCollection<Document> collection = database.getCollection(collectionName);
         return collection.deleteOne(filter);
     }
 
+    /**
+     * Methode zum fetchen einer bestimmten Anzahl an Kommentaren aus der DB, zu Testzwecken
+     * @param limit Anzahl der Kommentare
+     * @return Liste der Instanzen
+     * @author Noah Stein
+     */
     public List<KommentarImpl> fetchSomeComments(int limit) {
         List<KommentarImpl> commentsList = new ArrayList<>();
         MongoCollection<Document> collection = database.getCollection("Kommentare");
@@ -255,6 +271,12 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         return commentsList;
     }
 
+    /**
+     * Methode zum fetchen einer bestimmten Anzahl an Reden aus der DB, zu Testzwecken
+     * @param limit Anzahl der Reden
+     * @return Liste der Instanzen
+     * @author Noah Stein
+     */
     public List<RedeImpl> fetchSomeSpeeches(int limit) {
         List<RedeImpl> speechesList = new ArrayList<>();
         MongoCollection<Document> collection = database.getCollection("Reden");
@@ -264,6 +286,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         }
         return speechesList;
         }
+
     /**
      * Authentifiziert einen Benutzer anhand von Login und Passwort.
      *
@@ -455,6 +478,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      *
      * @param wahlperiode gewünschte WP
      * @return Liste der Sitzugnen aus der WP
+     * @author Noah Stein
      */
     public List<Document> getSitzungenByWahlperiode(int wahlperiode) {
         MongoCollection<Document> sitzungenCollection = database.getCollection("Sitzungen");
@@ -466,6 +490,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      *
      * @param sitzungsnummer gewünschte Sitzung
      * @return Liste der Reden
+     * @author Noah Stein
      */
     public List<Document> getRedenBySitzung(int sitzungsnummer) {
         MongoCollection<Document> redeCollection = database.getCollection("Reden");
@@ -477,6 +502,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      *
      * @param redeId ID der Rede
      * @return Rededokument
+     * @author Noah Stein
      */
     public Document getRedeById(String redeId) {
         MongoCollection<Document> redenCollection = database.getCollection("Reden");
@@ -491,6 +517,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      * Getter für die Sitzungen
      *
      * @return Liste der SItzungen
+     * @author Noah Stein
      */
     public List<Document> getSitzungen() {
         MongoCollection<Document> sitzungenCollection = database.getCollection("Sitzungen");
@@ -499,6 +526,13 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         return sitzungenDocsList;
     }
 
+    /**
+     * Unterteilt die Rede in Kommentare und Redetext
+     *
+     * @param redeMitKommentaren Voller Redetext
+     * @return Liste von Maps mit Rede oder Kommentar als key
+     * @author Noah Stein
+     */
     public List<Map<String, String>> parseRedeMitKommentaren(String redeMitKommentaren) {
         List<Map<String, String>> parsedRede = new ArrayList<>();
         String[] segments = redeMitKommentaren.split("<comment>|</comment>");
@@ -518,6 +552,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      * Sucht den entsprechenden Abgeordneten anhand seiner ID
      * @param abgeordnetenId Id des gesuchten
      * @return Document des abgeordneten
+     * @author Noah Stein
      */
     public Document getAbgeordneterById(String abgeordnetenId) {
         MongoCollection<Document> abgeordnetenCollection = database.getCollection("Abgeordnete");
@@ -532,6 +567,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      * Sucht die entsprechenden NLP Daten für die redeId
      * @param redeId  id der rede
      * @return Document der Daten
+     * @author Noah Stein
      */
     public List<Map<String, Object>> getNLPSentencesById(String redeId) {
         MongoCollection<Document> nlpCollection = database.getCollection("nlp_abrami_data_new");
@@ -554,6 +590,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
      * Getter für das TotalSentiment einer Rede
      * @param redeId die id der Rede die gesucht wird
      * @return Sentimentwert
+     * @author Noah Stein
      */
     public String getTotalSentiment(String redeId) {
         MongoCollection<Document> nlpCollection = database.getCollection("nlp_abrami_data_new");
