@@ -26,17 +26,56 @@
             justify-content: space-between;
         }
 
+        .search-bar {
+            position: relative;
+            background-color: #f9f9f9;
+            padding: 0 10px;
+            border-radius: 20px;
+            width: 15rem;
+        }
+
+        #searchForm{
+            display: flex;
+            align-items: center;
+            flex-direction: row;
+            padding: 0;
+            border:none;
+        }
+
+        #searchInput {
+            border: none;
+            background-color: transparent;
+            padding: 8px 10px;
+            width: 100%;
+            margin:0;
+        }
+
+        .search-bar i {
+            color: #aaa;
+            cursor: pointer;
+            transition: all ease-in-out 0.3s;
+        }
+
+        .search-bar i:hover{
+            color: #313131;
+
+        }
+
+        .search-bar input:focus {
+            outline: none;
+        }
+
         .user-profile {
             display: flex;
             align-items: center;
             cursor: pointer;
-
         }
-        .user-profile a{
+
+        .user-profile a {
             width: auto;
         }
 
-        i{
+        .user-profile i {
             height: 50px;
             width: 50px;
         }
@@ -57,12 +96,36 @@
             </#if>
         </h1>
     </div>
+    <div class="search-bar">
+        <form id="searchForm">
+            <input type="text" id="searchInput" placeholder="Search..." name="search">
+            <button type="submit" style="border: none; background: transparent;">
+                <i class="fa-solid fa-magnifying-glass search"></i>
+            </button>
+        </form>
+    </div>
     <div class="user-profile" onclick="location.href='/my-profile';">
         <a href="/my-profile">
             <i class="fa-solid fa-user-tie"></i>
         </a>
     </div>
 </div>
+<script>
+    document.getElementById('searchForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const searchTerm = document.getElementById('searchInput').value;
+        window.location.href = '/searchResults?search=' + encodeURIComponent(searchTerm);
+    });
+
+    document.addEventListener('keypress', function(event) {
+        const searchInput = document.getElementById('searchInput');
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+            return;
+        }
+        searchInput.focus();
+        searchInput.value += event.key;
+    });
+</script>
 </body>
 <script>
     /**

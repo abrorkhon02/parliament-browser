@@ -44,13 +44,17 @@ public class LatexExporter {
      * @throws IOException
      * @throws TemplateException
      */
-    public void toTextOneSitzung(int wahlPeriode, int sitzungsNr) throws IOException, TemplateException {
+    public String toTextOneSitzung(int wahlPeriode, int sitzungsNr) throws IOException, TemplateException {
         MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
-
         MongoCollection<Document> meineAbgeordneten = connectionHandler.getAbgeordnetenCollection();
         MongoCollection<Document> meineReden = connectionHandler.getDatabase().getCollection("Copy_of_Reden");
         MongoCollection<Document> meineSitzungen = connectionHandler.getSitzungenCollection();
         MongoCollection<Document> meineTagesordnungen = connectionHandler.getTagesordnungenCollection();
+        Configuration cf = Configuration.getDefaultConfiguration();
+        cf.setDirectoryForTemplateLoading(new File("src/main/resources/templates/"));
+        Template templateSitzung = cf.getTemplate("sitzungLatexExport.ftl");
+        String outputFilePath = "src/main/resources/templates/output/outputSitzung.tex";
+
 
         // Create Sitzung-instances#####################################################################################
         Bson filter = and(eq("wahlPeriode", wahlPeriode), eq("sitzungsNr", sitzungsNr));
@@ -94,11 +98,13 @@ public class LatexExporter {
                         System.out.println("No Tagesordnungspunkt found in this Sitzung.");
                     }
                 }
+
                 // Simplify the RedeImpl list to a list of maps simple properties##########################
                 List<Map<String, Object>> simplifiedTagesordnungen = new ArrayList<>();
                 for (TagesordnungspunktImpl tagesordnung : testTagesordnungspunktListe) {
                     Map<String, Object> tagesordnungMap = new HashMap<>();
                     tagesordnungMap.put("eintrag", tagesordnung.getEintrag());
+
                     // Simplify the RedeImpl list to a list of maps simple properties######################
                     List<Map<String, Object>> simplifiedRedeList = new ArrayList<>();
                     for (RedeImpl rede : tagesordnung.getSpeeches()) {
@@ -107,6 +113,7 @@ public class LatexExporter {
                         redeMap.put("rednerId", rede.getRednerId());
                         redeMap.put("sTotalSentiment", rede.getTotalSentiment());
                         redeMap.put("text", escapeSpecialChars(rede.getTextWithComments()));
+
                         //Create Abgeordnete instances##################################################################
                         Document abgeordneterDoc = meineAbgeordneten.find(Filters.eq("ID",
                                 rede.getRednerId())).first();
@@ -135,7 +142,7 @@ public class LatexExporter {
                     simplifiedTagesordnungen.add(tagesordnungMap);
                 }
 
-                //Generate Latex-Export#################################################################################
+                // Generate Latex-Export
                 Map<String, Object> sitzungExportData = new HashMap<>();
                 sitzungExportData.put("pDate", testSitzung.getDate());
                 sitzungExportData.put("iSitzungsnummer", testSitzung.getSitzungsnummer());
@@ -144,24 +151,19 @@ public class LatexExporter {
                 sitzungExportData.put("pSitzungEnde", testSitzung.getSitzungsende());
                 sitzungExportData.put("tagesordnungen", simplifiedTagesordnungen);
 
-                Configuration cf = Configuration.getDefaultConfiguration();
-                cf.setDirectoryForTemplateLoading(new File("src/main/resources/templates/"));
-                Template templateSitzung = cf.getTemplate("sitzungLatexExport.ftl");
-
-                Writer outputSitzung = new FileWriter(new File("src/main/resources/templates/output",
-                        "outputSitzung.tex"));
-                templateSitzung.process(sitzungExportData, outputSitzung);
-                outputSitzung.flush();
-
-
+                try (Writer outputSitzung = new FileWriter(outputFilePath)) {
+                    templateSitzung.process(sitzungExportData, outputSitzung);
+                }
+                return outputFilePath;
             } else {
                 System.out.println("No Sitzung with this parameters available.");
+                return null;
             }
-        } catch (Exception e) {
+        } catch (IOException | TemplateException e) {
             e.printStackTrace();
+            throw e;
         }
     }
-
 
     /**
      * Uses template "allSitzungenLatex.ftl"
@@ -182,7 +184,7 @@ public class LatexExporter {
                 Map<String, Object> sitzungMap = new HashMap<>();
                 sitzungMap.put("iSitzungsnummer", aSitzung.getSitzungsnummer());
                 sitzungMap.put("iWahlperiode", aSitzung.getWahlperiode());
-                sitzungMap.put("pDate", aSitzung.getDate() != null ? aSitzung.getDate().toString() : "N/A"); // Assuming getDate() returns a Date object. Convert or format this date as required.
+                sitzungMap.put("pDate", aSitzung.getDate() != null ? aSitzung.getDate().toString() : "N/A");
                 sitzungMap.put("pSitzungStart", aSitzung.getSitzungsstart());
                 sitzungMap.put("pSitzungEnde", aSitzung.getSitzungsende());
                 sitzungMap.put("pTagesordnungenStringList", aSitzung.getTabeleOfContent());
@@ -256,7 +258,6 @@ public class LatexExporter {
                 input = input.replace(sCommentStart + commentText + sCommentEnd,
                         sLatexStart + commentText + sLatexEnd);
             }
-            // Search for the next occurrence of comment tags
             startIndex = input.indexOf(sCommentStart, startIndex + 1);
         }
         return input.replace("&", "\\&").

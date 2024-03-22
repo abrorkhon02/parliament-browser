@@ -10,14 +10,13 @@
             margin: 0;
             padding: 0;
             outline: none;
-            /* border: none; */
             text-decoration: none;
             box-sizing: border-box;
             font-family: "Poppins", sans-serif;
         }
 
         :root {
-            --primary-color: #F1F4F8;
+            --primary-color: #ebeef2;
             --secondary-color: #222222;
         }
 
@@ -80,7 +79,7 @@
             padding: 10px;
         }
 
-        i {
+        nav i, a i {
             position: relative;
             width: 70px;
             height: 40px;
@@ -125,47 +124,57 @@
         </li>
         <li>
             <a href="dashboard">
-                <i class="fa-solid fa-caret-right"></i>
+                <i class="fa-solid fa-house"></i>
                 <span class="nav-item">Dashboard</span>
             </a>
         </li>
         <li>
             <a href="abgeordnete">
-                <i class="fa-solid fa-caret-right"></i>
+                <i class="fa-solid fa-users"></i>
                 <span class="nav-item">Abgeordnete</span>
             </a>
         </li>
         <li>
             <a href="reden">
-                <i class="fa-solid fa-caret-right"></i>
+                <i class="fa-solid fa-comment-dots"></i>
                 <span class="nav-item">Reden</span>
             </a>
         </li>
         <li>
             <a href="/loadSpeeches">
-                <i class="fa-solid fa-caret-right"></i>
+                <i class="fa-solid fa-arrow-rotate-right"></i>
                 <span class="nav-item">Protokolle Nachladen</span>
             </a>
         </li>
-        <#if role != "GUEST">
-        <li>
-            <a href="/my-profile">
-                <i class="fa-solid fa-caret-right"></i>
-                <span class="nav-item">Meine Daten</span>
-            </a>
-        </li>
+        <#if featuresForRole?seq_contains("ACCESS_MY_PROFILE")>
+            <li>
+                <a href="/my-profile">
+                    <i class="fa-solid fa-user"></i>
+                    <span class="nav-item">Meine Daten</span>
+                </a>
+            </li>
         </#if>
-        <#if role == "ADMIN">
-        <li>
-            <a href="/manage-users">
-                <i class="fa-solid fa-caret-right"></i>
-                <span class="nav-item">Accounts Managen</span>
-            </a>
-        </li>
+
+        <#if featuresForRole?seq_contains("MANAGE_USERS") || featuresForRole?seq_contains("MANAGE_RIGHTS") || role == "ADMIN" >
+            <li>
+                <a href="/manage-users">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span class="nav-item">Accounts Managen</span>
+                </a>
+            </li>
+        </#if>
+
+        <#if featuresForRole?seq_contains("MANAGE_DEPUTIES") || featuresForRole?seq_contains("CREATE_DEPUTY") || featuresForRole?seq_contains("DELETE_DEPUTIES")>
+            <li>
+                <a href="/manage-speakers">
+                    <i class="fa-solid fa-microphone-lines"></i>
+                    <span class="nav-item">Manage Speakers</span>
+                </a>
+            </li>
         </#if>
         <li>
             <a href="/live-latex">
-                <i class="fa-solid fa-caret-right"></i>
+                <i class="fa-solid fa-file-code"></i>
                 <span class="nav-item">LaTeX Live Compiler</span>
             </a>
         </li>

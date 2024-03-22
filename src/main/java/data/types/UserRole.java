@@ -1,12 +1,12 @@
 package data.types;
 
 public enum UserRole {
-    GUEST, EDITOR, ADMIN;
+    GUEST, MANAGER, ADMIN;
 
     public static UserRole fromString(String roleStr) {
         switch (roleStr.toLowerCase()) {
-            case "editor":
-                return EDITOR;
+            case "manager":
+                return MANAGER;
             case "admin":
                 return ADMIN;
             default:
