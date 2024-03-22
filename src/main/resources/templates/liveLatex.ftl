@@ -40,8 +40,8 @@
         }
 
         .latex-editor textarea {
+            height:auto;
             width: 100%;
-            height: 500px;
             border: 1px solid #ccc;
             font-family: monospace;
             padding: 10px;
@@ -53,7 +53,6 @@
 
         .pdf-output iframe {
             width: 100%;
-            height: 500px;
             border: none;
         }
 
@@ -64,7 +63,7 @@
 
         .latex-editor textarea, .pdf-output iframe {
             width: 100%;
-            height: 70vh;
+            min-height: 70vh;
             border-radius: 5px;
             border: 1px solid #ccc;
         }
@@ -228,6 +227,8 @@
         }
     }
 
+    document.getElementById('latex-code').addEventListener('input', updateLineNumbers);
+
     function compileLaTeX() {
         setButtonState('loading');
         setTimeout(function() {
@@ -293,9 +294,9 @@
             '',
             '\\end{document}'
         ].join('\n');
+        updateLineNumbers();
         setButtonState('ready');
     });
-    document.addEventListener('DOMContentLoaded', updateLineNumbers);
 </script>
 </body>
 </html>
