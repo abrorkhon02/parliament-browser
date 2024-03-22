@@ -17,11 +17,11 @@ import data.importing.RedenImport;
 import data.importing.RedenScraper;
 import database.MongoDBConnectionHandler;
 import database.MongoDBDataManager;
-import de.tudarmstadt.ukp.dkpro.core.api.syntax.type.chunk.O;
 import freemarker.template.Configuration;
 import helper.ProgressTracker;
 import helper.RoleChecker;
 import helper.nlp.NLPHandler;
+import latex.LatexExporter;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.bson.Document;
@@ -30,9 +30,7 @@ import org.bson.types.ObjectId;
 import spark.*;
 import spark.template.freemarker.FreeMarkerEngine;
 
-import javax.print.Doc;
-import java.io.BufferedReader;
-import java.io.File;
+import java.io.*;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -41,8 +39,6 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
-import java.io.IOException;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
@@ -842,14 +838,46 @@ public class RestHandler implements RestHandlerInterface {
             return res.raw();
         });
 
+        Spark.get("/export-latex", (req, res) -> {
+            try {
+                int wahlperiode = Integer.parseInt(req.queryParams("wahlperiode"));
+                int sitzungsnummer = Integer.parseInt(req.queryParams("sitzungsnummer"));
 
-        post("/export-latex", (req, res) -> {
-            // Logic to export debates to LaTeX
-            return null;
+                LatexExporter latexExporter = new LatexExporter();
+                String exportedFilePath = latexExporter.toTextOneSitzung(wahlperiode, sitzungsnummer);
+
+                res.type("application/x-tex");
+                res.header("Content-Disposition", "attachment; filename=" + "sitzungsprotokoll_" + sitzungsnummer + ".tex");
+
+                File file = new File(exportedFilePath);
+                res.raw().setContentLengthLong(file.length());
+                try (InputStream is = new FileInputStream(file)) {
+                    org.apache.commons.io.IOUtils.copy(is, res.raw().getOutputStream());
+                }
+                return res.raw();
+            } catch (Exception e) {
+                res.status(500);
+                return "Error generating LaTeX file: " + e.getMessage();
+            }
         });
 
-        Spark.get("/export/preview/:id", (req, res) -> {
-            return null;
+        Spark.get("/api/latex-content/:wahlperiode/:sitzungsnummer", (req, res) -> {
+            try {
+                int wahlperiode = Integer.parseInt(req.params(":wahlperiode"));
+                int sitzungsnummer = Integer.parseInt(req.params(":sitzungsnummer"));
+
+                LatexExporter latexExporter = new LatexExporter();
+                String exportedFilePath = latexExporter.toTextOneSitzung(wahlperiode, sitzungsnummer);
+
+                File file = new File(exportedFilePath);
+                String latexContent = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+
+                res.type("text/plain");
+                return latexContent;
+            } catch (Exception e) {
+                res.status(500);
+                return "Error retrieving LaTeX content: " + e.getMessage();
+            }
         });
     }
 

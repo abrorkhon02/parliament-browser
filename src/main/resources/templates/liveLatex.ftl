@@ -208,7 +208,7 @@
         </div>
     </div>
 </div>
-
+<#noparse>
 <script>
     function updateLineNumbers() {
         const codeTextarea = document.getElementById('latex-code');
@@ -265,32 +265,25 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-        document.getElementById('latex-code').value = [
-            '\\documentclass{article}',
-            '',
-            '\\title{Sample Document}',
-            '\\author{Isaac Asimov}',
-            '\\date{\\today}',
-            '',
-            '\\begin{document}',
-            '',
-            '\\maketitle',
-            '',
-            '\\section{Introduction}',
-            'This is a simple LaTeX document for testing purposes. Here\'s an itemized list:',
-            '\\begin{itemize}',
-            '    \\item This is the first item.',
-            '    \\item This is the second item.',
-            '\\end{itemize}',
-            '',
-            'Mathematics can easily be included as well. Here is Euler\'s identity:',
-            '\\[ e^{i\\pi} + 1 = 0 \\]',
-            '',
-            '\\end{document}'
-        ].join('\n');
-        updateLineNumbers();
+        const urlParams = new URLSearchParams(window.location.search);
+        const wahlperiode = urlParams.get('wahlperiode');
+        const sitzungsnummer = urlParams.get('sitzungsnummer');
+
+        if (wahlperiode && sitzungsnummer) {
+            fetch(`/api/latex-content/${wahlperiode}/${sitzungsnummer}`)
+                .then(response => response.text())
+                .then(latexContent => {
+                    document.getElementById('latex-code').value = latexContent;
+                    updateLineNumbers();
+                    window.location.href = `/export-latex?wahlperiode=${wahlperiode}&sitzungsnummer=${sitzungsnummer}`;
+                })
+                .catch(error => {
+                    console.error('Error fetching LaTeX content:', error);
+                });
+        }
         setButtonState('ready');
     });
 </script>
+</#noparse>
 </body>
 </html>
