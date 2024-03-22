@@ -477,7 +477,7 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
             for (Document sentence : sentences) {
                 Map<String, Object> sentenceMap = new HashMap<>();
                 sentenceMap.put("Sentence", sentence.getString("Sentence"));
-                sentenceMap.put("Sentiment", sentence.getDouble("Sentiment"));
+                sentenceMap.put("Sentiment", sentence.getString("Sentiment"));
                 sentencesSentimentList.add(sentenceMap);
             }
         }
