@@ -61,6 +61,47 @@
             cursor: pointer;
         }
 
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 120px;
+            background-color: black;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 5px 0;
+            position: absolute;
+            z-index: 1;
+            bottom: 100%;
+            left: 50%;
+            margin-left: -60px;
+            opacity: 0;
+            transition: opacity 1s;
+        }
+
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .info-icon {
+            border: none;
+            background-color: transparent;
+            cursor: pointer;
+            display: inline-block;
+            vertical-align: middle;
+            margin-left: 5px;
+        }
+
+        .info-icon::before {
+            content: "ℹ️";
+            font-style: normal;
+        }
+
     </style>
 </head>
 
@@ -162,12 +203,19 @@
                 .then(data => {
                     const redeTextContainer = document.getElementById('redeText');
                     redeTextContainer.innerHTML = '';
-                    data.parsedRedeWithSentiment.forEach(item => {
+                    data.parsedRedeWithSentiments.forEach(item => {
                         if (item.Kommentar) {
                             redeTextContainer.innerHTML += `<div class="kommentar-container">${item.Kommentar}</div>`;
                         } else {
                             const sentiment = item.Sentiment ? `<div class="sentiment">Sentiment: ${item.Sentiment}</div>`:'';
-                            redeTextContainer.innerHTML += `<div class="rede-container">${item.Sentence}${sentiment}</div>`;
+                            redeTextContainer.innerHTML += `<div class="rede-container">
+                                                              ${item.Sentence}
+                                                              <span class="tooltip">
+                                                                <button class="info-icon"></button>
+                                                                <span class="tooltiptext">Sentiment: ${item.Sentiment}</span>
+                                                              </span>
+                                                            </div>
+                                                            `;
                         }
                     })
                     const abgeordnetenContainer = document.getElementById('abgeordneterContainer');
