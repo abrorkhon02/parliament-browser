@@ -22,23 +22,23 @@
             background: #EBEEF2;
             box-shadow: 0 4px 8px rgba(0,0,0,0.1);
             border-radius: 8px;
-            padding-left:17.5rem;
+            padding: 2rem 2rem 0 20rem;
         }
 
         .speech-container {
             width: 100%;
             max-width: 800px;
-            margin:2rem 4rem;
-            padding: 3rem;
+            padding: 2rem;
             background: #fff;
             border-radius: 10px;
             display: flex;
             flex-direction: column;
             gap: 1rem;
+            box-shadow: rgba(50, 50, 105, 0.15) 0px 2px 5px 0px, rgba(0, 0, 0, 0.05) 0px 1px 1px 0px;
         }
 
         h2 {
-            text-align: center;
+            text-align: left;
             color: #333;
         }
 
@@ -112,6 +112,7 @@
 <#include "topbar.ftl">
 <div class="main-content">
     <div class="speech-container">
+        <h2>Protokolle Nachladen</h2>
         <div id="protocolInfo">
             <p id="existingCount">Existing protocols: <span>0</span></p>
             <p id="newCount">New protocols available: <span>0</span></p>

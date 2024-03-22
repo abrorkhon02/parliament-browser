@@ -11,16 +11,28 @@
             }
         }
 
+        body, html {
+            height: 100%;
+            margin: 0;
+            background: #EBEEF2;
+        }
+
         .main-content {
-            padding-left: 300px;
-            margin-top: 60px;
-            z-index: 1;
-            position: relative;
+            padding: 2rem 2rem 0 20rem;
+
+        }
+
+        .content-wrapper{
+            display: flex;
+            flex-direction: column;
+            gap:1rem;
+            background: #fff;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
 
         .abgeordnete-entry, .content {
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            border: 1px solid #ddd;
             margin-bottom: 5px;
         }
 
@@ -30,9 +42,9 @@
             justify-content: space-between;
             background-color: #fff;
             padding: 15px;
+            border-radius: 10px;
             margin-bottom: 10px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            border: 1px solid #ddd;
+            box-shadow: rgba(0, 0, 0, 0.09) 0px 3px 12px;
         }
 
         .content {
@@ -42,9 +54,13 @@
             background-color: #f9f9f9;
             margin-bottom: 10px;
             animation: slideDown 0.3s ease-out;
-            border-left: 1px solid #ddd;
-            border-right: 1px solid #ddd;
-            border-bottom: 1px solid #ddd;
+            box-shadow: rgba(0, 0, 0, 0.08) 0px 4px 12px;
+        }
+
+        .abgeordnete-list{
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
         }
 
         .abgeordnete-content {
@@ -54,10 +70,12 @@
         }
 
         .collapsible {
+            padding:1rem 1.2rem;;
             margin-left: 20px;
             cursor: pointer;
             background: none;
             border: none;
+            transition: all ease-in-out 0.3s ;
         }
 
         @keyframes slideDown {
@@ -87,7 +105,7 @@
             width: 200px;
             margin: 20px auto;
             padding: 10px;
-            background-color: #007bff;
+            background-color: #0044cc;
             color: white;
             border: none;
             border-radius: 5px;
@@ -95,7 +113,7 @@
         }
 
         #load-more-button:hover {
-            background-color: #0056b3;
+            background-color: #003399;
         }
 
         .active, .collapsible:hover {
@@ -107,12 +125,12 @@
 <#include "navbar.ftl">
 <#include "topbar.ftl">
 <div class="main-content">
+    <div class="content-wrapper">
     <h2>Abgeordnete</h2>
-    <br>
     <div class="abgeordnete-list" id="abgeordnete-list">
     </div>
     <button id="load-more-button">Load More</button>
-    <br>
+    </div>
 </div>
 <script>
     /**

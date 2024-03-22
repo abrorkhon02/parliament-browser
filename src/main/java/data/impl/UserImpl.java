@@ -2,6 +2,9 @@ package data.impl;
 
 import data.api.UserInterface;
 
+import java.util.HashSet;
+import java.util.Set;
+
 public class UserImpl implements UserInterface {
     private String _id;
     private String login;
@@ -21,6 +24,25 @@ public class UserImpl implements UserInterface {
 
     public void setId(String _id) {
         this._id = _id;
+    }
+
+    private Set<String> features = new HashSet<>();
+
+    public void addFeature(String feature) {
+        this.features.add(feature);
+    }
+
+    public void removeFeature(String feature) {
+        this.features.remove(feature);
+    }
+
+    public Set<String> getFeatures() {
+        return this.features;
+    }
+
+    // Methode, um zu prüfen, ob der Benutzer ein bestimmtes Feature besitzt
+    public boolean hasFeature(String feature) {
+        return this.features.contains(feature);
     }
 
     @Override

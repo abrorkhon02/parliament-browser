@@ -50,6 +50,17 @@
             min-height: 150px;
         }
 
+        .latex-download{
+            margin-top: 1rem;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            background-color: #0044cc;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
     </style>
 </head>
 
@@ -59,6 +70,9 @@
     <select id="sitzungenDropdown" onchange="loadRedenDropdown()">
         <option value="">Wähle eine Sitzung</option>
     </select>
+
+    <button class="latex-download" onclick="exportLatex()">Export LaTeX</button>
+
 
     <select id="redenDropdown" style="display: none;" onchange="displayRede()">
         <option value="">Wähle eine Rede</option>
@@ -77,6 +91,16 @@
         document.addEventListener('DOMContentLoaded', function () {
             loadSitzungenDropdown();
         });
+
+        function exportLatex() {
+        const wahlperiode = 19; // to be changed later as soon as Noah finishes Wahlperiode Selection
+        const sitzungsnummer = document.getElementById('sitzungenDropdown').value;
+        if (!sitzungsnummer) {
+            alert('Bitte wählen Sie eine Sitzungsnummer aus dem Dropdown.');
+            return;
+        }
+        window.location.href = `/live-latex?wahlperiode=${wahlperiode}&sitzungsnummer=${sitzungsnummer}`;
+        }
 
         //Funktion für das Sitzungsdropdown
         function loadSitzungenDropdown() {

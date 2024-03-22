@@ -48,7 +48,6 @@ public class MongoDBConnectionHandler {
             String userName = connectionInfo.getProperty("remote_user");
             String password = connectionInfo.getProperty("remote_password");
             int port = Integer.parseInt(connectionInfo.getProperty("remote_port"));
-            String collection = connectionInfo.getProperty("remote_collection");
 
             MongoCredential credential = MongoCredential.createCredential(userName, databaseName,
                     password.toCharArray());
@@ -56,7 +55,7 @@ public class MongoDBConnectionHandler {
             this.mongoClient = new MongoClient(new ServerAddress(hostName, port), List.of(credential));
             this.database = this.mongoClient.getDatabase(databaseName);
 
-            this.abgeordneteCollection = database.getCollection("Abgeordnete");
+            this.abgeordneteCollection = database.getCollection("Abgeordnete_Test");
             this.redeCollection = database.getCollection("Reden");
             this.nlpCollection = database.getCollection("NLPResults");
             this.tagesordnungenCollection = database.getCollection("Tagesordnungen");

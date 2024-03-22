@@ -16,7 +16,7 @@
 
         h1, h2 {
             color: #333;
-            text-align: center;
+            text-align: left;
         }
 
         .main-content {
@@ -24,26 +24,23 @@
             flex-direction: column;
             align-items:flex-start;
             padding-top: 2rem;
-            padding-left: 17.5rem;
-            gap:2rem;
+            padding-left: 20rem;
         }
         .content-wrapper{
-            margin-left:4rem;
-            padding: 2rem 3rem;
+            padding: 2rem;
             background:#fff;
             overflow-y: auto;
+            box-shadow: rgba(50, 50, 105, 0.15) 0px 2px 5px 0px, rgba(0, 0, 0, 0.05) 0px 1px 1px 0px;
             border-radius: 10px;
+            gap: 3rem;
+            display: flex;
+            flex-direction: column;
         }
 
         .users-table {
-            margin-top: 1rem;
             overflow-y: auto;
             max-height: 30rem;
             width: 55rem;
-        }
-
-        .new-user{
-            margin-bottom: 2rem;
         }
 
         table {
@@ -52,8 +49,8 @@
             margin: 25px 0;
             font-size: 0.9em;
             border-radius: 5px 5px 0 0;
-            overflow: hidden;
             box-shadow: 0 0 20px rgba(0,0,0,0.15);
+            overflow-x:auto;
         }
 
         table thead tr {
@@ -112,13 +109,11 @@
         form.delete input:hover{
             background-color: #ce0000;
         }
-
         .actions {
             display: flex;
             align-items: center;
             gap: 10px;
         }
-
         form.update, form.delete {
             display: inline-flex;
             align-items: center;
@@ -136,12 +131,8 @@
         .error-message {
             color: red;
             font-size: 0.9rem;
-            margin-top: 1rem;
-            text-align: center;
         }
-
         .success-message {
-            margin-top: 1rem;
             color: #28a745;
         }
     </style>
@@ -151,6 +142,42 @@
 <#include "topbar.ftl">
 <div class="main-content">
     <div class="content-wrapper">
+    <#if canManageRights>
+        <div class="users-table">
+        <h2>Feature Roles Management</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>Role / Feature</th>
+                <#list features as feature>
+                    <th>${feature.description}</th>
+                </#list>
+            </tr>
+            </thead>
+            <tbody>
+            <#list roles as role>
+                <tr>
+                    <td>${role.role}</td>
+                    <#list features as feature>
+                        <td>
+                            <input type="checkbox"
+                                   name="${role.role}_${feature.featureName}"
+                                    <#assign isFeatureChecked = false/>
+                                    <#list role.features as roleFeature>
+                                        <#if roleFeature == feature.featureName>
+                                            <#assign isFeatureChecked = true/>
+                                        </#if>
+                                    </#list>
+                                    <#if isFeatureChecked>checked</#if>
+                                   onclick="updateFeatureRole('${role.role}', '${feature.featureName}', this.checked)">
+                        </td>
+                    </#list>
+                </tr>
+            </#list>
+            </tbody>
+        </table>
+        </div>
+    </#if>
     <div class="new-user">
     <h2>Add New User</h2>
     <form class="user-add" action="/admin/add-user" method="post">
@@ -230,7 +257,40 @@
                 });
             });
         });
+
+        const errorMessage = document.querySelector('.error-message');
+        if(errorMessage && errorMessage.textContent.trim().length > 0) {
+            alert(errorMessage.textContent.trim());
+        }
     });
+
+    function updateFeatureRole(role, featureName, isChecked) {
+        const data = {
+            role: role,
+            featureName: featureName,
+            isChecked: isChecked
+        };
+
+        fetch('/update-feature-role', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Success:', data);
+            })
+            .catch((error) => {
+                console.error('Error:', error);
+            });
+    }
 
 </script>
 </body>

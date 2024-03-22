@@ -42,13 +42,13 @@
             font-size: 14px;
         }
         button {
-            background-color: #007bff;
+            background-color: #0044cc;
             color: white;
             cursor: pointer;
             border: none;
         }
         button:hover {
-            background-color: #0056b3;
+            background-color: #003399;
         }
         .section {
             margin-top: 40px;

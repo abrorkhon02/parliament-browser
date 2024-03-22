@@ -1,3 +1,4 @@
+import com.mongodb.client.MongoCollection;
 import data.impl.AbgeordnetenImpl;
 import data.impl.SitzungImpl;
 import data.importing.AbgeordnetenImport;
@@ -13,6 +14,7 @@ import org.bson.conversions.Bson;
 
 import javax.print.Doc;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,3 +41,4 @@ public class Main {
         }
     }
 }
+

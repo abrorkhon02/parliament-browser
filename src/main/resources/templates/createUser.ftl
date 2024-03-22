@@ -68,7 +68,7 @@
         <input type="text" id="login" name="login" placeholder="Username" required>
         <input type="password" id="password" name="password" placeholder="Password" required>
         <select name="role" required>
-            <option value="guest">Guest</option>
+            <option value="user">User</option>
             <option value="editor">Manager (Editor)</option>
             <option value="admin">Admin</option>
         </select>

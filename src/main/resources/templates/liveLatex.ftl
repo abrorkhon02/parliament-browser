@@ -15,35 +15,31 @@
         }
 
         .main-content {
-            display: flex;
-            flex-direction: column;
-            align-items:flex-start;
-            padding: 2rem 1.5rem 2rem 17.5rem;
-            gap: 2rem;
+            padding: 2rem 2rem 0 20rem;
         }
 
         .content-wrapper {
             display: flex;
+            flex-direction: row;
+            align-items: flex-start;
+            gap: 2rem;
             justify-content: space-between;
-            padding: 20px;
-            gap: 20px;
-            background: #FFFFFF;
-            width: 70vw;
             border-radius: 10px;
-            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
-            margin-left: 4rem;
             overflow: hidden;
+            background: #fff;
+            padding: 2rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
+
         .latex-editor {
             width: 45%;
         }
 
         .latex-editor textarea {
+            height:auto;
             width: 100%;
-            height: 500px;
             border: 1px solid #ccc;
             font-family: monospace;
-            padding: 10px;
         }
 
         .pdf-output {
@@ -52,18 +48,16 @@
 
         .pdf-output iframe {
             width: 100%;
-            height: 500px;
             border: none;
         }
 
         .latex-editor, .pdf-output {
             flex: 1;
-            padding: 10px;
         }
 
         .latex-editor textarea, .pdf-output iframe {
             width: 100%;
-            height: 70vh;
+            min-height: 70vh;
             border-radius: 5px;
             border: 1px solid #ccc;
         }
@@ -102,7 +96,7 @@
             animation: fa-spin 2s infinite linear;
         }
 
-        button[type="submit"] {
+        .main-content button[type="submit"] {
             margin-top: 1rem;
             padding: 6px 12px;
             border: none;
@@ -116,11 +110,11 @@
             justify-content: center;
         }
 
-        button[type="submit"]:hover {
+        .main-content button[type="submit"]:hover {
             background-color: #003399;
         }
 
-        button[type="submit"] .button-text {
+        .main-content  button[type="submit"] .button-text {
             margin-left: 8px;
         }
 
@@ -141,6 +135,13 @@
         .button-text {
             display: inline-block;
             vertical-align: middle;
+        }
+
+        #submit-button{
+            display: flex;
+            flex-direction: row;
+            gap: 1rem;
+            padding:1.1rem 1.2rem;
         }
 
         .fa-spinner {
@@ -192,7 +193,7 @@
             </div>
                 <button type="submit" onclick="compileLaTeX()" id="submit-button">
                     <span class="button-text">Compile LaTeX</span>
-                    <span class="icon-container loading"><i class="fa fa-check"></i></span>
+                    <span class="icon-container loading"><i class="fa fa-spinner fa-spin"></i></span>
                     <span class="icon-container ready"><i class="fa fa-play" ></i></span>
                     <span class="icon-container finished"><i class="fa fa-check"></i></span>
                     <span class="icon-container error"><i class="fa fa-times"></i></span>
@@ -207,7 +208,7 @@
         </div>
     </div>
 </div>
-
+<#noparse>
 <script>
     function updateLineNumbers() {
         const codeTextarea = document.getElementById('latex-code');
@@ -219,6 +220,8 @@
             lineNumbers.innerHTML += i + '<br>';
         }
     }
+
+    document.getElementById('latex-code').addEventListener('input', updateLineNumbers);
 
     function compileLaTeX() {
         setButtonState('loading');
@@ -262,32 +265,25 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-        document.getElementById('latex-code').value = [
-            '\\documentclass{article}',
-            '',
-            '\\title{Sample Document}',
-            '\\author{Isaac Asimov}',
-            '\\date{\\today}',
-            '',
-            '\\begin{document}',
-            '',
-            '\\maketitle',
-            '',
-            '\\section{Introduction}',
-            'This is a simple LaTeX document for testing purposes. Here\'s an itemized list:',
-            '\\begin{itemize}',
-            '    \\item This is the first item.',
-            '    \\item This is the second item.',
-            '\\end{itemize}',
-            '',
-            'Mathematics can easily be included as well. Here is Euler\'s identity:',
-            '\\[ e^{i\\pi} + 1 = 0 \\]',
-            '',
-            '\\end{document}'
-        ].join('\n');
+        const urlParams = new URLSearchParams(window.location.search);
+        const wahlperiode = urlParams.get('wahlperiode');
+        const sitzungsnummer = urlParams.get('sitzungsnummer');
+
+        if (wahlperiode && sitzungsnummer) {
+            fetch(`/api/latex-content/${wahlperiode}/${sitzungsnummer}`)
+                .then(response => response.text())
+                .then(latexContent => {
+                    document.getElementById('latex-code').value = latexContent;
+                    updateLineNumbers();
+                    window.location.href = `/export-latex?wahlperiode=${wahlperiode}&sitzungsnummer=${sitzungsnummer}`;
+                })
+                .catch(error => {
+                    console.error('Error fetching LaTeX content:', error);
+                });
+        }
         setButtonState('ready');
     });
-    document.addEventListener('DOMContentLoaded', updateLineNumbers);
 </script>
+</#noparse>
 </body>
 </html>

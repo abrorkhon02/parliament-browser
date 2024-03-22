@@ -1,56 +1,56 @@
 package helper.rest;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mongodb.client.*;
 import com.mongodb.client.model.*;
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 
-import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.Projections;
+import com.mongodb.client.result.DeleteResult;
+import com.mongodb.client.result.UpdateResult;
 import com.mongodb.lang.Nullable;
 import data.api.RestHandlerInterface;
-import data.impl.AbgeordnetenImpl;
-import data.impl.RedeImpl;
-import data.impl.SitzungImpl;
-import data.impl.UserImpl;
+import data.impl.*;
 import data.importing.RedenImport;
 import data.importing.RedenScraper;
-import data.types.UserRole;
 import database.MongoDBConnectionHandler;
 import database.MongoDBDataManager;
-import de.tudarmstadt.ukp.dkpro.core.api.syntax.type.chunk.O;
 import freemarker.template.Configuration;
 import helper.ProgressTracker;
+import helper.RoleChecker;
 import helper.nlp.NLPHandler;
+import latex.LatexExporter;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.bson.Document;
 import org.bson.conversions.Bson;
-import org.texttechnologylab.project.data.Rede;
+import org.bson.types.ObjectId;
 import spark.*;
 import spark.template.freemarker.FreeMarkerEngine;
-import com.google.gson.Gson;
 
-import javax.print.Doc;
-import java.io.BufferedReader;
-import java.io.File;
+import java.io.*;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
-import java.io.IOException;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
+
+import static helper.RoleChecker.hasFeature;
 import static helper.RoleChecker.hasRole;
 import static spark.Spark.*;
 
@@ -70,10 +70,11 @@ public class RestHandler implements RestHandlerInterface {
     @Override
     public void init(MongoDBDataManager dataManager) throws Exception {
         MongoDBConnectionHandler connectionHandler =  new MongoDBConnectionHandler();
-        //this.abgeordnetenCollection = connectionHandler.getAbgeordnetenCollection();
+        this.abgeordnetenCollection = connectionHandler.getAbgeordnetenCollection();
         //this.redenCollection = connectionHandler.getRedeCollection();
         //this.nlpCollection = connectionHandler.getNlpCollection();
         this.dataManager = dataManager;
+        RoleChecker.init(dataManager);
         this.nlpHandler = new NLPHandler(dataManager);
         Spark.port(8080);
         Spark.init();
@@ -226,16 +227,36 @@ public class RestHandler implements RestHandlerInterface {
             return gson.toJson(abgeordneteData);
         });
 
-        Spark.get("/searchAbgeordnete", "text/html", (req, res) -> {
-
+        get("/searchGeneric", "application/json", (req, res) -> {
             String searchTerm = req.queryParams("search");
-            List<Map<String, Object>> searchResults = searchAbgeordnete(searchTerm);
-            Map<String, Object> attributes = new HashMap<>();
+            List<Map<String, Object>> abgeordneteResults = searchAbgeordnete(searchTerm);
+            List<Map<String, Object>> speechResults = searchSpeeches(searchTerm);
 
-            attributes.put("searchResults", searchResults);
+            Map<String, Object> combinedResults = new HashMap<>();
+            combinedResults.put("abgeordnete", abgeordneteResults);
+            combinedResults.put("speeches", speechResults);
 
-            return new ModelAndView(attributes, "reden.ftl");
+            res.type("application/json");
+            return gson.toJson(combinedResults);
+        });
+
+        get("/searchResults", (req, res) -> {
+            Map<String, Object> model = new HashMap<>();
+            Map<String, Object> data = new HashMap<>();
+            String searchTerm = req.queryParams("search");
+
+            if (searchTerm != null && !searchTerm.trim().isEmpty()) {
+                List<Map<String, Object>> abgeordneteResults = searchAbgeordnete(searchTerm);
+                List<Map<String, Object>> speechResults = searchSpeeches(searchTerm);
+
+                model.put("abgeordnete", abgeordneteResults);
+                model.put("speeches", speechResults);
+                model.put("data", data);
+            }
+
+            return getModelAndViewWithSession(model, req, "search.ftl");
         }, new FreeMarkerEngine(cf));
+
 
         Spark.get("/reden", "text/html", (req, res) -> {
             Map<String, Object> attributes = new HashMap<>();
@@ -353,8 +374,9 @@ public class RestHandler implements RestHandlerInterface {
         });
 
         Spark.get("/my-profile", (req, res) -> {
-            if (hasRole(req, UserRole.GUEST)) {
-                halt(403, "Access Denied");
+            if (!hasFeature(req, "ACCESS_MY_PROFILE")) {
+                res.redirect("/access-denied");
+                halt();
             }
             if (req.session().attribute("user") == null) {
                 res.redirect("/login");
@@ -418,7 +440,7 @@ public class RestHandler implements RestHandlerInterface {
                 boolean userCreated = dataManager.createUser(login, password, role);
                 if (userCreated) {
                     req.session().attribute("success", "User successfully added.");
-                    res.redirect("/manage-users");
+                    res.redirect("/login");
                 } else {
                     req.session().attribute("error", "User with login '" + login + "' already exists.");
                     res.redirect("/create-user");
@@ -437,18 +459,26 @@ public class RestHandler implements RestHandlerInterface {
             return new ModelAndView(attributes, "createUser.ftl");
         }, new FreeMarkerEngine(cf));
 
-
         Spark.get("/manage-users", (req, res) -> {
-            if (req.session().attribute("user") == null) {
-                res.redirect("/login");
-                return null;
+            boolean hasAccess = hasFeature(req, "MANAGE_USERS")
+                    || hasFeature(req, "MANAGE_RIGHTS")
+                    || hasRole(req, "ADMIN");
+
+            if (!hasAccess) {
+                res.redirect("/access-denied");
+                halt();
             }
-            if (!hasRole(req, UserRole.ADMIN)) {
-                halt(403, "Access Denied");
-            }
+
             List<UserImpl> users = dataManager.getAllUsers();
+            List<RoleFeaturesImpl> rolesWithFeatures = dataManager.getRolesWithFeatures();
+            List<FeaturesImpl> features = dataManager.getAllFeatures();
+
             Map<String, Object> model = new HashMap<>();
             model.put("users", users);
+            model.put("canManageRights", hasFeature(req, "MANAGE_RIGHTS") || hasRole(req, "ADMIN"));
+            model.put("roles", rolesWithFeatures);
+            model.put("features", features);
+
             String successMessage = req.session().attribute("success");
             if (successMessage != null) {
                 model.put("success", successMessage);
@@ -462,9 +492,12 @@ public class RestHandler implements RestHandlerInterface {
             return getModelAndViewWithSession(model, req, "manageUsers.ftl");
         }, new FreeMarkerEngine(cf));
 
+
         post("admin/add-user", (req, res) -> {
-            if (!hasRole(req, UserRole.ADMIN)) {
-                halt(403, "Access Denied");
+            if (!hasFeature(req, "MANAGE_USERS")) {
+                req.session().attribute("error", "You don't have enough permission for this action.");
+                res.redirect("/manage-users");
+                halt();
             }
             String login = req.queryParams("login");
             String password = req.queryParams("password");
@@ -472,17 +505,20 @@ public class RestHandler implements RestHandlerInterface {
 
             boolean userAdded = dataManager.addUser(login, password, role);
             if (userAdded) {
+                req.session().attribute("success", "User added successfully.");
                 res.redirect("/manage-users");
             } else {
                 req.session().attribute("error", "Failed to add user.");
-                res.redirect("/add-user-form");
+                res.redirect("/manage-users");
             }
             return null;
         });
 
-        post("/admin/update-user/:id", (req, res) -> {
-            if (!hasRole(req, UserRole.ADMIN)) {
-                halt(403, "Access Denied");
+        post("admin/update-user/:id", (req, res) -> {
+            if (!hasFeature(req, "MANAGE_USERS")) {
+                req.session().attribute("error", "You don't have enough permission for this action.");
+                res.redirect("/manage-users");
+                halt();
             }
             String userId = req.params(":id");
             String login = req.queryParams("login");
@@ -501,8 +537,10 @@ public class RestHandler implements RestHandlerInterface {
         });
 
         post("admin/delete-user/:id", (req, res) -> {
-            if (!hasRole(req, UserRole.ADMIN)) {
-                halt(403, "Access Denied");
+            if (!hasFeature(req, "MANAGE_USERS")) {
+                req.session().attribute("error", "You don't have enough permission for this action.");
+                res.redirect("/manage-users");
+                halt();
             }
             String userId = req.params(":id");
 
@@ -517,8 +555,123 @@ public class RestHandler implements RestHandlerInterface {
             return null;
         });
 
+        post("/update-feature-role", (req, res) -> {
+            if (!hasFeature(req, "MANAGE_RIGHTS")) {
+                req.session().attribute("error", "You don't have enough permission for this action.");
+                res.redirect("/manage-users");
+                halt();
+            }
+            JsonObject jsonObject = JsonParser.parseString(req.body()).getAsJsonObject();
+            String role = jsonObject.get("role").getAsString();
+            String featureName = jsonObject.get("featureName").getAsString();
+            boolean isChecked = jsonObject.get("isChecked").getAsBoolean();
+
+            boolean success = updateRoleFeatures(role, featureName, isChecked);
+
+            res.type("application/json");
+            if (success) {
+                return "{\"message\": \"Role-feature updated successfully.\"}";
+            } else {
+                res.status(400);
+                return "{\"error\": \"Failed to update role-feature.\"}";
+            }
+        });
         //--------------------------------------------------------------------------------------------------------------
         // LOGIN AND USER MANAGEMENT END
+        //--------------------------------------------------------------------------------------------------------------
+
+        get("/access-denied", (req, res) -> {
+            Map<String, Object> model = new HashMap<>();
+            model.put("loginUrl", "/login");
+            model.put("homeUrl", "/home");
+            return new ModelAndView(model, "accessDenied.ftl");
+        }, new FreeMarkerEngine(cf));
+
+
+        //--------------------------------------------------------------------------------------------------------------
+        // SPEAKERS MANAGEMENT BEGIN
+        //--------------------------------------------------------------------------------------------------------------
+
+        Spark.get("/get-speakers", (req, res) -> {
+            if (req.session().attribute("user") == null) {
+                res.redirect("/login");
+                return null;
+            }
+            boolean hasAccess = hasFeature(req, "MANAGE_DEPUTIES") ||
+                    hasFeature(req, "DELETE_DEPUTIES");
+
+            if (!hasAccess) {
+                res.redirect("/access-denied");
+                halt();
+            }
+
+            int limit = 10;
+            try {
+                limit = Integer.parseInt(req.queryParams("limit"));
+            } catch (NumberFormatException | NullPointerException ignored) {}
+            List<Map<String, Object>> speakersData = getSpeakers(1, limit);
+            res.type("application/json");
+            return gson.toJson(speakersData);
+        });
+
+        Spark.get("/manage-speakers", (req, res) -> {
+            if (req.session().attribute("user") == null) {
+                res.redirect("/login");
+                return null;
+            }
+
+            boolean hasAccess = hasFeature(req, "CREATE_DEPUTY") ||
+                    hasFeature(req, "MANAGE_DEPUTIES") ||
+                    hasFeature(req, "DELETE_DEPUTIES");
+
+            if (!hasAccess) {
+                res.redirect("/access-denied");
+                halt();
+            }
+
+            Map<String, Object> model = new HashMap<>();
+            return getModelAndViewWithSession(model, req, "manageSpeakers.ftl");
+        }, new FreeMarkerEngine(cf));
+
+
+        Spark.post("/speakers-add", (req, res) -> {
+            if (!hasFeature(req, "CREATE_DEPUTY")) {
+                res.status(400);
+                halt();
+            }
+            Map<String, Object> newSpeakerData = gson.fromJson(req.body(), Map.class);
+            boolean success = addSpeaker(newSpeakerData);
+            res.status(success ? 201 : 400);
+            return gson.toJson(Collections.singletonMap("success", success));
+        });
+
+        Spark.post("/speakers-update/:id", (req, res) -> {
+            if (!hasFeature(req, "MANAGE_DEPUTIES")) {
+                res.status(400);
+                res.redirect("/manage-speakers");
+                halt();
+            }
+            String id = req.params(":id");
+            Map<String, Object> updateData = gson.fromJson(req.body(), Map.class);
+            boolean success = updateSpeaker(id, updateData);
+            res.status(success ? 200 : 400);
+            return gson.toJson(Collections.singletonMap("success", success));
+        });
+
+        Spark.post("/speakers-delete/:id", (req, res) -> {
+            if (!hasFeature(req, "DELETE_DEPUTIES")) {
+                res.status(400);
+                res.redirect("/manage-speakers");
+                halt();
+            }
+            String id = req.params(":id");
+            boolean success = deleteSpeaker(id);
+            res.status(success ? 200 : 400);
+            return gson.toJson(Collections.singletonMap("success", success));
+        });
+
+        //--------------------------------------------------------------------------------------------------------------
+        // SPEAKERS MANAGEMENT END
         //--------------------------------------------------------------------------------------------------------------
 
         //--------------------------------------------------------------------------------------------------------------
@@ -726,17 +879,141 @@ public class RestHandler implements RestHandlerInterface {
             return res.raw();
         });
 
+        Spark.get("/export-latex", (req, res) -> {
+            try {
+                int wahlperiode = Integer.parseInt(req.queryParams("wahlperiode"));
+                int sitzungsnummer = Integer.parseInt(req.queryParams("sitzungsnummer"));
 
-        post("/export-latex", (req, res) -> {
-            // Logic to export debates to LaTeX
-            return null;
+                LatexExporter latexExporter = new LatexExporter();
+                String exportedFilePath = latexExporter.toTextOneSitzung(wahlperiode, sitzungsnummer);
+
+                res.type("application/x-tex");
+                res.header("Content-Disposition", "attachment; filename=" + "sitzungsprotokoll_" + sitzungsnummer + ".tex");
+
+                File file = new File(exportedFilePath);
+                res.raw().setContentLengthLong(file.length());
+                try (InputStream is = new FileInputStream(file)) {
+                    org.apache.commons.io.IOUtils.copy(is, res.raw().getOutputStream());
+                }
+                return res.raw();
+            } catch (Exception e) {
+                res.status(500);
+                return "Error generating LaTeX file: " + e.getMessage();
+            }
         });
 
-        Spark.get("/export/preview/:id", (req, res) -> {
-            return null;
+        Spark.get("/api/latex-content/:wahlperiode/:sitzungsnummer", (req, res) -> {
+            try {
+                int wahlperiode = Integer.parseInt(req.params(":wahlperiode"));
+                int sitzungsnummer = Integer.parseInt(req.params(":sitzungsnummer"));
+
+                LatexExporter latexExporter = new LatexExporter();
+                String exportedFilePath = latexExporter.toTextOneSitzung(wahlperiode, sitzungsnummer);
+
+                File file = new File(exportedFilePath);
+                String latexContent = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+
+                res.type("text/plain");
+                return latexContent;
+            } catch (Exception e) {
+                res.status(500);
+                return "Error retrieving LaTeX content: " + e.getMessage();
+            }
         });
     }
 
+    private boolean updateRoleFeatures(String role, String featureName, boolean isChecked) {
+        MongoCollection<Document> roleFeaturesCollection = dataManager.getDatabase().getCollection("role_features");
+        Bson updateOperation;
+        if (isChecked) {
+            updateOperation = Updates.addToSet("features", featureName);
+        } else {
+            updateOperation = Updates.pull("features", featureName);
+        }
+        UpdateResult result = roleFeaturesCollection.updateOne(Filters.eq("role", role), updateOperation);
+        return result.getModifiedCount() > 0;
+    }
+
+    // Handler for adding a new speaker
+    public boolean addSpeaker(Map<String, Object> newSpeakerData) {
+        List<Integer> wahlperiodenList = new ArrayList<>();
+        if (newSpeakerData.containsKey("wahlperioden")) {
+            List<String> wahlperiodenStrings = (List<String>) newSpeakerData.get("wahlperioden");
+            for (String wp : wahlperiodenStrings) {
+                try {
+                    wahlperiodenList.add(Integer.parseInt(wp));
+                } catch (NumberFormatException e) {
+                    System.err.println("Invalid Wahlperiode value: " + wp);
+                }
+            }
+        }
+
+        Document newSpeakerDoc = new Document()
+                .append("Name", newSpeakerData.getOrDefault("name", ""))
+                .append("Vorname", newSpeakerData.getOrDefault("firstName", ""))
+                .append("Ortszusatz", "")
+                .append("Adelssuffix", "")
+                .append("AkadTitel", newSpeakerData.getOrDefault("akademischertitel", ""))
+                .append("Anrede", newSpeakerData.getOrDefault("title", ""))
+                .append("Geburtsdatum", getDateFromISO8601String((String) newSpeakerData.get("geburtsdatum")))
+                .append("Geburtsort", newSpeakerData.getOrDefault("geburtsort", ""))
+                .append("Sterbedatum", newSpeakerData.get("sterbedatum").equals("") ? null : getDateFromISO8601String((String) newSpeakerData.get("sterbedatum")))
+                .append("Geschlecht", newSpeakerData.getOrDefault("geschlecht", ""))
+                .append("Religion", newSpeakerData.getOrDefault("religion", ""))
+                .append("Beruf", newSpeakerData.getOrDefault("beruf", ""))
+                .append("Vita", newSpeakerData.getOrDefault("vita", ""))
+                .append("Partei", newSpeakerData.getOrDefault("partei", ""))
+                .append("Fraktionen", Collections.emptyList())
+                .append("Wahlperioden", wahlperiodenList)
+                .append("Bilder", Collections.emptyList())
+                .append("Reden", Collections.emptyList());
+
+        abgeordnetenCollection.insertOne(newSpeakerDoc);
+        return true;
+    }
+
+    private Date getDateFromISO8601String(String iso8601String) {
+        if (iso8601String == null || iso8601String.isEmpty()) return null;
+        try {
+            return Date.from(Instant.parse(iso8601String));
+        } catch (DateTimeParseException e) {
+            System.err.println("Failed to parse date: " + iso8601String);
+            return null;
+        }
+    }
+
+
+    // Handler for updating a speaker
+    public boolean updateSpeaker(String id, Map<String, Object> updateData) throws ParseException {
+        Document setData = new Document();
+        for (Map.Entry<String, Object> entry : updateData.entrySet()) {
+            String key = entry.getKey();
+            Object value = entry.getValue();
+            if ("geburtsdatum".equals(key) || "sterbedatum".equals(key)) {
+                if (value != null && !"".equals(value)) {
+                    setData.append(key, new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ").parse((String) value));
+                } else {
+                    setData.append(key, null);
+                }
+            } else {
+                setData.append(key, value);
+            }
+        }
+
+        Bson updates = new Document("$set", setData);
+        UpdateResult result = abgeordnetenCollection.updateOne(Filters.eq("_id", new ObjectId(id)), updates);
+        return result.getMatchedCount() > 0;
+    }
+
+    // Handler for deleting a speaker
+    public boolean deleteSpeaker(String id) {
+        if (id == null || id.trim().isEmpty()) {
+            return false;
+        }
+
+        DeleteResult result = abgeordnetenCollection.deleteOne(Filters.eq("_id", new ObjectId(id)));
+        return result.getDeletedCount() > 0;
+    }
 
     /**
      * Konstruiert und gibt ein ModelAndView-Objekt zurück, das mit Sessiondaten und Modellattributen gefüllt ist.
@@ -753,11 +1030,13 @@ public class RestHandler implements RestHandlerInterface {
 
     private ModelAndView getModelAndViewWithSession(Map<String, Object> model, Request req, String templateName) {
         Session session = req.session(false);
-        String user = (session != null) ? req.session().attribute("user") : null;
-        String role = (session != null) ? req.session().attribute("role") : null;
+        String user = (session != null) ? session.attribute("user") : null;
+        String role = (session != null) ? session.attribute("role") : null;
+        List<String> userFeatures = dataManager.getFeaturesForRole(role);
 
         if (role == null || role.isEmpty()) {
             role = "GUEST";
+            userFeatures = Collections.emptyList();
             if (session != null) {
                 session.attribute("role", role);
             }
@@ -765,6 +1044,7 @@ public class RestHandler implements RestHandlerInterface {
 
         model.put("user", (user != null) ? user : "guest");
         model.put("role", role);
+        model.put("featuresForRole", userFeatures);
         return new ModelAndView(model, templateName);
     }
 
@@ -799,7 +1079,7 @@ public class RestHandler implements RestHandlerInterface {
      */
     private Map<String, Object> documentToAbgeordneteMap(Document doc) {
         Map<String, Object> map = new HashMap<>();
-        map.put("id", doc.getString("_id"));
+        map.put("id", doc.getObjectId("_id").toString());
         map.put("name", doc.getString("Name"));
         map.put("firstName", doc.getString("Vorname"));
         map.put("title", doc.getString("Anrede"));
@@ -822,24 +1102,6 @@ public class RestHandler implements RestHandlerInterface {
                 })
                 .collect(Collectors.toList());
         map.put("fraktionen", fraktionenList);
-
-        List<Map<String, Object>> wahlperiodenList = doc.getList("Wahlperioden", Document.class)
-                .stream()
-                .map(wahlperiode -> {
-                    Map<String, Object> wpMap = new HashMap<>();
-                    wpMap.put("wp", wahlperiode.getInteger("wp"));
-                    wpMap.put("von", wahlperiode.getDate("von"));
-                    wpMap.put("bis", wahlperiode.getDate("bis"));
-                    wpMap.put("mandatsart", wahlperiode.getString("mandatsart"));
-                    List<String> fraktionenNames = wahlperiode.getList("institutionen", Document.class)
-                            .stream()
-                            .map(institution -> institution.getString("name"))
-                            .collect(Collectors.toList());
-                    wpMap.put("fraktionen", fraktionenNames);
-                    return wpMap;
-                })
-                .collect(Collectors.toList());
-        map.put("wahlperioden", wahlperiodenList);
         return map;
     }
 
@@ -847,6 +1109,7 @@ public class RestHandler implements RestHandlerInterface {
      * Sucht nach Abgeordneten in der Datenbank anhand eines Suchbegriffs.
      *
      * @param searchQuery Der Suchbegriff.
+     * @author Abrorkhon Azimov
      * @return Eine Liste von Abgeordnetendaten, die dem Suchbegriff entsprechen.
      */
     public List<Map<String, Object>> searchAbgeordnete(String searchQuery) {
@@ -878,6 +1141,71 @@ public class RestHandler implements RestHandlerInterface {
         return StreamSupport.stream(documents.spliterator(), false)
                 .map(this::documentToAbgeordneteMap)
                 .collect(Collectors.toList());
+    }
+
+    public List<Map<String, Object>> searchSpeeches(String searchQuery) {
+        if (searchQuery == null || searchQuery.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Reden");
+        Bson textSearch = Filters.text("\"" + searchQuery.trim() + "\"");
+        FindIterable<Document> documents = collection.find(textSearch).projection(Projections.include("ID", "Text"));
+        List<Map<String, Object>> searchResults = new ArrayList<>();
+        for (Document doc : documents) {
+            Map<String, Object> speechMap = new HashMap<>();
+            speechMap.put("ID", doc.getString("ID"));
+            speechMap.put("Text", doc.getString("Text"));
+            searchResults.add(speechMap);
+        }
+        return searchResults;
+    }
+
+    public List<Map<String, Object>> getSpeakers(int page, int limit) {
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Abgeordnete_Test");
+        FindIterable<Document> documents = collection.find().skip((page - 1) * limit).limit(limit);
+        List<Map<String, Object>> speakersData = new ArrayList<>();
+
+        for (Document doc : documents) {
+            Map<String, Object> speakerMap = new HashMap<>();
+            speakerMap.put("id", doc.getObjectId("_id").toString());
+            speakerMap.put("ID", doc.getString("ID"));
+            speakerMap.put("name", doc.getString("Name"));
+            speakerMap.put("firstName", doc.getString("Vorname"));
+            speakerMap.put("title", doc.getString("Anrede"));
+            speakerMap.put("geburtsort", doc.getString("Geburtsort"));
+
+            // Safely handle date fields
+            speakerMap.put("geburtsdatum", safelyFormatDate(doc, "Geburtsdatum"));
+            speakerMap.put("sterbedatum", safelyFormatDate(doc, "Sterbedatum"));
+
+            speakerMap.put("geschlecht", doc.getString("Geschlecht"));
+            speakerMap.put("beruf", doc.getString("Beruf"));
+            speakerMap.put("akademischertitel", doc.getString("AkadTitel"));
+            speakerMap.put("religion", doc.getString("Religion"));
+            speakerMap.put("vita", doc.getString("Vita"));
+            speakerMap.put("partei", doc.getString("Partei"));
+
+            // Convert lists directly to string representations
+            List<?> fraktionenRaw = doc.getList("Fraktionen", Object.class, Collections.emptyList());
+            speakerMap.put("fraktionen", fraktionenRaw.stream().map(Object::toString).collect(Collectors.toList()));
+
+            List<?> wahlperiodenRaw = doc.getList("Wahlperioden", Object.class, Collections.emptyList());
+            speakerMap.put("wahlperioden", wahlperiodenRaw.stream().map(Object::toString).collect(Collectors.toList()));
+
+            speakersData.add(speakerMap);
+        }
+        return speakersData;
+    }
+
+    // Utility method to safely format date fields
+    private String safelyFormatDate(Document document, String fieldName) {
+        Object dateObject = document.get(fieldName);
+        if (dateObject instanceof Date) {
+            return ((Date) dateObject).toString();
+        } else {
+            return (dateObject != null) ? dateObject.toString() : null;
+        }
     }
 
     /**
@@ -924,15 +1252,6 @@ public class RestHandler implements RestHandlerInterface {
         return searchResults;
     }
 
-    /**
-     * Lädt Stammdaten der Abgeordneten aus der Datenbank.
-     *
-     * Diese Methode paginiert die Ergebnisse, um die Leistung zu optimieren und die Benutzerfreundlichkeit zu erhöhen.
-     *
-     * @param page Die Seitennummer der zu ladenden Daten.
-     * @param limit Die maximale Anzahl von Einträgen, die pro Seite zurückgegeben werden sollen.
-     * @return Eine Liste von Maps, wobei jede Map Stammdaten eines Abgeordneten enthält.
-     */
     @Override
     public List<Map<String, Object>> getStammdaten(int page, int limit) {
         MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Abgeordnete");
@@ -966,7 +1285,6 @@ public class RestHandler implements RestHandlerInterface {
                     Document fraktionDoc = (Document) fraktionObj;
                     Map<String, Object> fraktionMap = new HashMap<>();
                     fraktionMap.put("name", fraktionDoc.getString("name"));
-                    // Add more fields as needed
                     fraktionenList.add(fraktionMap);
                 }
             }
@@ -982,7 +1300,6 @@ public class RestHandler implements RestHandlerInterface {
                     wpMap.put("von", wpDoc.getDate("von"));
                     wpMap.put("bis", wpDoc.getDate("bis"));
                     wpMap.put("mandatsart", wpDoc.getString("mandatsart"));
-
                     wahlperiodenList.add(wpMap);
                 }
             }
@@ -998,7 +1315,6 @@ public class RestHandler implements RestHandlerInterface {
 
             abgeordneteData.add(abgeordneteMap);
         }
-
         return abgeordneteData;
     }
 
