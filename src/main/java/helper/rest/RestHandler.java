@@ -1139,6 +1139,50 @@ public class RestHandler implements RestHandlerInterface {
         }
     }
 
+    /**
+     * Sucht nach einer parlamentarischen Rede anhand ihrer ID in der Datenbank.
+     *
+     * @param speechId Die ID der gesuchten Rede.
+     * @return Eine Liste von Rededaten, die der gesuchten ID entsprechen.
+     */
+    public List<Map<String, Object>> searchSpeechById(String speechId) {
+        if (speechId == null || speechId.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("nlp_abrami_data_new");
+
+        Bson filter = Filters.eq("ID", speechId.trim());
+        Bson projectionFields = Projections.fields(
+                Projections.include("ID", "Text", "Sentences", "NamedEntities")
+        );
+
+        FindIterable<Document> documents = collection.find(filter).projection(projectionFields).limit(1000);
+        List<Map<String, Object>> searchResults = new ArrayList<>();
+        for (Document doc : documents) {
+            Map<String, Object> speechMap = new HashMap<>();
+            speechMap.put("ID", doc.getString("ID"));
+            speechMap.put("Text", doc.getString("Text"));
+
+            List<Map<String, Object>> sentencesWithSentiment = new ArrayList<>();
+            List<Document> sentences = doc.getList("Sentences", Document.class);
+            if (sentences != null) {
+                for (Document sentenceDoc : sentences) {
+                    Map<String, Object> sentenceMap = new HashMap<>();
+                    sentenceMap.put("Sentence", sentenceDoc.getString("Sentence"));
+                    sentenceMap.put("Sentiment", sentenceDoc.getString("Sentiment"));
+                    sentencesWithSentiment.add(sentenceMap);
+                }
+            }
+            speechMap.put("Sentences", sentencesWithSentiment);
+
+            List<String> namedEntities = doc.getList("NamedEntities", String.class, Collections.emptyList());
+            speechMap.put("NamedEntities", namedEntities);
+
+            searchResults.add(speechMap);
+        }
+        return searchResults;
+    }
+
     @Override
     public List<Map<String, Object>> getStammdaten(int page, int limit) {
         MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Abgeordnete");
