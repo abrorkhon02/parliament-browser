@@ -16,6 +16,7 @@ import java.util.Properties;
 /**
  * Connection handler für die Mongo Datenbank. Liest die relevanten Verbindungsinfos aus der ConfigFile.txt aus dem
  * Resource Ordner ein.
+ * @author Noah Stein
  */
 public class MongoDBConnectionHandler {
 
@@ -35,6 +36,7 @@ public class MongoDBConnectionHandler {
      * Konstruktor für die MongoDBConnection. Liest die Daten für die Datenbank aus einer Datei "ConfigFile.txt"
      * ein und stellt mit diesen Informationen eine Verbindung zur Datenbank her. Initialisiert außerdem die
      * Collections für die Objekte.
+     * @author Noah Stein
      */
     public MongoDBConnectionHandler() {
 
@@ -73,6 +75,7 @@ public class MongoDBConnectionHandler {
 
     /**
      * Schließt die Verbindung zur MongoDB-Datenbank.
+     * @author Noah Stein
      */
     public void close() {
         if (mongoClient != null) {
@@ -84,6 +87,7 @@ public class MongoDBConnectionHandler {
      * Gibt die MongoDatabase-Instanz zurück, um Operationen auszuführen.
      *
      * @return Die MongoDatabase-Instanz.
+     * @author Noah Stein
      */
     public MongoDatabase getDatabase() {
         return database;
@@ -93,6 +97,7 @@ public class MongoDBConnectionHandler {
      * Getter für die Abgeordnetencollection
      *
      * @return die Collection für die Abgeordneten
+     * @author Noah Stein
      */
     public MongoCollection<Document> getAbgeordnetenCollection() {
         return this.abgeordneteCollection;
@@ -103,6 +108,7 @@ public class MongoDBConnectionHandler {
      * Getter für die Redecolelction
      *
      * @return die Collection für die Reden
+     * @author Noah Stein
      */
     public MongoCollection<Document> getRedeCollection() {
         return this.redeCollection;
@@ -113,6 +119,7 @@ public class MongoDBConnectionHandler {
      * Getter für die NLPCollection
      *
      * @return NLPCollection
+     * @author Noah Stein
      */
     public MongoCollection<Document> getNlpCollection() {
         return  this.nlpCollection;
@@ -122,6 +129,7 @@ public class MongoDBConnectionHandler {
      * Getter für die TagesordnungCollection
      *
      * @return TagesordnungCollection
+     * @author Noah Stein
      */
     public MongoCollection<Document> getTagesordnungenCollection() {
         return  this.tagesordnungenCollection;
@@ -142,6 +150,7 @@ public class MongoDBConnectionHandler {
      * Getter für die AbramiDataCollection
      *
      * @return AbramiDataCollection
+     * @author Noah Stein
      */
     public MongoCollection<Document> getAbramiDataCollection() {
         return  this.abramiDataCollection;

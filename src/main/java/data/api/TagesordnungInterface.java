@@ -5,6 +5,10 @@ import data.impl.TagesordnungspunktImpl;
 import java.util.Date;
 import java.util.List;
 
+/**
+ * Interface für die Tagesordnungen
+ * @author Noah Stein
+ */
 public interface TagesordnungInterface {
 
     /**

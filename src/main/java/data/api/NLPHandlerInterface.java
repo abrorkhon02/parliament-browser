@@ -1,11 +1,11 @@
 package data.api;
 
-import data.impl.RedeImpl;
 import org.apache.uima.jcas.JCas;
-import org.bson.Document;
 
-import java.util.Map;
-
+/**
+ * Interface für den NLP Handler
+ * @author Noah Stein
+ */
 public interface NLPHandlerInterface {
 
     /**

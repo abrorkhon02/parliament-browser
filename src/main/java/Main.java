@@ -1,25 +1,12 @@
-import com.mongodb.client.MongoCollection;
-import data.impl.AbgeordnetenImpl;
-import data.impl.SitzungImpl;
-import data.importing.AbgeordnetenImport;
 
 import database.MongoDBDataManager;
 import helper.rest.RestHandler;
 import database.MongoDBConnectionHandler;
-import database.MongoDBDataManager;
-import com.mongodb.client.model.Filters;
-import org.apache.tools.ant.taskdefs.optional.extension.LibFileSet;
-import org.bson.Document;
-import org.bson.conversions.Bson;
-
-import javax.print.Doc;
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
+/**
+ * Main Methode für das Programm
+ */
 public class Main {
     public static void main(String[] args) throws IOException {
 

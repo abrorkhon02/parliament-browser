@@ -1,7 +1,5 @@
 package data.impl;
-
 import data.api.KommentarInterface;
-
 import org.bson.Document;
 
 /**
@@ -9,19 +7,18 @@ import org.bson.Document;
  * @author Noah Stein
  * @author Marius Kurth
  */
-
 public class KommentarImpl implements KommentarInterface {
-    //attributes
+
     private String id = "";
     private String text = "";
     private String rednerId = "";
     private String redeID = "";
 
-    //constructor
     /**
-     * Constructs an object for KommentarImpl from a Document object.
+     * Konstruktor für die Kommentare aus dem Dokument.
      *
-     * @param doc The Document object containing the infos.
+     * @param doc Doc mit Infos
+     * @author Noah Stein
      */
     public KommentarImpl(Document doc) {
         this.id = doc.getString("ID");
@@ -29,12 +26,14 @@ public class KommentarImpl implements KommentarInterface {
         this.rednerId = doc.getString("RednerId");
         this.redeID = doc.getString("RedeId");
     }
+
     /**
-     * Constructs an object for KommentarImpl from parsing.
+     * Primärkonstruktor für die Kommentare
      *
      * @param sText    The text of the comment.
      * @param sRedeId  The ID of the speech containing this comment.
      * @param sRednerId The ID of the speaker who gave the speech.
+     * @author Noah Stein
      */
     public KommentarImpl(String sText, String sRedeId, String sRednerId) {
         this.text = sText;
@@ -49,11 +48,12 @@ public class KommentarImpl implements KommentarInterface {
     public KommentarImpl() {
 
     }
-    //methods
+
     /**
-     * Creates and returns a Document object with the information of this Kommentar
+     * toDoc für die Kommentare
      *
-     * @return A Document object containing the info of the comment.
+     * @return Kommentar als doc
+     * @author Noah Stein
      */
     public Document toDoc() {
         Document kommentarDoc = new Document()

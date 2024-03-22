@@ -1,7 +1,6 @@
 package helper.nlp;
 
 import com.mongodb.client.MongoCollection;
-import com.mongodb.client.model.Filters;
 import data.impl.KommentarImpl;
 import data.impl.RedeImpl;
 import data.api.NLPHandlerInterface;
@@ -18,9 +17,6 @@ import org.apache.uima.fit.factory.JCasFactory;
 import org.apache.uima.fit.util.JCasUtil;
 import org.apache.uima.jcas.JCas;
 import org.bson.Document;
-import org.bson.conversions.Bson;
-import org.bson.types.ObjectId;
-import org.glassfish.hk2.api.messaging.Topic;
 import org.hucompute.textimager.uima.type.GerVaderSentiment;
 import org.hucompute.textimager.uima.type.category.CategoryCoveredTagged;
 import org.texttechnologylab.DockerUnifiedUIMAInterface.DUUIComposer;
@@ -28,14 +24,18 @@ import org.texttechnologylab.DockerUnifiedUIMAInterface.driver.DUUIRemoteDriver;
 import org.texttechnologylab.DockerUnifiedUIMAInterface.lua.DUUILuaContext;
 import org.apache.uima.jcas.tcas.Annotation;
 import org.xml.sax.SAXException;
-
-import javax.print.Doc;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * NLP Handler für das Processing der Reden. Wie haben trotzdem die von Abrami bereitgestellten Daten benutzt, da die
+ * Remote Server nicht richtig liefen
+ * @author Noah Stein
+ * @author Abrorkhon Azimov
+ */
 public class NLPHandler implements NLPHandlerInterface {
 
     private MongoDBDataManager dataManager;

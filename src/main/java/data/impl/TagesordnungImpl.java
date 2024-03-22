@@ -6,6 +6,10 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+/**
+ * Implementierung der Tagesordnungen
+ * @author Noah Stein
+ */
 public class TagesordnungImpl implements TagesordnungInterface {
 
     private List<TagesordnungspunktImpl> tagesordnungspunkte;
@@ -16,6 +20,7 @@ public class TagesordnungImpl implements TagesordnungInterface {
      *
      * @param datum Datum der Tagesordnung
      * @param tagesordnungspunkte Liste alle Tagesordnungspunkte, welche Teil der Tagesordnung sind
+     * @author Noah Stein
      */
     public TagesordnungImpl(Date datum, List<TagesordnungspunktImpl> tagesordnungspunkte) {
         this.datum = datum;
@@ -26,6 +31,7 @@ public class TagesordnungImpl implements TagesordnungInterface {
      * toDoc() Methode für die Tagesordnungen
      *
      * @return Document derTagesordnung
+     * @author Noah Stein
      */
     public Document toDoc() {
 

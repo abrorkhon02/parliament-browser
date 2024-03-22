@@ -5,6 +5,10 @@ import database.MongoDBDataManager;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Interface für den resthandler
+ * @author Noah Stein
+ */
 public interface RestHandlerInterface {
 
     /**
