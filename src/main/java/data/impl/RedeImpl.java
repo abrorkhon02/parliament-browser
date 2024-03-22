@@ -34,7 +34,7 @@ public class RedeImpl implements RedeInterface {
     private Date datum = null;
     private TagesordnungspunktImpl pTagesordnungspunkt = null;
     private List<KommentarImpl> pKommentare = new ArrayList<>(0);
-    private List<Map<String, String>> parsedRede = new ArrayList();
+    private List<Map<String, Object>> parsedRedeWithSentiment = new ArrayList();
     private String sTotalSentiment = "";
 
     //constructor
@@ -181,15 +181,15 @@ public class RedeImpl implements RedeInterface {
      * Getter für parsedRede
      * @return die geparsde Rede
      */
-    public List<Map<String, String>> getParsedRede() {
-        return this.parsedRede;
+    public List<Map<String, Object>> getParsedRedeWithSentiment() {
+        return this.parsedRedeWithSentiment;
     }
 
     /**
      * Setter für parsedRede
      * @param parsedRede
      */
-    public void setParsedRede(List<Map<String, String>> parsedRede) {
-        this.parsedRede = parsedRede;
+    public void setParsedRede(List<Map<String, Object>> parsedRede) {
+        this.parsedRedeWithSentiment = parsedRede;
     }
 }

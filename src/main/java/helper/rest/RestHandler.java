@@ -106,8 +106,6 @@ public class RestHandler implements RestHandlerInterface {
             model.put("namedEntitiesDataJson", gson.toJson(fetchNamedEntitiesFromDB(null, null)));
             model.put("posDataJson", gson.toJson(fetchPOSData(null, null)));
             model.put("categoryDataJson",gson.toJson(fetchCategoryDataForSunburst(null, null)));
-
-            System.out.println(gson.toJson(fetchCategoryDataForSunburst()));
             return getModelAndViewWithSession(model, req, "dashboard.ftl");
         }, new FreeMarkerEngine(cf));
 
@@ -304,12 +302,14 @@ public class RestHandler implements RestHandlerInterface {
             String totalSentiment = dataManager.getTotalSentiment(redeId);
             AbgeordnetenImpl abgeordneter = new AbgeordnetenImpl(abgeordnetenDoc);
             List<Map<String, String>> parsedRede = dataManager.parseRedeMitKommentaren(rede.getTextWithComments());
-            rede.setParsedRede(parsedRede);
+            List<Map<String, Object>> parsedRedeWithSentiments = addSentimentToRede(parsedRede, nlpSentences);
+            rede.setParsedRede(parsedRedeWithSentiments);
 
             Map<String, Object> responseMap = new HashMap<>();
             responseMap.put("rede", rede);
             responseMap.put("abgeordneter", abgeordneter);
             responseMap.put("totalSentiment", totalSentiment);
+            responseMap.put("parsedRedeWithSentiments", parsedRedeWithSentiments);
 
             res.type("application/json");
             return new Gson().toJson(responseMap);
@@ -1738,5 +1738,40 @@ public class RestHandler implements RestHandlerInterface {
             }
         }
         return matchingSentence;
+    }
+
+    /**
+     * Methode um den Sätzen aus der Parsed Rede Map die entsprechenden Sentimentwerte anhand der Sentences aus der NLP
+     * Collection zuzuordnen
+     * @param parsedRede Die Geparsde Rede unterteilt in Rede und Kommentare
+     * @param nlpSentences Die Sentences aus der NLP Collection
+     * @return Die Liste der geparsden Rede mit Sentimentwerten für die Sätze
+     */
+    private List<Map<String, Object>> addSentimentToRede(List<Map<String, String>> parsedRede, List<Map<String, Object>> nlpSentences) {
+        List<Map<String, Object>> redeWithSentiments = new ArrayList<>();
+
+        for (Map<String, String> segment : parsedRede) {
+            if (segment.containsKey("Redetext")) {
+                String redetext = segment.get("Redetext");
+                String[] senteces = redetext.split("(?<=[.!?])\\s+");
+
+                for (String sentence : senteces) {
+                    Map<String, Object> enrichedSentence = new HashMap<>();
+                    enrichedSentence.put("Sentence", sentence.trim());
+                    Map<String, Object> matchingNlpSentence = matchNLPSentence(sentence.trim(), nlpSentences);
+                    if (matchingNlpSentence != null) {
+                        enrichedSentence.putAll(matchingNlpSentence);
+                    } else {
+                        enrichedSentence.put("Sentiment", "No sentiment found");
+                    }
+                    redeWithSentiments.add(enrichedSentence);
+                }
+            } else if (segment.containsKey("Kommentar")) {
+                Map<String, Object> commentEntry = new HashMap<>();
+                commentEntry.put("Kommentar", segment.get("Kommentar"));
+                redeWithSentiments.add(commentEntry);
+            }
+        }
+        return redeWithSentiments;
     }
 }

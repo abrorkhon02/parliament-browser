@@ -160,17 +160,16 @@
             fetch(`/rede/${redeId}`)
                 .then(response => response.json())
                 .then(data => {
-
                     const redeTextContainer = document.getElementById('redeText');
                     redeTextContainer.innerHTML = '';
-                    data.rede.parsedRede.forEach(item => {
+                    data.parsedRedeWithSentiment.forEach(item => {
                         if (item.Kommentar) {
                             redeTextContainer.innerHTML += `<div class="kommentar-container">${item.Kommentar}</div>`;
                         } else {
-                            redeTextContainer.innerHTML += `<div class="rede-container">${item.Redetext}</div>`;
+                            const sentiment = item.Sentiment ? `<div class="sentiment">Sentiment: ${item.Sentiment}</div>`:'';
+                            redeTextContainer.innerHTML += `<div class="rede-container">${item.Sentence}${sentiment}</div>`;
                         }
                     })
-
                     const abgeordnetenContainer = document.getElementById('abgeordneterContainer');
                     console.log(abgeordnetenContainer)
                     abgeordnetenContainer.innerHTML =
@@ -184,8 +183,6 @@
                         const bildUrl = data.abgeordneter.bilder[0].url;
                         abgeordnetenContainer.innerHTML += `<img src="${bildUrl}" alt="Bild des Abgeordneten">`
                     }
-
-
                 })
                 .catch(error => {
                     console.error('Fehler beim Ladender Rede:', error);
