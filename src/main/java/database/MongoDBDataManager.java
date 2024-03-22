@@ -2,6 +2,7 @@ package database;
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
+import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.Updates;
 import com.mongodb.client.result.DeleteResult;
 import com.mongodb.client.result.UpdateResult;
@@ -140,6 +141,29 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
 
         if (!fehlendeRedenDocs.isEmpty()) {
             redeCollection.insertMany(fehlendeRedenDocs);
+        }
+    }
+
+    /**
+     * Adder für die Sitzungen zu DB
+     *
+     * @param sitzungenList Liste der Sitzungen die hinzugefügt werden sollen
+     */
+    public void addSitzungen(List<SitzungImpl> sitzungenList) {
+        MongoCollection<Document> sitzungenCollection = connectionHandler.getSitzungenCollection();
+
+        List<Document> fehlendeSitzungenDocs = new ArrayList<>();
+        for (SitzungImpl sitzung : sitzungenList) {
+            Integer sitzungsnummer = sitzung.getSitzungsnummer();
+            long count = sitzungenCollection.countDocuments(Filters.eq("sitzungsNr", sitzungsnummer));
+            if (count == 0) {
+                Document sitzungDoc = sitzung.toDoc();
+                fehlendeSitzungenDocs.add(sitzungDoc);
+            }
+        }
+
+        if (!fehlendeSitzungenDocs.isEmpty()) {
+            sitzungenCollection.insertMany(fehlendeSitzungenDocs);
         }
     }
 
@@ -395,5 +419,120 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         MongoCollection<Document> usersCollection = connectionHandler.getUserCollection();
         DeleteResult result = usersCollection.deleteOne(Filters.eq("_id", new ObjectId(userId)));
         return result.getDeletedCount() > 0;
+    }
+
+    /**
+     * Holt alle Sitzungen einer bestimmten Wahlperiode
+     *
+     * @param wahlperiode gewünschte WP
+     * @return Liste der Sitzugnen aus der WP
+     */
+    public List<Document> getSitzungenByWahlperiode(int wahlperiode) {
+        MongoCollection<Document> sitzungenCollection = database.getCollection("Sitzungen");
+        return sitzungenCollection.find(Filters.eq("wahlPeriode", wahlperiode)).into(new ArrayList<>());
+    }
+
+    /**
+     * Holt alle Reden aus einer bestimmten Sitzung
+     *
+     * @param sitzungsnummer gewünschte Sitzung
+     * @return Liste der Reden
+     */
+    public List<Document> getRedenBySitzung(int sitzungsnummer) {
+        MongoCollection<Document> redeCollection = database.getCollection("Reden");
+        return redeCollection.find(Filters.eq("sitzungsnummer", sitzungsnummer)).into(new ArrayList<>());
+    }
+
+    /**
+     * Rede in der DB anhand ihrer ID finden
+     *
+     * @param redeId ID der Rede
+     * @return Rededokument
+     */
+    public Document getRedeById(String redeId) {
+        MongoCollection<Document> redenCollection = database.getCollection("Reden");
+        Document rede = redenCollection.find(new Document("ID", redeId)).first();
+        if (rede == null) {
+            System.out.println("Keine Rede mit dieser ID gefunden");
+        }
+        return rede;
+    }
+
+    /**
+     * Getter für die Sitzungen
+     *
+     * @return Liste der SItzungen
+     */
+    public List<Document> getSitzungen() {
+        MongoCollection<Document> sitzungenCollection = database.getCollection("Sitzungen");
+        List<Document> sitzungenDocsList = new ArrayList<>();
+        sitzungenCollection.find().into(sitzungenDocsList);
+        return sitzungenDocsList;
+    }
+
+    public List<Map<String, String>> parseRedeMitKommentaren(String redeMitKommentaren) {
+        List<Map<String, String>> parsedRede = new ArrayList<>();
+        String[] segments = redeMitKommentaren.split("<comment>|</comment>");
+        for (String segment : segments) {
+            Map<String, String> entry = new HashMap<>();
+            if ((segment.startsWith("(") || segment.startsWith("[")) && (segment.endsWith(")") || segment.endsWith("]"))) {
+                entry.put("Kommentar", segment);
+            } else {
+                entry.put("Redetext", segment);
+            }
+            parsedRede.add(entry);
+        }
+        return parsedRede;
+    }
+
+    /**
+     * Sucht den entsprechenden Abgeordneten anhand seiner ID
+     * @param abgeordnetenId Id des gesuchten
+     * @return Document des abgeordneten
+     */
+    public Document getAbgeordneterById(String abgeordnetenId) {
+        MongoCollection<Document> abgeordnetenCollection = database.getCollection("Abgeordnete");
+        Document abgeordneter = abgeordnetenCollection.find(new Document("ID", abgeordnetenId)).first();
+        if (abgeordneter == null) {
+            System.out.println("Kein Abgeordneter mit dieser ID gefunden");
+        }
+        return abgeordneter;
+    }
+
+    /**
+     * Sucht die entsprechenden NLP Daten für die redeId
+     * @param redeId  id der rede
+     * @return Document der Daten
+     */
+    public List<Map<String, Object>> getNLPSentencesById(String redeId) {
+        MongoCollection<Document> nlpCollection = database.getCollection("nlp_abrami_data_new");
+        Document nlpData = nlpCollection.find(new Document("ID", redeId)).first();
+        List<Map<String, Object>> sentencesSentimentList = new ArrayList<>();
+
+        if (nlpData != null) {
+            List<Document> sentences = (List<Document>) nlpData.get("Sentences");
+            for (Document sentence : sentences) {
+                Map<String, Object> sentenceMap = new HashMap<>();
+                sentenceMap.put("Sentence", sentence.getString("Sentence"));
+                sentenceMap.put("Sentiment", sentence.getString("Sentiment"));
+                sentencesSentimentList.add(sentenceMap);
+            }
+        }
+        return sentencesSentimentList;
+    }
+
+    /**
+     * Getter für das TotalSentiment einer Rede
+     * @param redeId die id der Rede die gesucht wird
+     * @return Sentimentwert
+     */
+    public String getTotalSentiment(String redeId) {
+        MongoCollection<Document> nlpCollection = database.getCollection("nlp_abrami_data_new");
+        Document nlpData = nlpCollection.find(new Document("ID", redeId)).first();
+
+        if (nlpData != null) {
+            return nlpData.getString("TotalSentiment");
+        }
+        return null;
     }
 }

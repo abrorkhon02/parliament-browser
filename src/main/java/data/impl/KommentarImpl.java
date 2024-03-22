@@ -42,6 +42,13 @@ public class KommentarImpl implements KommentarInterface {
         this.rednerId = sRednerId;
 
     }
+
+    /**
+     * Konstruktor für die Datenübertragung aus der DB
+     */
+    public KommentarImpl() {
+
+    }
     //methods
     /**
      * Creates and returns a Document object with the information of this Kommentar
@@ -75,5 +82,17 @@ public class KommentarImpl implements KommentarInterface {
     @Override
     public String getRedeId() {
         return redeID;
+    }
+
+    public void setText(String text) {
+        this.text = text;
+    }
+
+    public void setRednerId(String rednerId) {
+        this.rednerId = rednerId;
+    }
+
+    public void setRedeID(String redeID) {
+        this.redeID = redeID;
     }
 }

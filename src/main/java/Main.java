@@ -16,6 +16,7 @@ import javax.print.Doc;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -27,18 +28,17 @@ public class Main {
         MongoDBDataManager dataManager = new MongoDBDataManager(connectionHandler);
 
         //Testing REST--------------------------------------------------------------------------------------------------
+
         RestHandler restHandler = new RestHandler();
         System.out.println("Visit Web Server through: http://localhost:8080/home");
         System.out.println("Visit the login page through: http://localhost:8080/login");
 
+        connectionHandler.getAbgeordnetenCollection();
         try {
             restHandler.init(dataManager);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-
     }
-
-
 }
 

@@ -8,12 +8,15 @@ import org.apache.uima.UIMAException;
 import org.apache.uima.fit.factory.JCasFactory;
 import org.apache.uima.jcas.JCas;
 import org.bson.Document;
-
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.Writer;
 import java.util.*;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Implementation of Rede
@@ -26,11 +29,12 @@ public class RedeImpl implements RedeInterface {
     private String id = "";
     private String text = "";
     private String textWithComments ="";
-    private Object rednerId = "";
+    private String rednerId = "";
     private SitzungImpl sitzung = null;
     private Date datum = null;
     private TagesordnungspunktImpl pTagesordnungspunkt = null;
     private List<KommentarImpl> pKommentare = new ArrayList<>(0);
+    private List<Map<String, String>> parsedRede = new ArrayList();
     private String sTotalSentiment = "";
 
     //constructor
@@ -44,7 +48,7 @@ public class RedeImpl implements RedeInterface {
      * @param datum Date of the speech.
      * @param pKommentare List of comments made during this speech.
      */
-    public RedeImpl(String id, String text, String textWithComments, Object rednerId, SitzungImpl sitzung, Date datum,
+    public RedeImpl(String id, String text, String textWithComments, String rednerId, SitzungImpl sitzung, Date datum,
                     List<KommentarImpl> pKommentare){
         this.id = id;
         this.text = text;
@@ -63,14 +67,26 @@ public class RedeImpl implements RedeInterface {
     public RedeImpl(Document doc) {
         this.id = doc.getString("ID");
         this.text = doc.getString("Text");
-        this.rednerId = doc.get("RednerID");
+        this.rednerId = doc.getString("RednerID");
+        this.datum = doc.getDate("Datum");
         this.textWithComments = doc.getString("TextWithComments");
         this.sTotalSentiment = doc.getString("TotalSentiment");
-        /*
+
         Document sitzungDoc = (Document) doc.get("Sitzung");
-        this.sitzung =
-         */
-        this.datum = doc.getDate("Datum");
+        this.sitzung = new SitzungImpl();
+        this.sitzung.setiSitzungsnummer(doc.getInteger("sitzungsNr"));
+        this.sitzung.setiWahlperiode(doc.getInteger("wahlPeriode"));
+
+        List<String> kommentare = doc.getList("kommentare", String.class, new ArrayList<>());
+        if (!kommentare.isEmpty()) {
+            for (String kommentarText : kommentare) {
+                KommentarImpl kommentar = new KommentarImpl();
+                kommentar.setText(kommentarText);
+                kommentar.setRedeID(this.id);
+                kommentar.setRednerId(this.rednerId.toString());
+                this.pKommentare.add(kommentar);
+            }
+        }
     }
     //methods
     /**
@@ -134,7 +150,7 @@ public class RedeImpl implements RedeInterface {
     }
 
     @Override
-    public Object getRednerId() {
+    public String getRednerId() {
         return rednerId;
     }
 
@@ -159,5 +175,21 @@ public class RedeImpl implements RedeInterface {
      */
     public String getTotalSentiment(){
         return this.sTotalSentiment;
+    }
+
+    /**
+     * Getter für parsedRede
+     * @return die geparsde Rede
+     */
+    public List<Map<String, String>> getParsedRede() {
+        return this.parsedRede;
+    }
+
+    /**
+     * Setter für parsedRede
+     * @param parsedRede
+     */
+    public void setParsedRede(List<Map<String, String>> parsedRede) {
+        this.parsedRede = parsedRede;
     }
 }

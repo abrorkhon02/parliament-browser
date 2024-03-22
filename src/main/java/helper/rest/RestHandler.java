@@ -17,6 +17,7 @@ import data.importing.RedenImport;
 import data.importing.RedenScraper;
 import database.MongoDBConnectionHandler;
 import database.MongoDBDataManager;
+import de.tudarmstadt.ukp.dkpro.core.api.syntax.type.chunk.O;
 import freemarker.template.Configuration;
 import helper.ProgressTracker;
 import helper.RoleChecker;
@@ -29,6 +30,7 @@ import org.bson.types.ObjectId;
 import spark.*;
 import spark.template.freemarker.FreeMarkerEngine;
 
+import javax.print.Doc;
 import java.io.BufferedReader;
 import java.io.File;
 
@@ -57,6 +59,7 @@ import static helper.RoleChecker.hasRole;
 import static spark.Spark.*;
 
 public class RestHandler implements RestHandlerInterface {
+
 
     private static final Gson gson = new Gson();
     private static Configuration cf = Configuration.getDefaultConfiguration();
@@ -96,6 +99,7 @@ public class RestHandler implements RestHandlerInterface {
 
         Spark.get("/dashboard", "text/html", (req, res) -> {
 
+            Map<String, Object> attributes = new HashMap<>();
             Map<String, Object> model = new HashMap<>();
             model.put("speechDataJson", gson.toJson(fetchSpeechCountBySpeakerAndImage()));
             model.put("sentimentDataJson", gson.toJson(fetchSentimentsFromDB(null)));
@@ -218,14 +222,71 @@ public class RestHandler implements RestHandlerInterface {
 
 
         Spark.get("/reden", "text/html", (req, res) -> {
-
             Map<String, Object> attributes = new HashMap<>();
-            List<Map<String, Object>> speechesData = getReden();
-            Map<String, Object> model = new HashMap<>();
+            List<Document> sitzungsDocsList = dataManager.getSitzungen();
+            List<SitzungImpl> sitzungList = convertDocToSitzung(sitzungsDocsList);
+            attributes.put("sitzungen", sitzungList);
+            return getModelAndViewWithSession(attributes, req, "reden.ftl");
+        }, new FreeMarkerEngine(cf));
 
-            attributes.put("speeches", speechesData);
+        Spark.get("/sitzungen-dropdown", (req, res) -> {
+            List<Document> sitzungenDocs;
+            List<SitzungImpl> sitzungen;
+            if (req.queryParams("wahlperiode") != null) {
+                int wahlperiode = Integer.parseInt(req.queryParams("wahlperiode"));
+                sitzungenDocs = dataManager.getSitzungenByWahlperiode(wahlperiode);
+                sitzungen = convertDocToSitzung(sitzungenDocs);
+            } else {
+                sitzungenDocs = dataManager.getSitzungen();
+                sitzungen = convertDocToSitzung(sitzungenDocs);
+            }
+            res.type("application/json");
+            return new Gson().toJson(sitzungen);
+        });
 
-            return getModelAndViewWithSession(model, req, "reden.ftl");
+        Spark.get("/reden/:sitzungsnummer", (req, res) -> {
+            String sitzungsnummerParam = req.params(":sitzungsnummer");
+            if (sitzungsnummerParam == null || sitzungsnummerParam.isEmpty() || "undefined".equals(sitzungsnummerParam)) {
+                res.status(400);
+                return "Ungültige Sitzungsnummer in /reden/:sitzungsnummer";
+            }
+            int sitzungsnummer = Integer.parseInt(sitzungsnummerParam);
+            List<Document> redenDocs = dataManager.getRedenBySitzung(sitzungsnummer);
+            List<RedeImpl> reden = convertDocsToRede(redenDocs);
+            res.type("application/json");
+            return new Gson().toJson(reden);
+        });
+
+        Spark.get("/rede/:redeId", (req, res) -> {
+            String redeId = req.params(":redeId");
+            Document redeDoc = dataManager.getRedeById(redeId);
+            RedeImpl rede = new RedeImpl(redeDoc);
+            String rednerId = rede.getRednerId();
+            Document abgeordnetenDoc = dataManager.getAbgeordneterById(rednerId);
+            List<Map<String, Object>> nlpSentences = dataManager.getNLPSentencesById(redeId);
+            String totalSentiment = dataManager.getTotalSentiment(redeId);
+            AbgeordnetenImpl abgeordneter = new AbgeordnetenImpl(abgeordnetenDoc);
+            List<Map<String, String>> parsedRede = dataManager.parseRedeMitKommentaren(rede.getTextWithComments());
+            rede.setParsedRede(parsedRede);
+
+            Map<String, Object> responseMap = new HashMap<>();
+            responseMap.put("rede", rede);
+            responseMap.put("abgeordneter", abgeordneter);
+            responseMap.put("totalSentiment", totalSentiment);
+
+            res.type("application/json");
+            return new Gson().toJson(responseMap);
+        });
+
+        Spark.get("/searchReden", "text/html", (req, res) -> {
+
+            String searchTerm = req.queryParams("search");
+            List<Map<String, Object>> searchResults = searchSpeechById(searchTerm);
+            Map<String, Object> attributes = new HashMap<>();
+
+            attributes.put("searchResults", searchResults);
+
+            return new ModelAndView(attributes, "reden.ftl");
         }, new FreeMarkerEngine(cf));
 
         //--------------------------------------------------------------------------------------------------------------
@@ -1429,5 +1490,68 @@ public class RestHandler implements RestHandlerInterface {
     @Override
     public List<Map<String, Object>> getNLP() {
         return null;
+    }
+
+    public List<Map<String, Object>> fetchUnsereReden() {
+        MongoCollection redenCollection = dataManager.getDatabase().getCollection("Reden");
+        FindIterable<Document> redenDocs = redenCollection.find();
+        List<Map<String, Object>> redenList = new ArrayList<>();
+
+        for (Document redeDoc : redenDocs) {
+            RedeImpl rede = new RedeImpl(redeDoc);
+            Map<String, Object> redeMap = new HashMap<>();
+            redeMap.put(rede.getId(), rede);
+            redenList.add(redeMap);
+        }
+
+        return redenList;
+    }
+
+    /**
+     * Konvertiert docs aus der db in SItzungsinstanzen mit den relevanten Parametern
+     * @param sitzungenDocList Sitzungsdocs aus db
+     * @return Liste der Instanzen
+     */
+    public List<SitzungImpl> convertDocToSitzung(List<Document> sitzungenDocList) {
+        List<SitzungImpl> sitzungenList = new ArrayList<>();
+        for (Document sitzungDoc : sitzungenDocList) {
+            SitzungImpl sitzung = new SitzungImpl();
+            sitzung.setiSitzungsnummer(sitzungDoc.getInteger("sitzungsNr"));
+            sitzung.setiWahlperiode(sitzungDoc.getInteger("wahlPeriode"));
+            sitzungenList.add(sitzung);
+        }
+        return sitzungenList;
+    }
+
+    /**
+     * Konvertiert die Rede Docs aus der DB zu einer Instanz fürs frontend
+     * @param redenDocList Rededocs aus db
+     * @return Liste von Redeinstanzen
+     */
+    public List<RedeImpl> convertDocsToRede(List<Document> redenDocList) {
+        List<RedeImpl> redeList = new ArrayList<>();
+        for (Document redeDoc : redenDocList) {
+            RedeImpl rede = new RedeImpl(redeDoc);
+            redeList.add(rede);
+        }
+        return redeList;
+    }
+
+    /**
+     * Matcht den entsprechenden Satz aus der nlpSentence Liste und gibt das Sentiment
+     *
+     * @param sentence gesuchter Sentence
+     * @param nlpSentences Sentimentliste
+     * @return Map mit Satz und Sentiment
+     */
+    private Map<String, Object> matchNLPSentence (String sentence, List<Map<String, Object>> nlpSentences) {
+        Map<String, Object> matchingSentence = null;
+        for (Map<String, Object> nlpSentence : nlpSentences) {
+            if (sentence.equals(nlpSentence.get("Sentence"))) {
+                matchingSentence = nlpSentence;
+                break;
+            }
+        }
+        return matchingSentence;
     }
 }
