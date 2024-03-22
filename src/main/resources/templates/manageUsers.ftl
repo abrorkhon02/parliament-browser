@@ -24,11 +24,10 @@
             flex-direction: column;
             align-items:flex-start;
             padding-top: 2rem;
-            padding-left: 17.5rem;
+            padding-left: 20rem;
         }
         .content-wrapper{
-            margin-left:4rem;
-            padding: 2rem 3rem;
+            padding: 2rem;
             background:#fff;
             overflow-y: auto;
             box-shadow: rgba(50, 50, 105, 0.15) 0px 2px 5px 0px, rgba(0, 0, 0, 0.05) 0px 1px 1px 0px;

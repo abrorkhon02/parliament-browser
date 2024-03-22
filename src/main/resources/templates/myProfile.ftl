@@ -21,14 +21,13 @@
             background: #EBEEF2;
             box-shadow: 0 4px 8px rgba(0,0,0,0.1);
             border-radius: 8px;
-            padding-left:17.5rem;
+            padding: 2rem 2rem 0 20rem;
         }
 
         .profile-container {
             width: 100%;
             max-width: 800px;
-            margin:2rem 4rem;
-            padding: 3rem 3rem;
+            padding: 2rem;
             background: #fff;
             border-radius: 10px;
             display: flex;

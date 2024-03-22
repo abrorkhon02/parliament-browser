@@ -7,7 +7,6 @@
         body, html {
             height: 100%;
             margin: 0;
-            font-family: "Poppins", sans-serif;
             background: #EBEEF2;
         }
         .main-content {
@@ -18,7 +17,6 @@
             flex-direction: column;
             align-items: flex-start;
             gap: 2rem;
-
             background: #fff;
             padding: 2rem;
             border-radius: 10px;

@@ -15,24 +15,20 @@
         }
 
         .main-content {
-            display: flex;
-            flex-direction: column;
-            align-items:flex-start;
-            padding: 2rem 1.5rem 2rem 17.5rem;
-            gap: 2rem;
+            padding: 2rem 2rem 0 20rem;
         }
 
         .content-wrapper {
             display: flex;
+            flex-direction: row;
+            align-items: flex-start;
+            gap: 2rem;
             justify-content: space-between;
-            padding: 20px;
-            gap: 20px;
-            background: #FFFFFF;
-            width: 70vw;
             border-radius: 10px;
-            box-shadow: rgba(50, 50, 105, 0.15) 0px 2px 5px 0px, rgba(0, 0, 0, 0.05) 0px 1px 1px 0px;
-            margin-left: 4rem;
             overflow: hidden;
+            background: #fff;
+            padding: 2rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
 
         .latex-editor {
@@ -44,7 +40,6 @@
             width: 100%;
             border: 1px solid #ccc;
             font-family: monospace;
-            padding: 10px;
         }
 
         .pdf-output {
@@ -58,7 +53,6 @@
 
         .latex-editor, .pdf-output {
             flex: 1;
-            padding: 10px;
         }
 
         .latex-editor textarea, .pdf-output iframe {
