@@ -1,7 +1,6 @@
 package helper.nlp;
 
 import com.mongodb.client.MongoCollection;
-import com.mongodb.client.model.Filters;
 import data.impl.KommentarImpl;
 import data.impl.RedeImpl;
 import data.api.NLPHandlerInterface;
@@ -18,9 +17,6 @@ import org.apache.uima.fit.factory.JCasFactory;
 import org.apache.uima.fit.util.JCasUtil;
 import org.apache.uima.jcas.JCas;
 import org.bson.Document;
-import org.bson.conversions.Bson;
-import org.bson.types.ObjectId;
-import org.glassfish.hk2.api.messaging.Topic;
 import org.hucompute.textimager.uima.type.GerVaderSentiment;
 import org.hucompute.textimager.uima.type.category.CategoryCoveredTagged;
 import org.texttechnologylab.DockerUnifiedUIMAInterface.DUUIComposer;
@@ -28,14 +24,18 @@ import org.texttechnologylab.DockerUnifiedUIMAInterface.driver.DUUIRemoteDriver;
 import org.texttechnologylab.DockerUnifiedUIMAInterface.lua.DUUILuaContext;
 import org.apache.uima.jcas.tcas.Annotation;
 import org.xml.sax.SAXException;
-
-import javax.print.Doc;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * NLP Handler für das Processing der Reden. Wie haben trotzdem die von Abrami bereitgestellten Daten benutzt, da die
+ * Remote Server nicht richtig liefen
+ * @author Noah Stein
+ * @author Abrorkhon Azimov
+ */
 public class NLPHandler implements NLPHandlerInterface {
 
     private MongoDBDataManager dataManager;
@@ -44,8 +44,6 @@ public class NLPHandler implements NLPHandlerInterface {
     private volatile boolean stopRequested = false;
     private final double progressIncrement;
     private volatile int totalSteps = 5;
-    private Thread nlpThread;
-    private String currentSpeechId;
 
     /**
      * Konstruktor für den NLPHelper.
@@ -90,55 +88,6 @@ public class NLPHandler implements NLPHandlerInterface {
         stopRequested = false;
     }
 
-    /**
-     * Fordert das Stoppen der NLP-Verarbeitung an.
-     */
-    public void requestStop() {
-        stopRequested = true;
-        if (nlpThread != null && nlpThread.isAlive()) {
-            nlpThread.interrupt();
-        }
-    }
-
-    /**
-     * Gibt den aktuellen Status der Verarbeitung zurück.
-     *
-     * @return Eine Map mit Informationen über den aktuellen Verarbeitungsstatus.
-     */
-    public Map<String, Object> getProcessingStatus() {
-        Map<String, Object> status = new HashMap<>();
-        status.put("currentSpeechId", currentSpeechId);
-        status.put("progress", currentProgressPercentage);
-        status.put("stopped", stopRequested);
-        return status;
-    }
-
-    /**
-     * Erhöht den Fortschritt der Verarbeitung um den entsprechenden Prozentsatz.
-     */
-    public void incrementProcessingPercentage() {
-        currentProgressPercentage += progressIncrement;
-        if (currentProgressPercentage > 100.0) {
-            currentProgressPercentage = 100.0;
-        }
-    }
-
-    /**
-     * Verarbeitet alle Kommentare in der Datenbank bis zu einer bestimmten Anzahl.
-     *
-     * @param limit Die maximale Anzahl der zu verarbeitenden Kommentare.
-     * @throws Exception Wenn ein Fehler bei der Verarbeitung auftritt.
-     */
-    public void processAllComments(int limit) throws Exception {
-        List<KommentarImpl> comments = dataManager.fetchSomeComments(limit);
-
-        for (KommentarImpl comment : comments) {
-            JCas jCas = processCommentNLP(comment);
-            Document nlpResults = extractNLPResults(jCas);
-            displayNLPResults(nlpResults);
-            updateMongoDBWithNLPResults(nlpResults, comment.getId(), dataManager);
-        }
-    }
 
     /**
      * Verarbeitet alle Reden in der Datenbank bis zu einer bestimmten Anzahl.
@@ -286,6 +235,15 @@ public class NLPHandler implements NLPHandlerInterface {
         return documentsList;
     }
 
+    /**
+     * Serialisiert die NLP-Daten in eine Zeichenfolge.
+     *
+     * @param jCas Die JCas, die serialisiert werden soll
+     * @return Die serialisierten NLP-Daten als Zeichenfolge
+     * @throws Exception Wenn ein Fehler beim Serialisieren auftritt
+     *
+     * @author Noah Stein
+     */
     @Override
     public String serializeNLPData(JCas jCas) throws Exception {
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
@@ -293,6 +251,16 @@ public class NLPHandler implements NLPHandlerInterface {
         return outputStream.toString();
     }
 
+    /**
+     * Deserialisiert die serialisierten NLP-Daten zu einer JCas.
+     *
+     * @param serializedResult Die serialisierten NLP-Daten als Zeichenfolge
+     * @return Die JCas, die aus den serialisierten Daten erstellt wurde
+     * @throws Exception              Wenn ein Fehler beim Deserialisieren auftritt
+     * @throws ClassNotFoundException Wenn die Klasse nicht gefunden wird
+     *
+     * @author Noah Stein
+     */
     @Override
     public JCas deserializeNLPData(String serializedResult) throws Exception, ClassNotFoundException {
         JCas jcas = JCasFactory.createJCas();

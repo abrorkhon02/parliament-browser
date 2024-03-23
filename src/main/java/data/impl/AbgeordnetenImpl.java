@@ -1,19 +1,15 @@
 package data.impl;
 
 import data.api.AbgeordneterInterface;
-import freemarker.template.Configuration;
-import freemarker.template.Template;
-import freemarker.template.TemplateException;
 import org.bson.Document;
 import org.texttechnologylab.project.data.Fraktion;
-
-import javax.print.Doc;
-import java.io.File;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.io.Writer;
 import java.util.*;
 
+/**
+ * Klasse für die Abgeordneten des Bundestages, extrahiert aus den Mdb Stammdaten
+ * Alle Methoden die Hier keinen Docstring haben sind im entsprechenden Interface kommentiert
+ * @author Noah Stein
+ */
 public class AbgeordnetenImpl implements AbgeordneterInterface {
 
     private String name = "";
@@ -36,6 +32,26 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
     private List<Integer> wahlperioden;
     private List<Document> bilder = new ArrayList<>(0);
 
+    /**
+     * Primärkonstruktor für die Abgeordnetenklasse
+     * @param name
+     * @param vorname
+     * @param ortszusatz
+     * @param adelssuffix
+     * @param anrede
+     * @param akadTitel
+     * @param geburtsDatum
+     * @param geburtsOrt
+     * @param sterbeDatum
+     * @param geschlecht
+     * @param religion
+     * @param beruf
+     * @param vita
+     * @param ID
+     * @param partei
+     * @param wahlperioden
+     * @author Noah Stein
+     */
     public AbgeordnetenImpl(String name, String vorname, String ortszusatz, String adelssuffix, String anrede,
                                   String akadTitel, java.sql.Date geburtsDatum, String geburtsOrt, java.sql.Date sterbeDatum,
                                   String geschlecht, String religion, String beruf, String vita, String ID,
@@ -61,10 +77,20 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
         this.bilder = new ArrayList<>();
     }
 
+    /**
+     * Constructor to initialize an empty Abgeordneten only with an ID
+     * @param ID ID of the Abegrordneter
+     * @author Marius Kurth
+     */
     public AbgeordnetenImpl(String ID) {
         this.Id = ID;
     }
 
+    /**
+     * Sekundärkonstruktor für die Konvertierung vom Abgeordneten Doc zur Abgeordneten Instanz
+     * @param doc Abgeordneteninfos
+     * @author Noah Stein
+     */
     public AbgeordnetenImpl(Document doc) {
         this.name = doc.getString("Name");
         this.vorname = doc.getString("Vorname");
@@ -89,6 +115,11 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
 
     }
 
+    /**
+     * toDoc Methode für die Abgeordneten
+     * @return Doc für die DB
+     * @author Noah Stein
+     */
     public Document toDoc() {
         Document abgeordneterDoc = new Document()
                 .append("Name", this.getName())
@@ -300,12 +331,19 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
         return wahlperioden;
     }
 
-
+    /**
+     * Getter für die Bilder
+     * @return Liste der Bilder
+     * @author Noah Stein
+     */
     public List<Document> getBilder() {
         return bilder;
     }
 
-
+    /**
+     * Setter für die Bilder
+     * @author Noah Stein
+     */
     public void setBilder(List<Document> bilder) {
         this.bilder = bilder;
     }
@@ -314,8 +352,9 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
     /**
      * Finds and returns the URL of the Picture-document with the highest priority from this instance.
      *
-     * @return           The URL (as a String) of the document with the highest priority,
-     *                   or an empty string if there are no picuters.
+     * @return The URL (as a String) of the document with the highest priority,
+     * or an "notAvailable" string if there are no picuters.
+     * @author Marius Kurth
      */
     public String getHighestPriorityUrl() {
         String highestPriorityUrl = "notAvailable";

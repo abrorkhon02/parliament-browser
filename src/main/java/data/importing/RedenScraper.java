@@ -16,6 +16,7 @@ public class RedenScraper {
      * @return xmlLinkSet, which contains a Set of Strings wich lead to the xml files.
      * @throws Exception
      * @example use "https://www.bundestag.de/ajax/filterlist/de/services/opendata/866354-866354" and "https://www.bundestag.de/ajax/filterlist/de/services/opendata/543410-543410"
+     * @author Marius Kurth
      */
     public static List<String> bundestagXmlLinkScraper(String rawUrl) throws Exception {
         Document initialDoc = Jsoup.connect(rawUrl + "?limit=10&noFilterSet=true&offset=0").get();
@@ -49,6 +50,7 @@ public class RedenScraper {
      *      bundestagXmlLinkScraperUpdate("https://www.bundestag.de/ajax/filterlist/de/services/opendata/866354-866354", 0);
      *   To update a previous scrape where you processed 500 XML files:
      *      bundestagXmlLinkScraperUpdate("https://www.bundestag.de/ajax/filterlist/de/services/opendata/866354-866354", 500);
+     * @author Marius Kurth
      */
     public static List<String> bundestagXmlLinkScraperUpdate(String rawUrl, int alreadyProcessedProtocols) throws Exception {
         alreadyProcessedProtocols -= 239; // number of protocols from the 19th period.

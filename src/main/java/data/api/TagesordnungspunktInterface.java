@@ -1,12 +1,13 @@
 package data.api;
 
-import com.mongodb.client.model.geojson.LineString;
 import data.impl.RedeImpl;
 import data.impl.SitzungImpl;
-import org.texttechnologylab.project.data.Rede;
-
 import java.util.List;
 
+/**
+ * Interface für die Tagesordnungspunkte
+ * @author Noah Stein
+ */
 public interface TagesordnungspunktInterface {
 
     /**

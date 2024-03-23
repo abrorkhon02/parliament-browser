@@ -14,9 +14,8 @@ import java.util.stream.Collectors;
  * @author Noah Stein
  * @author Marius Kurth
  */
-
 public class SitzungImpl implements SitzungInterface {
-    //attributes
+
     private Date pDate = null;
     private Integer iSitzungsnummer = -1;
     private Integer iWahlperiode = -1;
@@ -25,14 +24,14 @@ public class SitzungImpl implements SitzungInterface {
     private List<String> pTagesordnungenStringList = new ArrayList<>(0);
     private List<TagesordnungspunktImpl> tagesordnungspunktList = new ArrayList<>(0);
 
-    //Constructor
     /**
-     * Constructor for SitzungImpl
+     * Konstruktor für die Sitzungen
      * @param pDate
      * @param iSitzungsnummer
      * @param iWahlperiode
      * @param pSitzungStart
      * @param pSitzungEnde
+     * @author Noah Stein
      */
     public SitzungImpl(java.sql.Date pDate, int iSitzungsnummer, int iWahlperiode, Time pSitzungStart,
                        Time pSitzungEnde, List<TagesordnungspunktImpl> tagesordnungspunktList) {
@@ -51,9 +50,10 @@ public class SitzungImpl implements SitzungInterface {
     }
 
     /**
-     * Constructs an object for SitzungImpl from a Document object.
+     * Konstruktor für die doc Konvertierung
      *
-     * @param doc The Document object containing the infos.
+     * @param doc mit den Daten der Sitzung
+     * @author Marius Kurth
      */
     public SitzungImpl(Document doc) {
         this.pDate = doc.getDate("date");
@@ -64,11 +64,11 @@ public class SitzungImpl implements SitzungInterface {
         this.pTagesordnungenStringList = doc.getList("tagesordnungspunkte", String.class);
     }
 
-    //methods
     /**
-     * Creates and returns a Document object with the information of this Sitzung
+     * toDoc Methode
      *
-     * @return A Document object containing the info of the Sitzung.
+     * @return Dokument mit den Daten der Sitzung
+     * @author Noah Stein
      */
     public Document toDoc() {
         List<String> tagesordnungspunktDokument = new ArrayList<>(0);
@@ -141,6 +141,7 @@ public class SitzungImpl implements SitzungInterface {
     /**
      * Gets the Tagesordnungen as a List of Strings.
      * @return A List of Strings for the Tagesordnungen.
+     * @author Marius Kurth
      */
     public List<String> getpTagesordnungenStringList(){
         return this.pTagesordnungenStringList;
@@ -151,6 +152,7 @@ public class SitzungImpl implements SitzungInterface {
      * for latex export
      *
      * @return A List of strings representing tagesordnungspunkte.
+     * @author Marius Kurth
      */
     public List<String> getTabeleOfContent(){
         return pTagesordnungenStringList.stream()

@@ -7,7 +7,6 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import org.bson.Document;
 
-import javax.print.Doc;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.List;
@@ -16,6 +15,8 @@ import java.util.Properties;
 /**
  * Connection handler für die Mongo Datenbank. Liest die relevanten Verbindungsinfos aus der ConfigFile.txt aus dem
  * Resource Ordner ein.
+ * @author Noah Stein
+ * @author Abrorkhon Azimov
  */
 public class MongoDBConnectionHandler {
 
@@ -34,6 +35,7 @@ public class MongoDBConnectionHandler {
      * Konstruktor für die MongoDBConnection. Liest die Daten für die Datenbank aus einer Datei "ConfigFile.txt"
      * ein und stellt mit diesen Informationen eine Verbindung zur Datenbank her. Initialisiert außerdem die
      * Collections für die Objekte.
+     * @author Noah Stein
      */
     public MongoDBConnectionHandler() {
 
@@ -71,6 +73,7 @@ public class MongoDBConnectionHandler {
 
     /**
      * Schließt die Verbindung zur MongoDB-Datenbank.
+     * @author Noah Stein
      */
     public void close() {
         if (mongoClient != null) {
@@ -82,6 +85,7 @@ public class MongoDBConnectionHandler {
      * Gibt die MongoDatabase-Instanz zurück, um Operationen auszuführen.
      *
      * @return Die MongoDatabase-Instanz.
+     * @author Noah Stein
      */
     public MongoDatabase getDatabase() {
         return database;
@@ -91,6 +95,7 @@ public class MongoDBConnectionHandler {
      * Getter für die Abgeordnetencollection
      *
      * @return die Collection für die Abgeordneten
+     * @author Noah Stein
      */
     public MongoCollection<Document> getAbgeordnetenCollection() {
         return this.abgeordneteCollection;
@@ -101,6 +106,7 @@ public class MongoDBConnectionHandler {
      * Getter für die Redecolelction
      *
      * @return die Collection für die Reden
+     * @author Noah Stein
      */
     public MongoCollection<Document> getRedeCollection() {
         return this.redeCollection;
@@ -111,6 +117,7 @@ public class MongoDBConnectionHandler {
      * Getter für die TagesordnungCollection
      *
      * @return TagesordnungCollection
+     * @author Noah Stein
      */
     public MongoCollection<Document> getTagesordnungenCollection() {
         return  this.tagesordnungenCollection;
@@ -118,7 +125,7 @@ public class MongoDBConnectionHandler {
 
     /**
      * Getter für die TagesordnungCollection
-     *
+     * @author Abrorkhon Azimov
      * @return TagesordnungCollection
      */
     public MongoCollection<Document> getTagesordnungPunkteCollection() {
@@ -140,8 +147,9 @@ public class MongoDBConnectionHandler {
 
     /**
      * Getter für die SitzungenCollection
-     *
+     * @author Abrorkhon Azimov
      * @return Sitzungencollection
+     * @author Marius Kurth
      */
     public MongoCollection<Document> getSitzungenCollection() {
         return this.sitzungenCollection;
@@ -149,8 +157,9 @@ public class MongoDBConnectionHandler {
 
     /**
      * Getter für die nlpAbramiDataNewCollection
-     *
+     * @author Abrorkhon Azimov
      * @return nlpAbramiDataNewCollection
+     * @author Marius Kurth
      */
     public MongoCollection<Document> getNlpAbramiDataNewCollection() {
         return  this.nlpAbramiDataNewCollection;
