@@ -948,7 +948,7 @@ public class RestHandler implements RestHandlerInterface {
                 int sitzungsnummer = Integer.parseInt(req.queryParams("sitzungsnummer"));
 
                 LatexExporter latexExporter = new LatexExporter();
-                String exportedFilePath = latexExporter.toTextOneSitzung(wahlperiode, sitzungsnummer);
+                String exportedFilePath = latexExporter.toTexSitzung(wahlperiode, sitzungsnummer, 999, 999, "outputComplete");
 
                 res.type("application/x-tex");
                 res.header("Content-Disposition", "attachment; filename=" + "sitzungsprotokoll_" + sitzungsnummer + ".tex");
@@ -971,7 +971,7 @@ public class RestHandler implements RestHandlerInterface {
                 int sitzungsnummer = Integer.parseInt(req.params(":sitzungsnummer"));
 
                 LatexExporter latexExporter = new LatexExporter();
-                String exportedFilePath = latexExporter.toTextThreeSitzungen(wahlperiode, sitzungsnummer);
+                String exportedFilePath = latexExporter.toTexSitzung(wahlperiode, sitzungsnummer, 5, 5, "outPreview");
 
                 File file = new File(exportedFilePath);
                 String latexContent = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);

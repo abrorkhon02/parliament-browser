@@ -9,7 +9,7 @@ public class TestLatexExport {
         // Pictures in same folder as file while compiling !!!!!!!!!!!! - requirement
         LatexExporter myLatex = new LatexExporter();
 //        myLatex.toTextOneSitzung(20, 152);
-        myLatex.toTextThreeSitzungen(20,152);
+//        myLatex.toTextThreeSitzungen(20,152);
 //        myLatex.toTexAllSitzungen();
     }
 }
