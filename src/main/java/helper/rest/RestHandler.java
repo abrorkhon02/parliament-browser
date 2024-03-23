@@ -22,37 +22,34 @@ import helper.ProgressTracker;
 import helper.RoleChecker;
 import helper.nlp.NLPHandler;
 import latex.LatexExporter;
+
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
+
 import spark.*;
 import spark.template.freemarker.FreeMarkerEngine;
-
 import java.io.*;
-
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-
 import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
-
-
 import static helper.RoleChecker.hasFeature;
 import static helper.RoleChecker.hasRole;
 import static spark.Spark.*;
+
 
 public class RestHandler implements RestHandlerInterface {
 
@@ -878,7 +875,6 @@ public class RestHandler implements RestHandlerInterface {
             }
             return res.raw();
         });
-
         Spark.get("/export-latex", (req, res) -> {
             try {
                 int wahlperiode = Integer.parseInt(req.queryParams("wahlperiode"));
@@ -1707,6 +1703,9 @@ public class RestHandler implements RestHandlerInterface {
         }
         return sitzungenList;
     }
+
+
+
 
     /**
      * Konvertiert die Rede Docs aus der DB zu einer Instanz fürs frontend

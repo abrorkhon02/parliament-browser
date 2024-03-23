@@ -23,6 +23,7 @@ public class MongoDBConnectionHandler {
     public MongoCollection<Document> redeCollection;
     public MongoCollection<Document> nlpCollection;
     public MongoCollection<Document> tagesordnungenCollection;
+    public MongoCollection<Document> tagesordnungPunkteCollection;
     public MongoCollection<Document> sitzungenCollection;
     public MongoCollection<Document> kommentareCollection;
     public MongoCollection<Document> userCollection;
@@ -59,6 +60,7 @@ public class MongoDBConnectionHandler {
             this.redeCollection = database.getCollection("Reden");
             this.nlpCollection = database.getCollection("NLPResults");
             this.tagesordnungenCollection = database.getCollection("Tagesordnungen");
+            this.tagesordnungPunkteCollection = database.getCollection("Tagesordnungspunkte");
             this.sitzungenCollection = database.getCollection("Sitzungen");
             this.kommentareCollection = database.getCollection("Kommentare");
             this.userCollection = database.getCollection("users");
@@ -126,6 +128,16 @@ public class MongoDBConnectionHandler {
     public MongoCollection<Document> getTagesordnungenCollection() {
         return  this.tagesordnungenCollection;
     }
+
+    /**
+     * Getter für die TagesordnungCollection
+     *
+     * @return TagesordnungCollection
+     */
+    public MongoCollection<Document> getTagesordnungPunkteCollection() {
+        return  this.tagesordnungPunkteCollection;
+    }
+
 
     /**
      * Ruft die Collection von Benutzerdokumenten aus der MongoDB.

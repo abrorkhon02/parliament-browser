@@ -8,7 +8,8 @@ public class TestLatexExport {
         //Note: output can be found at src/main/resources/templates/output
         // Pictures in same folder as file while compiling !!!!!!!!!!!! - requirement
         LatexExporter myLatex = new LatexExporter();
-        myLatex.toTextOneSitzung(20, 151);
-        myLatex.toTexAllSitzungen();
+//        myLatex.toTextOneSitzung(20, 152);
+        myLatex.toTextThreeSitzungen(20,152);
+//        myLatex.toTexAllSitzungen();
     }
 }
