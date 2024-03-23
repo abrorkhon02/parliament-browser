@@ -50,6 +50,10 @@
             margin:0;
         }
 
+        .search-bar button{
+            margin: 0 !important;}
+
+
         .search-bar i {
             color: #aaa;
             cursor: pointer;
