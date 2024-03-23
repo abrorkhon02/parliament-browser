@@ -904,7 +904,7 @@ public class RestHandler implements RestHandlerInterface {
                 int sitzungsnummer = Integer.parseInt(req.params(":sitzungsnummer"));
 
                 LatexExporter latexExporter = new LatexExporter();
-                String exportedFilePath = latexExporter.toTextOneSitzung(wahlperiode, sitzungsnummer);
+                String exportedFilePath = latexExporter.toTextThreeSitzungen(wahlperiode, sitzungsnummer);
 
                 File file = new File(exportedFilePath);
                 String latexContent = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);

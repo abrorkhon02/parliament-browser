@@ -193,7 +193,7 @@ public class LatexExporter {
                 try (MongoCursor<Document> cursorTages = meineTagesordnungen.find(filterTages).iterator()) {
                     if (cursorTages.hasNext()) {
                         Integer j = 0;
-                        while (cursorTages.hasNext() && j < 10) {
+                        while (cursorTages.hasNext() && j < 5) {
                             j++;
                             Document document = cursorTages.next();
                             TagesordnungspunktImpl testTagesordnungspunkt = new TagesordnungspunktImpl(document);
@@ -206,7 +206,7 @@ public class LatexExporter {
                             try (MongoCursor<Document> cursorReden = meineReden.find(filterReden).iterator()) {
                                 if (cursorReden.hasNext()) {
                                     Integer x = 0;
-                                    while (cursorReden.hasNext() && x < 10) {
+                                    while (cursorReden.hasNext() && x < 5) {
                                         x++;
                                         Document redeDoc = cursorReden.next();
                                         RedeImpl testRedeCursor = new RedeImpl(redeDoc);

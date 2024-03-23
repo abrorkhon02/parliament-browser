@@ -150,9 +150,14 @@
         #latex-editor-container {
             display: flex;
             position: relative;
+            overflow: hidden;
         }
 
         #line-numbers {
+            position: sticky;
+            top: 0;
+            height: 70vh;
+            overflow: hidden;
             padding: 10px;
             text-align: right;
             user-select: none;
@@ -163,13 +168,14 @@
         }
 
         #latex-code {
+            max-height: 70vh;
             flex: 1;
             margin: 0;
-            padding: 10px;
+            padding-left: 5px;
             line-height: 1.5;
             font-family: monospace;
             resize: none;
-            overflow-y: scroll;
+            overflow-y: auto;
         }
 
         @keyframes fa-spin {
@@ -189,7 +195,8 @@
             <form id="latex-form" action="/compile-latex" method="post" target="pdf-frame">
             <div id="latex-editor-container">
                 <div id="line-numbers"></div>
-                <textarea name="latexCode" id="latex-code" oninput="updateLineNumbers()"></textarea>
+                <textarea name="latexCode" id="latex-code">
+                </textarea>
             </div>
                 <button type="submit" onclick="compileLaTeX()" id="submit-button">
                     <span class="button-text">Compile LaTeX</span>
@@ -199,7 +206,6 @@
                     <span class="icon-container error"><i class="fa fa-times"></i></span>
                 </button>
             </form>
-
         </div>
 
         <div class="pdf-output">
@@ -213,15 +219,25 @@
     function updateLineNumbers() {
         const codeTextarea = document.getElementById('latex-code');
         const lineNumbers = document.getElementById('line-numbers');
-        const lines = codeTextarea.value.split('\n').length;
+        const numberOfLines = codeTextarea.value.split('\n').length;
+        const lineHeight = parseInt(window.getComputedStyle(codeTextarea).lineHeight);
+        const scrollHeight = codeTextarea.scrollHeight;
+        const linesInView = Math.ceil(codeTextarea.clientHeight / lineHeight);
+        const startLine = Math.ceil(codeTextarea.scrollTop / lineHeight) + 1;
+        const endLine = startLine + linesInView;
 
-        lineNumbers.innerHTML = "";
-        for (let i = 1; i <= lines; i++) {
-            lineNumbers.innerHTML += i + '<br>';
+        let lineNumbersContent = '';
+        for (let i = startLine; i <= Math.max(endLine, numberOfLines); i++) {
+            lineNumbersContent += i + '<br>';
         }
+
+        lineNumbers.innerHTML = lineNumbersContent;
     }
 
+    // Call updateLineNumbers on input and scroll
     document.getElementById('latex-code').addEventListener('input', updateLineNumbers);
+    document.getElementById('latex-code').addEventListener('scroll', updateLineNumbers);
+
 
     function compileLaTeX() {
         setButtonState('loading');
@@ -282,6 +298,7 @@
                 });
         }
         setButtonState('ready');
+        updateLineNumbers();
     });
 </script>
 </#noparse>

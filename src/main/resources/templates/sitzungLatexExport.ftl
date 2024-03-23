@@ -7,7 +7,7 @@
 \DeclareUnicodeCharacter{0308}{ }
 \usepackage{hyperref}
 \usepackage{geometry}
-\usepackage{graphicx}
+\usepackage[draft]{graphicx}
 \usepackage{xcolor}
 \usepackage[ngerman]{babel}
 
