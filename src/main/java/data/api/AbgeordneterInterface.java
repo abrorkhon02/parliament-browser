@@ -6,6 +6,7 @@ import java.util.Date;
 
 /**
  * Interface für die Abgeordneten
+ * @author Noah Stein
  */
 public interface AbgeordneterInterface {
 

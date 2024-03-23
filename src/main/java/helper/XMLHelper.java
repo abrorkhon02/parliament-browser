@@ -6,6 +6,7 @@ import org.w3c.dom.NodeList;
 
 /**
  * Hilfsklasse zum Parsen der XML-Daten.
+ * @author Noah Stein
  */
 public class XMLHelper {
 
@@ -15,6 +16,7 @@ public class XMLHelper {
      * @param tag Der Name des gewünschten Tags
      * @param element Das Element, welches den Tag besitzt
      * @return Es wird der Textinhalt des Tags zurückgegeben, falls vorhanden
+     * @author Noah Stein
      */
     public static String getTagValue(String tag, Element element) {
         NodeList nodes = element.getElementsByTagName(tag);

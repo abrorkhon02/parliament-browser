@@ -1,15 +1,16 @@
 package data.api;
 
-import com.mongodb.client.MongoCollection;
-import com.mongodb.client.MongoDatabase;
 import data.impl.AbgeordnetenImpl;
 import data.impl.RedeImpl;
 import data.impl.TagesordnungImpl;
-import org.bson.Document;
 import org.bson.conversions.Bson;
 
 import java.util.Set;
 
+/**
+ * Interface für den Datamanager für die DB
+ * @author Noah Stein
+ */
 public interface MongoDBDataManagerInterface {
 
     /**

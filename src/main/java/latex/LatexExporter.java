@@ -29,6 +29,7 @@ import static com.mongodb.client.model.Filters.eq;
 
 /**
  * Responsible for creating the Latex Exports of the Sitzungen.
+ * @author Marius Kurth
  */
 public class LatexExporter {
 
@@ -42,8 +43,12 @@ public class LatexExporter {
      * Might generate compile error, when pictures not in same folder as tex file
      * @param wahlPeriode Wahlperiode of Sitzung
      * @param sitzungsNr SitzungsNummer
+     * @param limitReden number of Reden that shall be part of the Tex Document (per Tagesordnungspunkt).
+     * @param limitTagesordnungen number of Tagesordnungspunkte that shall be part of the Tex Document
+     * @param outputFile name of the outputfile.
      * @throws IOException
      * @throws TemplateException
+     * @author Marius Kurth
      */
     public String toTexSitzung(int wahlPeriode, int sitzungsNr, int limitTagesordnungen, int limitReden, String outputFile) throws IOException, TemplateException {
         MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
@@ -171,9 +176,12 @@ public class LatexExporter {
     }
 
     /**
+     * Creates a Tex Export, that contains basic information about all Sitzungen of the 19. and 20. Wahlperiode of
+     * the Bundestag.
      * Uses template "allSitzungenLatex.ftl"
      * Output in folder src/main/resources/templates/output
      * @throws IOException
+     * @author Marius Kurth
      */
     public void toTexAllSitzungen() throws IOException {
         MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
@@ -222,6 +230,7 @@ public class LatexExporter {
      * @param imageUrl URL of image
      * @param outputFolder target folder which stores picture
      * @return filename or "notAvailable"
+     * @author Marius Kurth
      */
     public static String downloadImage(String imageUrl, String outputFolder) {
         if ("notAvailable".equals(imageUrl)) {
@@ -246,8 +255,10 @@ public class LatexExporter {
 
     /**
      * Replaces special characters with \ + char so Latex compiler understands them
+     * and makes <comment></comment> readable as grey text in the latex export
      * @param input String (speech)
      * @return output String (speech)
+     * @author Marius Kurth
      */
     public static String escapeSpecialChars(String input) {
         String sCommentStart = "<comment>";

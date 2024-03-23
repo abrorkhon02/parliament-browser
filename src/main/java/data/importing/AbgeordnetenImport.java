@@ -20,6 +20,10 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
+/**
+ * Importklasse für die Erstellung der Abgeordneteninstanzen anhand der Mdb Stammdaten
+ * @author Noah Stein
+ */
 public class AbgeordnetenImport {
 
     public static Map<Object, AbgeordnetenImpl> abgeordneteMap = new HashMap<>();
@@ -29,6 +33,7 @@ public class AbgeordnetenImport {
      *
      * @return Set mit den Abgeordneten
      * @throws IOException ist nötig hier
+     * @author Noah Stein
      */
     public Set<AbgeordnetenImpl> importAbgeordnete() throws Exception {
 
@@ -47,7 +52,6 @@ public class AbgeordnetenImport {
                 doc.getDocumentElement().normalize();
                 NodeList abgeordneteNodes = doc.getElementsByTagName("MDB");
 
-                //über die Liste iterieren und jedes Mal eine Abgeordneteninstanz mit den entsprechenden Werten
                 for (int i = 0; i < abgeordneteNodes.getLength(); i++) {
                     Element abgeordneterElement = (Element) abgeordneteNodes.item(i);
 
@@ -113,6 +117,7 @@ public class AbgeordnetenImport {
      *
      * @param abgeordnetenSet importierte abgeordnete
      * @throws Exception Wenn ein Fehler auftritt
+     * @author Noah Stein
      */
     public void abgeordnetenBilderMatchen(Set<AbgeordnetenImpl> abgeordnetenSet) throws Exception {
         for (AbgeordnetenImpl abgeordneter : abgeordnetenSet) {
