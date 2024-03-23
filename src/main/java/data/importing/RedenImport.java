@@ -22,7 +22,7 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 
 /**
- * Provides functionality to import speeches ("Reden") from a list of XML URLs.
+ * Provides functionality to import Reden from a list of XML URLs.
  * This class parses the XML data and extracts relevant information, speech, comments and sitzungen, storing them into
  * RedeImpl, KommentarImpl, and SitzungImpl.
  * @author Marius Kurth
@@ -35,14 +35,14 @@ public class RedenImport {
     private List<TagesordnungspunktImpl> tagesordnungspunktList = new ArrayList<>(0);
 
     /**
-     * Imports speeches from a list of URLs (with XML-data), parses them, and stores the extracted data into RedeImpl, KommentarImpl, and SitzungImpl.
-     *
-     *
+     * Imports speeches from a list of URLs (with XML-data), parses them, and stores the extracted data into RedeImpl,
+     * KommentarImpl, and SitzungImpl.
      * @param urlList A list of XML URLs.
      * @throws ParserConfigurationException If a DocumentBuilder fails to be created with the specified configuration.
      * @throws IOException                  If an error occurs during network operations.
      * @throws SAXException                 If an error occurs during parsing.
      * @throws ParseException               If an error occurs via parsing dates or times.
+     * @author Marius Kurth
      */
     public void importReden(List<String> urlList) throws ParserConfigurationException, IOException, SAXException, ParseException {
 
@@ -65,19 +65,13 @@ public class RedenImport {
                 Node infoNode = doc.getElementsByTagName("dbtplenarprotokoll").item(0);
                 Element sitzung = (Element) infoNode;
                 int iWahlperiode = Integer.parseInt(sitzung.getAttribute("wahlperiode"));
-//                System.out.println("Wahlperiode: " + iWahlperiode);
                 int iSitzungNr = Integer.parseInt(sitzung.getAttribute("sitzung-nr"));
-//                System.out.println("SitzungNr: " + iSitzungNr);
-//                System.out.println(xmlUrl);
 
                 System.out.println("Parse Sitzung: " + iSitzungNr + " aus Wahlperiode: " + iWahlperiode);
 
                 java.sql.Date sqlDate = stringToSqlDate(sitzung.getAttribute("sitzung-datum"));
                 java.sql.Time pStartUhrzeit = stringToSqlTime(sitzung.getAttribute("sitzung-start-uhrzeit"));
                 java.sql.Time pEndeUhrzeit = stringToSqlTime(sitzung.getAttribute("sitzung-ende-uhrzeit"));
-//                System.out.println("Datum: " + sqlDate);
-//                System.out.println("StartUhrzeit: " + pStartUhrzeit);
-//                System.out.println("EndUhrzeit: " + pEndeUhrzeit);
                 List<TagesordnungspunktImpl> localTagesordnungspunkteList = new ArrayList<>(0);
 
                 SitzungImpl pSitzung = new SitzungImpl(sqlDate, iSitzungNr, iWahlperiode, pStartUhrzeit,
@@ -90,7 +84,6 @@ public class RedenImport {
                 for (int i = 0; i < TagesOrdnungNodeList.getLength(); i++) {
                     Element tp = (Element) TagesOrdnungNodeList.item(i);
                     String sEintrag = tp.getAttribute("top-id");
-//                    System.out.println("sTagesordnungId: " + sTagesordnungID);
                     List<RedeImpl> tagesRedenList = new ArrayList<>(0);
                     String sUniqueName = "Wahlperiode_" + iWahlperiode + "_Sitzung_" + iSitzungNr + "_" + sEintrag;
                     TagesordnungspunktImpl pTagesordnungspunkt = new TagesordnungspunktImpl(sEintrag, tagesRedenList, pSitzung, sUniqueName);
@@ -142,13 +135,6 @@ public class RedenImport {
                                             redeTextBuilder.append(childElement.getTextContent().trim()).append(" ");
                                             redeTextBuilderWithComments.append(childElement.getTextContent().trim()).append(" ");
                                         }
-                                        //-------Optionaler Fall, falls Reinrufen des Präsidenten berücksichtigt werden soll
-//                                    else {
-//                                        redeTextBuilder.append("<comment>");
-//                                        redeTextBuilder.append(childElement.getTextContent().trim()).append(" ");
-//                                        redeTextBuilder.append("</comment>");
-//                                    }
-
                                     } else if ("kommentar".equals(childElement.getTagName())) {
                                         KommentarImpl pKommentar = new KommentarImpl(childElement.getTextContent().trim(), sRedeId, sRednerId);
                                         localKommentareList.add(pKommentar);
@@ -179,12 +165,6 @@ public class RedenImport {
                     String sRednerId = "";
 
                     if (!analyzedIds.contains(sRedeId)){
-
-//                        List<RedeImpl> tagesRedenList2 = new ArrayList<>(0);
-//                        String sUniqueName = "Sitzung_" + iSitzungNr + "_Anhang";
-//                        TagesordnungspunktImpl pTagesordnungspunkt = new TagesordnungspunktImpl("Anhang", tagesRedenList2, pSitzung, sUniqueName);
-//                        tagesordnungspunkteList.add(pTagesordnungspunkt);
-
                         List<KommentarImpl> localKommentareList = new ArrayList<>(0); //comments on this speech
 
                         NodeList rednerNodes = redeElement.getElementsByTagName("redner");
@@ -201,7 +181,6 @@ public class RedenImport {
                         for (int j = 0; j < childNodes.getLength(); j++) {
                             try {
                                 Node childNode = childNodes.item(j);
-                                //Check if current speaker is speaker of this speech
                                 if (childNode.hasAttributes()){
                                     if (childNode.getAttributes().getNamedItem("klasse").getTextContent().equals("redner")){
                                         Element elementNode = (Element) childNode;
@@ -221,13 +200,6 @@ public class RedenImport {
                                             redeTextBuilder.append(childElement.getTextContent().trim()).append(" ");
                                             redeTextBuilderWithComments.append(childElement.getTextContent().trim()).append(" ");
                                         }
-                                        //-------Optionaler Fall, falls Reinrufen des Präsidenten berücksichtigt werden soll
-//                                    else {
-//                                        redeTextBuilder.append("<comment>");
-//                                        redeTextBuilder.append(childElement.getTextContent().trim()).append(" ");
-//                                        redeTextBuilder.append("</comment>");
-//                                    }
-
                                     } else if ("kommentar".equals(childElement.getTagName())) {
                                         KommentarImpl pKommentar = new KommentarImpl(childElement.getTextContent().trim(), sRedeId, sRednerId);
                                         localKommentareList.add(pKommentar);
@@ -260,7 +232,6 @@ public class RedenImport {
                 sitzungenList.add(pSitzung);
             }
         }
-//        globalRedenList.sort(Comparator.comparing(RedeImpl::getDatum));
         setRedeList(globalRedenList);
         setSitzungList(sitzungenList);
         setKommentarList(globalKommentareList);
@@ -271,6 +242,7 @@ public class RedenImport {
      * Returns a list of RedeImpl objects associated with this instance.
      *
      * @return the list of RedeImpl objects
+     * @author Marius Kurth
      */
     public List<RedeImpl> getRedeList() {
         return this.redeList;
@@ -280,6 +252,7 @@ public class RedenImport {
      * Returns a list of KommentarImpl objects associated with this instance.
      *
      * @return the list of KommentarImpl objects
+     * @author Marius Kurth
      */
     public List<KommentarImpl> getKommentarList() {
         return this.kommentarList;
@@ -289,6 +262,7 @@ public class RedenImport {
      * Returns a list of SitzungImpl objects associated with this instance.
      *
      * @return the list of SitzungImpl objects
+     * @author Marius Kurth
      */
     public List<SitzungImpl> getSitzungList() {
         return this.sitzungList;
@@ -298,6 +272,7 @@ public class RedenImport {
      * Sets the list of RedeImpl objects associated with this instance.
      *
      * @param redeList the new list of RedeImpl objects
+     * @author Marius Kurth
      */
     public void setRedeList(List<RedeImpl> redeList) {
         this.redeList = redeList;
@@ -307,6 +282,7 @@ public class RedenImport {
      * Sets the list of KommentarImpl objects associated with this instance.
      *
      * @param kommentarList the new list of KommentarImpl objects
+     * @author Marius Kurth
      */
     public void setKommentarList(List<KommentarImpl> kommentarList) {
         this.kommentarList = kommentarList;
@@ -316,6 +292,7 @@ public class RedenImport {
      * Sets the list of SitzungImpl objects associated with this instance.
      *
      * @param sitzungList the new list of SitzungImpl objects
+     * @author Marius Kurth
      */
     public void setSitzungList(List<SitzungImpl> sitzungList) {
         this.sitzungList = sitzungList;
@@ -325,6 +302,7 @@ public class RedenImport {
      * Returns a list of TagesordnungspunktImpl objects associated with this instance.
      *
      * @return the list of TagesordnungsImpl objects
+     * @author Marius Kurth
      */
     public List<TagesordnungspunktImpl> getTagesordnungspunktList() {
         return this.tagesordnungspunktList;
@@ -334,6 +312,7 @@ public class RedenImport {
      * Sets the list of TagesordnungspunktImpl objects associated with this instance.
      *
      * @param tagesordnungspunktList the new list of TagesordnungspunktImpl objects
+     * @author Marius Kurth
      */
     public void setTagesordnungspunktList(List<TagesordnungspunktImpl> tagesordnungspunktList) {
         this.tagesordnungspunktList = tagesordnungspunktList;
@@ -342,7 +321,8 @@ public class RedenImport {
     /**
      * Helper Method to convert a String to a sql-date.
      * @param sDate
-     * @return
+     * @return Date in SQL format
+     * @author Marius Kurth
      */
     public static java.sql.Date stringToSqlDate(String sDate) {
         java.sql.Date sqlDate = null;
@@ -360,7 +340,8 @@ public class RedenImport {
     /**
      * Helper Method to convert a String to a sql-time.
      * @param sTime
-     * @return
+     * @return Time in SQL format
+     * @author Marius Kurth
      */
     public static Time stringToSqlTime(String sTime) {
         Time sqlTime = null;

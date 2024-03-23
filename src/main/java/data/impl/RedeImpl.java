@@ -166,6 +166,7 @@ public class RedeImpl implements RedeInterface {
     /**
      * Returns the total Sentiment for this speech
      * @return totalSentiment-String
+     * @author Marius Kurth
      */
     public String getTotalSentiment(){
         return this.sTotalSentiment;

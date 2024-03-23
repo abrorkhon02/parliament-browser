@@ -148,6 +148,7 @@ public class MongoDBConnectionHandler {
      * Getter für die SitzungenCollection
      *
      * @return Sitzungencollection
+     * @author Marius Kurth
      */
     public MongoCollection<Document> getSitzungenCollection() {
         return this.sitzungenCollection;
@@ -157,6 +158,7 @@ public class MongoDBConnectionHandler {
      * Getter für die nlpAbramiDataNewCollection
      *
      * @return nlpAbramiDataNewCollection
+     * @author Marius Kurth
      */
     public MongoCollection<Document> getNlpAbramiDataNewCollection() {
         return  this.nlpAbramiDataNewCollection;

@@ -14,11 +14,11 @@ import java.util.List;
 public class BildScraper {
     /**
      * Scrapes image data from the Bundestag picture database and returns a list of BSON documents.
-     *
      * @param name The last name of the person to search for.
      * @param vorname The first name of the person to search for.
      * @return A list of BSON documents, each containing scraped image data.
      * @throws Exception If an error occurs during the scraping process.
+     * @author Marius Kurth
      */
     public static List<org.bson.Document> bundestagPictureLinkScraper(String name, String vorname) throws Exception {
         String url = "https://bilddatenbank.bundestag.de/search/picture-result?filterQuery%5Bname%5D%5B%5D="+name+"%2C+"+vorname+"&sortVal=2";
@@ -51,6 +51,7 @@ public class BildScraper {
      *
      * @param fullString that contains info about Fotograf/in
      * @return The extracted photographers name
+     * @author Marius Kurth
      */
     public static String getFotograf(String fullString) {
         String[] parts = fullString.split("Fotograf/in:");
@@ -66,7 +67,8 @@ public class BildScraper {
      * ending at the last period (.).
      *
      * @param text The input text string that contains a description.
-     * @return The extracted description, or an empty string if no suitable description is found.
+     * @return The description or an empty string
+     * @author Marius Kurth
      */
     public static String extractDesription(String text) {
         int start = text.indexOf(':');
@@ -77,13 +79,11 @@ public class BildScraper {
         if (end == -1) {
             end = text.length();
         }
-        // extract text between ":"
         String extractedText = text.substring(start + 1, end).trim();
         int endPoint = extractedText.lastIndexOf('.');
         if (endPoint == -1) {
             return extractedText;
         }
-        // extracts text until last "."
         String trimmedText = extractedText.substring(0, endPoint + 1).trim();
         return trimmedText;
     }

@@ -77,6 +77,11 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
         this.bilder = new ArrayList<>();
     }
 
+    /**
+     * Constructor to initialize an empty Abgeordneten only with an ID
+     * @param ID ID of the Abegrordneter
+     * @author Marius Kurth
+     */
     public AbgeordnetenImpl(String ID) {
         this.Id = ID;
     }
@@ -347,8 +352,9 @@ public class AbgeordnetenImpl implements AbgeordneterInterface {
     /**
      * Finds and returns the URL of the Picture-document with the highest priority from this instance.
      *
-     * @return           The URL (as a String) of the document with the highest priority,
-     *                   or an empty string if there are no picuters.
+     * @return The URL (as a String) of the document with the highest priority,
+     * or an "notAvailable" string if there are no picuters.
+     * @author Marius Kurth
      */
     public String getHighestPriorityUrl() {
         String highestPriorityUrl = "notAvailable";

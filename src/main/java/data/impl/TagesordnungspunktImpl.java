@@ -41,6 +41,7 @@ public class TagesordnungspunktImpl implements TagesordnungspunktInterface {
      *
      * @param doc mit den Daten
      * @author Noah Stein
+     * @author Marius Kurth
      */
     public TagesordnungspunktImpl(Document doc) {
         this.eintrag = doc.getString("eintrag");
@@ -106,6 +107,7 @@ public class TagesordnungspunktImpl implements TagesordnungspunktInterface {
     /**
      * Gets the Reden as a List of Strings.
      * @return A List of Strings for the Reden.
+     * @author Marius Kurth
      */
     public List<String> getpRedenStringList(){
         return this.pRedenStringList;
@@ -113,6 +115,7 @@ public class TagesordnungspunktImpl implements TagesordnungspunktInterface {
 
     /**
      * Sets the List of Reden for this Tagesordnungspunkt.
+     * @author Marius Kurth
      */
     public void setpRedeListe(List<RedeImpl> pRedeListe){
         this.pRedeListe = pRedeListe;
