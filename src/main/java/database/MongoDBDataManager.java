@@ -17,6 +17,7 @@ import java.util.*;
 /**
  * Datamanager für unsere Datenbank
  * @author Noah Stein
+ * @author Abrorkon Azimov
  */
 public class MongoDBDataManager implements MongoDBDataManagerInterface {
 
@@ -50,6 +51,13 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         this.connectionHandler.close();
     }
 
+    /**
+     * Ruft alle Rollen mit ihren zugehörigen Features aus der Datenbank ab.
+     *
+     * @return Eine Liste von RoleFeaturesImpl-Objekten, die Rollen und zugehörige Features enthalten
+     *
+     * @author Abrorkhon Azimov
+     */
     public List<RoleFeaturesImpl> getRolesWithFeatures() {
         MongoCollection<Document> roleFeaturesCollection = database.getCollection("role_features");
         List<Document> documents = roleFeaturesCollection.find().into(new ArrayList<>());
@@ -64,6 +72,14 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         return rolesWithFeatures;
     }
 
+    /**
+     * Ruft die Features für eine bestimmte Rolle aus der Datenbank ab.
+     *
+     * @param role Die Rolle, für die Features abgerufen werden sollen
+     * @return Eine Liste von Features für die angegebene Rolle, oder eine leere Liste, wenn keine Features gefunden wurden
+     *
+     * @author Abrorkhon Azimov
+     */
     public List<String> getFeaturesForRole(String role) {
         MongoCollection<Document> roleFeaturesCollection = database.getCollection("role_features");
         Document roleDoc = roleFeaturesCollection.find(Filters.eq("role", role)).first();
@@ -75,6 +91,13 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         }
     }
 
+    /**
+     * Ruft alle Features aus der Datenbank ab.
+     *
+     * @return Eine Liste von FeaturesImpl-Objekten, die alle Features und ihre Beschreibungen enthalten
+     *
+     * @author Abrorkhon Azimov
+     */
     public List<FeaturesImpl> getAllFeatures() {
         MongoCollection<Document> featuresCollection = database.getCollection("features");
         List<FeaturesImpl> featureList = new ArrayList<>();
@@ -90,6 +113,11 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         return featureList;
     }
 
+    /**
+     * Fügt eine Reihe von Abgeordneten zur Datenbank hinzu, wenn sie nicht bereits vorhanden sind.
+     *
+     * @param abgeordnetenSet Eine Menge von Abgeordneten, die hinzugefügt werden sollen
+     */
     @Override
     public void addAbgeordnete(Set<AbgeordnetenImpl> abgeordnetenSet) {
 
@@ -110,6 +138,11 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         }
     }
 
+    /**
+     * Fügt eine Reihe von Tagesordnungen zur Datenbank hinzu, wenn sie nicht bereits vorhanden sind.
+     *
+     * @param tagesordnungenSet Eine Menge von Tagesordnungen, die hinzugefügt werden sollen
+     */
     @Override
     public void addTagesordnung(Set<TagesordnungImpl> tagesordnungenSet) {
 
@@ -131,6 +164,11 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
 
     }
 
+    /**
+     * Fügt eine Reihe von Reden zur Datenbank hinzu, wenn sie nicht bereits vorhanden sind.
+     *
+     * @param redenSet Eine Menge von Reden, die hinzugefügt werden sollen
+     */
     @Override
     public void addRede(Set<RedeImpl> redenSet) {
 
@@ -174,6 +212,15 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         }
     }
 
+    /**
+     * Aktualisiert den Text einer Rede anhand der Rede-ID.
+     *
+     * @param redeId      Die ID der Rede, deren Text aktualisiert werden soll
+     * @param updatedText Der aktualisierte Text der Rede
+     * @return True, wenn die Aktualisierung erfolgreich war, sonst False
+     *
+     * @author Abrorkhon Azimov
+     */
     public boolean updateSpeechTextById(String redeId, String updatedText) {
         MongoCollection<Document> redenCollection = database.getCollection("Reden");
         Bson filter = Filters.eq("ID", redeId);
@@ -187,6 +234,22 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         }
     }
 
+    /**
+     * Erstellt eine neue Rede in der Datenbank.
+     *
+     * @param ID                  Die ID der Rede
+     * @param rednerID            Die ID des Redners
+     * @param datum               Das Datum der Rede
+     * @param text                Der Text der Rede
+     * @param textWithComments    Der Text der Rede mit Kommentaren
+     * @param sitzungsnummer      Die Sitzungsnummer der Rede
+     * @param wahlperiode         Die Wahlperiode der Rede
+     * @param tagesordnungspunkt  Der Tagesordnungspunkt der Rede
+     * @param kommentare          Eine Liste von Kommentaren zur Rede
+     * @return True, wenn die Rede erfolgreich erstellt wurde, sonst False
+     *
+     * @author Abrorkhon Azimov
+     */
     public boolean createNewSpeech(String ID, String rednerID, Date datum, String text, String textWithComments, int sitzungsnummer, int wahlperiode, String tagesordnungspunkt, List<String> kommentare) {
         MongoCollection<Document> redenCollection = database.getCollection("Reden");
         Document newSpeechDocument = new Document()
@@ -209,6 +272,15 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         }
     }
 
+    /**
+     * Zählt die Dokumente in einer bestimmten Sammlung, die einem Filter entsprechen.
+     *
+     * @param collectionName Der Name der Sammlung, in der die Dokumente gezählt werden sollen
+     * @param filter         Der Filter, der angewendet werden soll
+     * @return Die Anzahl der Dokumente, die dem Filter entsprechen
+     *
+     * @author Noah Stein
+     */
     @Override
     public long countDocs(String collectionName, Bson filter) {
         MongoCollection<Document> collection = database.getCollection(collectionName);

@@ -16,6 +16,7 @@ import java.util.Properties;
  * Connection handler für die Mongo Datenbank. Liest die relevanten Verbindungsinfos aus der ConfigFile.txt aus dem
  * Resource Ordner ein.
  * @author Noah Stein
+ * @author Abrorkhon Azimov
  */
 public class MongoDBConnectionHandler {
 
@@ -124,7 +125,7 @@ public class MongoDBConnectionHandler {
 
     /**
      * Getter für die TagesordnungCollection
-     *
+     * @author Abrorkhon Azimov
      * @return TagesordnungCollection
      */
     public MongoCollection<Document> getTagesordnungPunkteCollection() {
@@ -146,7 +147,7 @@ public class MongoDBConnectionHandler {
 
     /**
      * Getter für die SitzungenCollection
-     *
+     * @author Abrorkhon Azimov
      * @return Sitzungencollection
      */
     public MongoCollection<Document> getSitzungenCollection() {
@@ -155,7 +156,7 @@ public class MongoDBConnectionHandler {
 
     /**
      * Getter für die nlpAbramiDataNewCollection
-     *
+     * @author Abrorkhon Azimov
      * @return nlpAbramiDataNewCollection
      */
     public MongoCollection<Document> getNlpAbramiDataNewCollection() {

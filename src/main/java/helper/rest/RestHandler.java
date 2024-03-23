@@ -51,26 +51,36 @@ import static helper.RoleChecker.hasFeature;
 import static helper.RoleChecker.hasRole;
 import static spark.Spark.*;
 
-
+/**
+ * RestHandler implementiert das RestHandlerInterface und dient zur Verarbeitung von REST-Anfragen.
+ *
+ * Diese Klasse initialisiert den Datenmanager, den NLP-Handler und konfiguriert Spark.
+ * Sie stellt auch Methoden zum Abrufen von Daten und zur Konfiguration von Routen bereit.
+ *
+ * @author Abrorkhon Azimov, Noah Stein, Kai Zhang
+ */
 public class RestHandler implements RestHandlerInterface {
 
     private static final Gson gson = new Gson();
     private static Configuration cf = Configuration.getDefaultConfiguration();
     private MongoDBDataManager dataManager;
     private NLPHandler nlpHandler;
-
     private MongoCollection<Document> abgeordnetenCollection;
-    private MongoCollection<Document> redenCollection;
-    private MongoCollection<Document> nlpCollection;
     private ProgressTracker progressTracker;
     private volatile boolean isLoading = true;
 
+
+    /**
+     * Initialisiert den RestHandler mit dem Datenmanager.
+     *
+     * @param dataManager Der Datenmanager für die Datenbankverbindung
+     * @throws Exception Wenn ein Fehler beim Initialisieren auftritt
+     * @author Kai Zhang
+     */
     @Override
     public void init(MongoDBDataManager dataManager) throws Exception {
         MongoDBConnectionHandler connectionHandler =  new MongoDBConnectionHandler();
         this.abgeordnetenCollection = connectionHandler.getAbgeordnetenCollection();
-        //this.redenCollection = connectionHandler.getRedeCollection();
-        //this.nlpCollection = connectionHandler.getNlpCollection();
         this.dataManager = dataManager;
         RoleChecker.init(dataManager);
         this.nlpHandler = new NLPHandler(dataManager);
@@ -79,6 +89,11 @@ public class RestHandler implements RestHandlerInterface {
         setupFreeMarker();
     }
 
+    /**
+     * Konfiguriert FreeMarker für die Verwendung von Vorlagen.
+     * @author Kai Zhang
+     * @throws Exception Wenn ein Fehler beim Konfigurieren auftritt
+     */
     @Override
     public void setupFreeMarker() throws Exception {
         /**
@@ -223,6 +238,9 @@ public class RestHandler implements RestHandlerInterface {
             return gson.toJson(abgeordneteData);
         });
 
+        /**
+         * @author Abrorkhon Azimov
+         * */
         get("/searchGeneric", "application/json", (req, res) -> {
             String searchTerm = req.queryParams("search");
             List<Map<String, Object>> abgeordneteResults = searchAbgeordnete(searchTerm);
@@ -236,6 +254,9 @@ public class RestHandler implements RestHandlerInterface {
             return gson.toJson(combinedResults);
         });
 
+        /**
+         * @author Abrorkhon Azimov
+         * */
         get("/searchResults", (req, res) -> {
             Map<String, Object> model = new HashMap<>();
             Map<String, Object> data = new HashMap<>();
@@ -331,6 +352,9 @@ public class RestHandler implements RestHandlerInterface {
             return new Gson().toJson(responseMap);
         });
 
+        /**
+         * @author Abrorkhon Azimov
+         * */
         post("/create-speech", (req, res) -> {
             if (!hasFeature(req, "ADD_SPEECH")) {
                 res.status(500);
@@ -371,6 +395,9 @@ public class RestHandler implements RestHandlerInterface {
             }
         });
 
+        /**
+         * @author Abrorkhon Azimov
+         * */
         Spark.put("/update-speech/:speechId", (req, res) -> {
             if (!hasFeature(req, "EDIT_SPEECH")) {
                 res.status(500);
@@ -407,6 +434,9 @@ public class RestHandler implements RestHandlerInterface {
 
         //--------------------------------------------------------------------------------------------------------------
         // LOGIN AND USER MANAGEMENT BEGIN
+        //         /**
+        //         * @author Abrorkhon Azimov
+        //         * */
         //--------------------------------------------------------------------------------------------------------------
 
         Spark.get("/guest-login", (req, res) -> {
@@ -657,8 +687,14 @@ public class RestHandler implements RestHandlerInterface {
         });
         //--------------------------------------------------------------------------------------------------------------
         // LOGIN AND USER MANAGEMENT END
+        //         /**
+        //         * @author Abrorkhon Azimov
+        //         * */
         //--------------------------------------------------------------------------------------------------------------
 
+         /**
+         * @author Abrorkhon Azimov
+         * */
         get("/access-denied", (req, res) -> {
             Map<String, Object> model = new HashMap<>();
             model.put("loginUrl", "/login");
@@ -669,6 +705,9 @@ public class RestHandler implements RestHandlerInterface {
 
         //--------------------------------------------------------------------------------------------------------------
         // SPEAKERS MANAGEMENT BEGIN
+        //         /**
+        //         * @author Abrorkhon Azimov
+        //         * */
         //--------------------------------------------------------------------------------------------------------------
 
         Spark.get("/get-speakers", (req, res) -> {
@@ -751,10 +790,16 @@ public class RestHandler implements RestHandlerInterface {
 
         //--------------------------------------------------------------------------------------------------------------
         // SPEAKERS MANAGEMENT END
+        //         /**
+        //         * @author Abrorkhon Azimov
+        //         * */
         //--------------------------------------------------------------------------------------------------------------
 
         //--------------------------------------------------------------------------------------------------------------
         // MANUELLE NACHLADEN DER PROTOKOLLE BEGIN
+        //         /**
+        //         * @author Abrorkhon Azimov
+        //         * */
         //--------------------------------------------------------------------------------------------------------------
 
 
@@ -864,30 +909,22 @@ public class RestHandler implements RestHandlerInterface {
 
         //--------------------------------------------------------------------------------------------------------------
         // MANUELLE NACHLADEN DER PROTOKOLLE END
+        //         /**
+        //         * @author Abrorkhon Azimov
+        //         * */
         //--------------------------------------------------------------------------------------------------------------
 
-
-        post("/debates-add", (req, res) -> {
-            // Logic to add a new debate
-            return null;
-        });
-
-        Spark.put("/debates-update/:id", (req, res) -> {
-            // Logic to update debate by id
-            return null;
-        });
-
-        Spark.delete("/debates-delete/:id", (req, res) -> {
-            // Logic to delete debate by id
-            return null;
-        });
-
+        /**
+         * @author Abrorkhon Azimov
+         * */
         Spark.get("/live-latex", (req, res) -> {
             Map<String, Object> model = new HashMap<>();
             return getModelAndViewWithSession(model, req, "liveLatex.ftl");
         }, new FreeMarkerEngine(cf));
 
-
+        /**
+         * @author Abrorkhon Azimov
+         * */
         Spark.post("/compile-latex", (req, res) -> {
             String latexCode = req.queryParams("latexCode");
 
@@ -957,6 +994,10 @@ public class RestHandler implements RestHandlerInterface {
             }
             return res.raw();
         });
+
+        /**
+         * @author Abrorkhon Azimov
+         * */
         Spark.get("/export-latex", (req, res) -> {
             try {
                 int wahlperiode = Integer.parseInt(req.queryParams("wahlperiode"));
@@ -980,6 +1021,9 @@ public class RestHandler implements RestHandlerInterface {
             }
         });
 
+        /**
+         * @author Abrorkhon Azimov
+         * */
         Spark.get("/api/latex-content/:wahlperiode/:sitzungsnummer", (req, res) -> {
             try {
                 int wahlperiode = Integer.parseInt(req.params(":wahlperiode"));
@@ -1000,6 +1044,16 @@ public class RestHandler implements RestHandlerInterface {
         });
     }
 
+    /**
+     * Aktualisiert die Features für eine bestimmte Rolle in der Datenbank.
+     *
+     * @param role         Die Rolle, für die die Features aktualisiert werden sollen
+     * @param featureName  Der Name des Features, das aktualisiert werden soll
+     * @param isChecked    true, wenn das Feature aktiviert werden soll, sonst false
+     * @return             true, wenn die Aktualisierung erfolgreich war, sonst false
+     *
+     * @author Abrorkhon Azimov
+     */
     private boolean updateRoleFeatures(String role, String featureName, boolean isChecked) {
         MongoCollection<Document> roleFeaturesCollection = dataManager.getDatabase().getCollection("role_features");
         Bson updateOperation;
@@ -1012,7 +1066,14 @@ public class RestHandler implements RestHandlerInterface {
         return result.getModifiedCount() > 0;
     }
 
-    // Handler for adding a new speaker
+    /**
+     * Fügt einen neuen Redner zur Datenbank hinzu.
+     *
+     * @param newSpeakerData Die Daten des neuen Redners
+     * @return true, wenn der Redner erfolgreich hinzugefügt wurde, sonst false
+     *
+     * @author Abrorkhon Azimov
+     */
     public boolean addSpeaker(Map<String, Object> newSpeakerData) {
         List<Integer> wahlperiodenList = new ArrayList<>();
         if (newSpeakerData.containsKey("wahlperioden")) {
@@ -1050,6 +1111,14 @@ public class RestHandler implements RestHandlerInterface {
         return true;
     }
 
+    /**
+     * Konvertiert einen ISO-8601-String in ein Datum.
+     *
+     * @param iso8601String Der ISO-8601-String, der konvertiert werden soll
+     * @return Das konvertierte Datum oder null, wenn der String ungültig ist
+     *
+     * @author Abrorkhon Azimov
+     */
     private Date getDateFromISO8601String(String iso8601String) {
         if (iso8601String == null || iso8601String.isEmpty()) return null;
         try {
@@ -1060,8 +1129,16 @@ public class RestHandler implements RestHandlerInterface {
         }
     }
 
-
-    // Handler for updating a speaker
+    /**
+     * Aktualisiert die Daten eines Redners in der Datenbank anhand seiner ID mit den angegebenen Aktualisierungsdaten.
+     *
+     * @param id          Die ID des zu aktualisierenden Redners
+     * @param updateData  Die Aktualisierungsdaten für den Redner
+     * @return            true, wenn der Redner erfolgreich aktualisiert wurde, sonst false
+     * @throws ParseException falls ein Fehler beim Parsen der Daten auftritt
+     *
+     * @author Abrorkhon Azimov
+     */
     public boolean updateSpeaker(String id, Map<String, Object> updateData) throws ParseException {
         Document setData = new Document();
         for (Map.Entry<String, Object> entry : updateData.entrySet()) {
@@ -1083,7 +1160,14 @@ public class RestHandler implements RestHandlerInterface {
         return result.getMatchedCount() > 0;
     }
 
-    // Handler for deleting a speaker
+    /**
+     * Löscht einen Redner anhand seiner ID aus der Datenbank.
+     *
+     * @param id Die ID des zu löschenden Redners
+     * @return true, wenn der Redner erfolgreich gelöscht wurde, sonst false
+     *
+     * @author Abrorkhon Azimov
+     */
     public boolean deleteSpeaker(String id) {
         if (id == null || id.trim().isEmpty()) {
             return false;
@@ -1094,15 +1178,18 @@ public class RestHandler implements RestHandlerInterface {
     }
 
     /**
-     * Konstruiert und gibt ein ModelAndView-Objekt zurück, das mit Sessiondaten und Modellattributen gefüllt ist.
-     * Wenn eine Sitzung existiert, werden die Benutzer- und Rollenattribute aus der Sitzung abgerufen; andernfalls wird die Rolle auf "GUEST" gesetzt.
-     * Wenn eine Sitzung existiert, wird das Rollenattribut in der Sitzung auf "GUEST" aktualisiert, wenn es leer oder null ist.
-     * Füllt das Modell mit dem Benutzerattribut (falls vorhanden) oder "GUEST" und dem Rollenattribut.
+     * Erstellt und gibt ein ModelAndView-Objekt mit einer Session zurück.
+     * Wenn eine Session vorhanden ist, werden die Benutzerinformationen und Rollenattribute
+     * aus der Session abgerufen und dem Modell hinzugefügt. Andernfalls wird der
+     * Benutzer als Gast behandelt und die Rolle auf "GUEST" gesetzt. Die Features, die
+     * dem Benutzer basierend auf seiner Rolle zur Verfügung stehen, werden ebenfalls
+     * abgerufen und dem Modell hinzugefügt.
      *
-     * @param model        eine Map mit Modellattributen
-     * @param req          das Request-Objekt zum Abrufen von Sitzungsdaten
-     * @param templateName der Name der zu rendernden Vorlage
-     * @return ein ModelAndView-Objekt, das mit Sitzungsdaten und Modellattributen gefüllt ist
+     * @param model         Das Modell, das an die Ansicht übergeben wird
+     * @param req           Die Anforderung, von der die Session abgerufen wird
+     * @param templateName  Der Name des Templates für die Ansicht
+     * @return              Das ModelAndView-Objekt mit den entsprechenden Attributen
+     *
      * @author Abrorkhon Azimov
      */
 
@@ -1126,6 +1213,14 @@ public class RestHandler implements RestHandlerInterface {
         return new ModelAndView(model, templateName);
     }
 
+    /**
+     * Formatiert eine LaTeX-Fehlermeldung für eine bessere Lesbarkeit.
+     *
+     * @param latexOutput Die LaTeX-Fehlermeldung, die formatiert werden soll
+     * @return Die formatierte Fehlermeldung
+     *
+     * @author Abrorkhon Azimov
+     */
     private String formatLaTeXErrorMessage(String latexOutput) {
         String decodedOutput = latexOutput
                 .replace("\\u003d", "=")
@@ -1153,6 +1248,7 @@ public class RestHandler implements RestHandlerInterface {
      * Konvertiert ein MongoDB-Dokument in ein Map-Objekt für Abgeordnetendaten.
      *
      * @param doc Das MongoDB-Dokument.
+     * @author Abrorkhon Azimov
      * @return Eine Map mit Abgeordnetendaten.
      */
     private Map<String, Object> documentToAbgeordneteMap(Document doc) {
@@ -1221,6 +1317,15 @@ public class RestHandler implements RestHandlerInterface {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Durchsucht Reden in der Datenbank anhand einer Suchanfrage.
+     *
+     * @param searchQuery Die Suchanfrage
+     * @return Eine Liste von Maps, die die ID und den Text der gefundenen Reden enthalten
+     *         oder eine leere Liste, wenn keine Reden gefunden wurden
+     *
+     * @author Abrorkhon Azimov
+     */
     public List<Map<String, Object>> searchSpeeches(String searchQuery) {
         if (searchQuery == null || searchQuery.trim().isEmpty()) {
             return Collections.emptyList();
@@ -1239,6 +1344,16 @@ public class RestHandler implements RestHandlerInterface {
         return searchResults;
     }
 
+    /**
+     * Ruft eine Liste von Rednern aus der Datenbank ab, paginiert und begrenzt.
+     *
+     * @param page  Die Seitennummer der Ergebnisse (1-basiert)
+     * @param limit Die maximale Anzahl von Rednern pro Seite
+     * @return Eine Liste von Maps, die die Daten der Redner enthalten
+     *         oder eine leere Liste, wenn keine Redner gefunden wurden
+     *
+     * @author Abrorkhon Azimov
+     */
     public List<Map<String, Object>> getSpeakers(int page, int limit) {
         MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Abgeordnete");
         FindIterable<Document> documents = collection.find().skip((page - 1) * limit).limit(limit);
@@ -1252,11 +1367,8 @@ public class RestHandler implements RestHandlerInterface {
             speakerMap.put("firstName", doc.getString("Vorname"));
             speakerMap.put("title", doc.getString("Anrede"));
             speakerMap.put("geburtsort", doc.getString("Geburtsort"));
-
-            // Safely handle date fields
             speakerMap.put("geburtsdatum", safelyFormatDate(doc, "Geburtsdatum"));
             speakerMap.put("sterbedatum", safelyFormatDate(doc, "Sterbedatum"));
-
             speakerMap.put("geschlecht", doc.getString("Geschlecht"));
             speakerMap.put("beruf", doc.getString("Beruf"));
             speakerMap.put("akademischertitel", doc.getString("AkadTitel"));
@@ -1264,7 +1376,6 @@ public class RestHandler implements RestHandlerInterface {
             speakerMap.put("vita", doc.getString("Vita"));
             speakerMap.put("partei", doc.getString("Partei"));
 
-            // Convert lists directly to string representations
             List<?> fraktionenRaw = doc.getList("Fraktionen", Object.class, Collections.emptyList());
             speakerMap.put("fraktionen", fraktionenRaw.stream().map(Object::toString).collect(Collectors.toList()));
 
@@ -1276,7 +1387,15 @@ public class RestHandler implements RestHandlerInterface {
         return speakersData;
     }
 
-    // Utility method to safely format date fields
+    /**
+     * Sicher formatiert ein Datum aus einem Dokument.
+     *
+     * @param document   Das Dokument, aus dem das Datum extrahiert werden soll
+     * @param fieldName  Der Name des Feldes, das das Datum enthält
+     * @return           Das formatierte Datum als Zeichenkette oder null, wenn das Datum ungültig ist
+     *
+     * @author Abrorkhon Azimov
+     */
     private String safelyFormatDate(Document document, String fieldName) {
         Object dateObject = document.get(fieldName);
         if (dateObject instanceof Date) {
@@ -1556,7 +1675,6 @@ public class RestHandler implements RestHandlerInterface {
         return namedEntitiesData;
     }
 
-
     /**
      * Ruft Ergebnisse der Sentiment-Analyse für Sätze innerhalb von Reden in einem spezifizierten Datumsbereich ab.
      *
@@ -1786,24 +1904,17 @@ public class RestHandler implements RestHandlerInterface {
         return gson.toJson(root);
     }
 
+
+    /**
+     * Gibt eine Liste von Natural Language Processing (NLP)-Daten zurück.
+     *
+     * @return Eine Liste von Maps, die die NLP-Daten enthalten, oder null, wenn keine Daten verfügbar sind
+     *
+     * @author Kai Zhang
+     */
     @Override
     public List<Map<String, Object>> getNLP() {
         return null;
-    }
-
-    public List<Map<String, Object>> fetchUnsereReden() {
-        MongoCollection redenCollection = dataManager.getDatabase().getCollection("Reden");
-        FindIterable<Document> redenDocs = redenCollection.find();
-        List<Map<String, Object>> redenList = new ArrayList<>();
-
-        for (Document redeDoc : redenDocs) {
-            RedeImpl rede = new RedeImpl(redeDoc);
-            Map<String, Object> redeMap = new HashMap<>();
-            redeMap.put(rede.getId(), rede);
-            redenList.add(redeMap);
-        }
-
-        return redenList;
     }
 
     /**
@@ -1823,11 +1934,10 @@ public class RestHandler implements RestHandlerInterface {
     }
 
 
-
-
     /**
      * Konvertiert die Rede Docs aus der DB zu einer Instanz fürs frontend
      * @param redenDocList Rededocs aus db
+     * @author Noah Stein
      * @return Liste von Redeinstanzen
      */
     public List<RedeImpl> convertDocsToRede(List<Document> redenDocList) {
@@ -1844,6 +1954,7 @@ public class RestHandler implements RestHandlerInterface {
      *
      * @param sentence gesuchter Sentence
      * @param nlpSentences Sentimentliste
+     * @author Noah Stein
      * @return Map mit Satz und Sentiment
      */
     private Map<String, Object> matchNLPSentence (String sentence, List<Map<String, Object>> nlpSentences) {
@@ -1863,6 +1974,7 @@ public class RestHandler implements RestHandlerInterface {
      * @param parsedRede Die Geparsde Rede unterteilt in Rede und Kommentare
      * @param nlpSentences Die Sentences aus der NLP Collection
      * @return Die Liste der geparsden Rede mit Sentimentwerten für die Sätze
+     * @author Noah Stein
      */
     private List<Map<String, Object>> addSentimentToRede(List<Map<String, String>> parsedRede, List<Map<String, Object>> nlpSentences) {
         List<Map<String, Object>> redeWithSentiments = new ArrayList<>();
