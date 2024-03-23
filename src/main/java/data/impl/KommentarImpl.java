@@ -5,7 +5,6 @@ import org.bson.Document;
 /**
  * Implementation of Kommentar
  * @author Noah Stein
- * @author Marius Kurth
  */
 public class KommentarImpl implements KommentarInterface {
 

@@ -53,6 +53,7 @@ public class SitzungImpl implements SitzungInterface {
      * Konstruktor für die doc Konvertierung
      *
      * @param doc mit den Daten der Sitzung
+     * @author Marius Kurth
      */
     public SitzungImpl(Document doc) {
         this.pDate = doc.getDate("date");
@@ -140,6 +141,7 @@ public class SitzungImpl implements SitzungInterface {
     /**
      * Gets the Tagesordnungen as a List of Strings.
      * @return A List of Strings for the Tagesordnungen.
+     * @author Marius Kurth
      */
     public List<String> getpTagesordnungenStringList(){
         return this.pTagesordnungenStringList;
@@ -150,6 +152,7 @@ public class SitzungImpl implements SitzungInterface {
      * for latex export
      *
      * @return A List of strings representing tagesordnungspunkte.
+     * @author Marius Kurth
      */
     public List<String> getTabeleOfContent(){
         return pTagesordnungenStringList.stream()
