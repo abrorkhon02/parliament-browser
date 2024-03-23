@@ -3,6 +3,7 @@ package helper.rest;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.reflect.TypeToken;
 import com.mongodb.client.*;
 import com.mongodb.client.model.*;
 import com.mongodb.client.FindIterable;
@@ -297,7 +298,10 @@ public class RestHandler implements RestHandlerInterface {
             Document abgeordnetenDoc = dataManager.getAbgeordneterById(rednerId);
             List<Map<String, Object>> nlpSentences = dataManager.getNLPSentencesById(redeId);
             String totalSentiment = dataManager.getTotalSentiment(redeId);
-            AbgeordnetenImpl abgeordneter = new AbgeordnetenImpl(abgeordnetenDoc);
+            AbgeordnetenImpl abgeordneter = null;
+            if (abgeordnetenDoc != null) {
+                abgeordneter = new AbgeordnetenImpl(abgeordnetenDoc);
+            }
             List<Map<String, String>> parsedRede = dataManager.parseRedeMitKommentaren(rede.getTextWithComments());
             List<Map<String, Object>> parsedRedeWithSentiments = addSentimentToRede(parsedRede, nlpSentences);
             rede.setParsedRede(parsedRedeWithSentiments);
@@ -311,6 +315,69 @@ public class RestHandler implements RestHandlerInterface {
             res.type("application/json");
             return new Gson().toJson(responseMap);
         });
+
+        post("/create-speech", (req, res) -> {
+            if (!hasFeature(req, "ADD_SPEECH")) {
+                res.status(500);
+                return "You don't have enough rights for this action";
+            }
+            res.type("application/json");
+
+            JsonObject requestBody = JsonParser.parseString(req.body()).getAsJsonObject();
+
+            SimpleDateFormat isoDateFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ENGLISH);
+            isoDateFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
+
+            Date datum = null;
+            try {
+                datum = isoDateFormat.parse(requestBody.get("Datum").getAsString());
+            } catch (ParseException e) {
+                res.status(400);
+                return "{\"error\": \"Invalid date format.\"}";
+            }
+
+            boolean creationSuccess = dataManager.createNewSpeech(
+                    requestBody.get("ID").getAsString(),
+                    requestBody.get("RednerID").getAsString(),
+                    datum,
+                    requestBody.get("Text").getAsString(),
+                    requestBody.get("TextWithComments").getAsString(),
+                    requestBody.get("sitzungsnummer").getAsInt(),
+                    requestBody.get("wahlperiode").getAsInt(),
+                    requestBody.get("tagesordnungspunkt").getAsString(),
+                    new Gson().fromJson(requestBody.get("kommentare"), new TypeToken<List<String>>() {}.getType())
+            );
+
+            if (creationSuccess) {
+                return "{\"message\": \"Speech created successfully.\"}";
+            } else {
+                res.status(500);
+                return "{\"error\": \"Failed to create a new speech.\"}";
+            }
+        });
+
+        Spark.put("/update-speech/:speechId", (req, res) -> {
+            if (!hasFeature(req, "EDIT_SPEECH")) {
+                res.status(500);
+                return "You don't have enough rights for this action";
+            }
+
+            String speechId = req.params(":speechId");
+            JsonObject requestBody = JsonParser.parseString(req.body()).getAsJsonObject();
+            String updatedText = requestBody.get("updatedText").getAsString();
+
+
+            boolean updateSuccess = dataManager.updateSpeechTextById(speechId, updatedText);
+
+            if (updateSuccess) {
+                res.type("application/json");
+                return "{\"message\": \"Speech updated successfully.\"}";
+            } else {
+                res.status(500);
+                return "{\"error\": \"Failed to update speech.\"}";
+            }
+        });
+
 
         Spark.get("/searchReden", "text/html", (req, res) -> {
 
@@ -1158,7 +1225,7 @@ public class RestHandler implements RestHandlerInterface {
     }
 
     public List<Map<String, Object>> getSpeakers(int page, int limit) {
-        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Abgeordnete_Test");
+        MongoCollection<Document> collection = dataManager.getDatabase().getCollection("Abgeordnete");
         FindIterable<Document> documents = collection.find().skip((page - 1) * limit).limit(limit);
         List<Map<String, Object>> speakersData = new ArrayList<>();
 

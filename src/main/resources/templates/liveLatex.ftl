@@ -69,7 +69,6 @@
             border-radius: 5px;
             box-sizing: border-box;
             width: 100%;
-            height: 60vh;
             font-family: monospace;
             resize: vertical;
         }

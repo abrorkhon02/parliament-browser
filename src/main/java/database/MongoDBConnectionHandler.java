@@ -21,13 +21,11 @@ public class MongoDBConnectionHandler {
 
     public MongoCollection<Document> abgeordneteCollection;
     public MongoCollection<Document> redeCollection;
-    public MongoCollection<Document> nlpCollection;
     public MongoCollection<Document> tagesordnungenCollection;
     public MongoCollection<Document> tagesordnungPunkteCollection;
     public MongoCollection<Document> sitzungenCollection;
     public MongoCollection<Document> kommentareCollection;
     public MongoCollection<Document> userCollection;
-    public MongoCollection<Document> abramiDataCollection;
     public MongoCollection<Document> nlpAbramiDataNewCollection;
     private MongoClient mongoClient;
     private MongoDatabase database;
@@ -56,15 +54,13 @@ public class MongoDBConnectionHandler {
             this.mongoClient = new MongoClient(new ServerAddress(hostName, port), List.of(credential));
             this.database = this.mongoClient.getDatabase(databaseName);
 
-            this.abgeordneteCollection = database.getCollection("Abgeordnete_Test");
+            this.abgeordneteCollection = database.getCollection("Abgeordnete");
             this.redeCollection = database.getCollection("Reden");
-            this.nlpCollection = database.getCollection("NLPResults");
             this.tagesordnungenCollection = database.getCollection("Tagesordnungen");
             this.tagesordnungPunkteCollection = database.getCollection("Tagesordnungspunkte");
             this.sitzungenCollection = database.getCollection("Sitzungen");
             this.kommentareCollection = database.getCollection("Kommentare");
             this.userCollection = database.getCollection("users");
-            this.abramiDataCollection = database.getCollection("AbramiData");
             this.nlpAbramiDataNewCollection = database.getCollection("nlp_abrami_data_new");
 
         } catch (IOException e) {
@@ -112,15 +108,6 @@ public class MongoDBConnectionHandler {
 
 
     /**
-     * Getter für die NLPCollection
-     *
-     * @return NLPCollection
-     */
-    public MongoCollection<Document> getNlpCollection() {
-        return  this.nlpCollection;
-    }
-
-    /**
      * Getter für die TagesordnungCollection
      *
      * @return TagesordnungCollection
@@ -150,14 +137,6 @@ public class MongoDBConnectionHandler {
         return this.userCollection;
     }
 
-    /**
-     * Getter für die AbramiDataCollection
-     *
-     * @return AbramiDataCollection
-     */
-    public MongoCollection<Document> getAbramiDataCollection() {
-        return  this.abramiDataCollection;
-    }
 
     /**
      * Getter für die SitzungenCollection

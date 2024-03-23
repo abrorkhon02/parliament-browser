@@ -8,29 +8,38 @@
     <meta charset="UTF-8">
     <title>Reden</title>
     <style>
+
         .main-container {
             padding: 2rem 0 0 20rem;
         }
 
         .rede-container {
-            padding: 10px;
+            padding: 1.5rem;
             margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: rgba(0, 0, 0, 0.09) 0px 3px 12px;
         }
 
         .kommentar-container {
-            padding: 10px;
+            padding: 1.5rem;
             margin-bottom: 10px;
+            font-style: italic;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: rgba(0, 0, 0, 0.09) 0px 3px 12px;
         }
 
         .abgeordneter-container {
             padding: 10px;
             margin-bottom: 20px;
             border: 1px solid #ccc;
-        }
-
-        .comment {
-            color: #444;
-            font-style: italic;
         }
 
         #sitzungenDropdown, #redenDropdown {
@@ -46,20 +55,9 @@
         #redeText {
             margin-top: 20px;
             padding: 20px;
-            border: 1px solid #ccc;
             min-height: 150px;
         }
 
-        .latex-download{
-            margin-top: 1rem;
-            padding: 10px;
-            border: none;
-            border-radius: 5px;
-            background-color: #0044cc;
-            color: white;
-            font-size: 16px;
-            cursor: pointer;
-        }
 
         .tooltip {
             position: relative;
@@ -102,18 +100,90 @@
             font-style: normal;
         }
 
+        form input[type="text"], form input[type="password"], form select {
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        textarea {
+            padding: 10px;
+            margin: 10px 0;
+            height: 20rem;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-family: monospace;
+            resize: vertical;
+        }
+
+        button[type="submit"] {
+            margin-top: 1rem;
+            padding: 10px   ;
+            border: none;
+            border-radius: 5px;
+            background-color: #0044cc;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #editorArea button{
+            width: 100%;
+        }
+
+        button[type="submit"]:hover {
+            background-color: #003399;
+        }
+
+        #newSpeechContainer{
+            display: flex;
+            flex-direction: column;
+            max-width: 50vw;
+            gap: 0.5rem;
+        }
+
+        input[type="text"], #speechDate, #sitzungsnummer, #wahlperiode {
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        input[type="text"],
+        input[type="submit"] {
+            margin: 0;
+            font-size: 0.9em;
+        }
+
+        select {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        .content-wrapper{
+            background: #fff;
+            border-radius: 10px;
+            padding: 2rem;
+        }
+
     </style>
 </head>
 
 <body>
 <div class="main-container">
+    <div class="content-wrapper">
     <h2>Reden</h2>
     <select id="sitzungenDropdown" onchange="loadRedenDropdown()">
         <option value="">Wähle eine Sitzung</option>
     </select>
 
-    <button class="latex-download" onclick="exportLatex()">Export LaTeX</button>
-
+    <button type="submit" class="latex-download" onclick="exportLatex()">Export LaTeX</button>
 
     <select id="redenDropdown" style="display: none;" onchange="displayRede()">
         <option value="">Wähle eine Rede</option>
@@ -122,6 +192,42 @@
     <div id="abgeordneterContainer"></div>
 
     <div id="redeText">
+    </div>
+
+    <div id="newSpeechContainer" class="new-speech-container">
+        <h2 style="margin-bottom: 10px">Create New Speech</h2>
+
+        <label for="speechId">Speech's ID:</label>
+        <input type="text" id="speechId" placeholder="Speech ID" />
+
+        <label for="speakerId">Speaker's ID:</label>
+        <input type="text" id="speakerId" placeholder="Speaker's Name" />
+
+        <label for="speechDate">Date:</label>
+        <input type="date" id="speechDate" placeholder="Date" />
+
+        <label for="sitzungsnummer">Session Number:</label>
+        <input type="number" id="sitzungsnummer" placeholder="Session Number" />
+
+        <label for="wahlperiode">Electoral Term:</label>
+        <input type="number" id="wahlperiode" placeholder="Electoral Term" />
+
+        <label for="tagesordnungspunkt">Agenda Item:</label>
+        <input type="text" id="tagesordnungspunkt" placeholder="Agenda Item" />
+
+        <label for="newSpeechText">Speech Text with Comments:</label>
+        <textarea id="newSpeechText" placeholder="Type the speech text with comments here..."></textarea>
+
+        <button type="submit" onclick="saveNewSpeech()">Save New Speech</button>
+
+
+        <div id="editorArea" style="display: none; margin-top: 20px;">
+            <textarea id="speechEditor" style="width: 100%; height: 200px;"></textarea>
+            <button type="submit" onclick="saveEditedSpeech()" style="margin-top: 10px;">Save Changes</button>
+        </div>
+
+        <div id="feedbackMessage" style="margin-top: 20px;"></div>
+        </div>
     </div>
 </div>
 
@@ -141,6 +247,65 @@
             return;
         }
         window.location.href = `/live-latex?wahlperiode=${wahlperiode}&sitzungsnummer=${sitzungsnummer}`;
+        }
+
+        function saveNewSpeech() {
+            const speechId = document.getElementById('speechId').value;
+            const speakerId = document.getElementById('speakerId').value;
+            const speechDate = new Date(document.getElementById('speechDate').value).toISOString();
+            const sitzungsnummer = parseInt(document.getElementById('sitzungsnummer').value, 10);
+            const wahlperiode = parseInt(document.getElementById('wahlperiode').value, 10);
+            const tagesordnungspunkt = document.getElementById('tagesordnungspunkt').value;
+            const speechContent = document.getElementById('newSpeechText').value;
+
+            const newSpeechData = {
+                ID: speechId,
+                RednerID: speakerId,
+                Datum: speechDate,
+                Text: '',
+                TextWithComments: speechContent,
+                sitzungsnummer: sitzungsnummer,
+                wahlperiode: wahlperiode,
+                tagesordnungspunkt: tagesordnungspunkt,
+                kommentare: []
+            };
+
+            fetch('/create-speech', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(newSpeechData)
+            })
+                .then(response => {
+                    if (!response.ok) throw new Error('Failed to create new speech.');
+                    return response.json();
+                })
+                .then(data => {
+                    alert("New speech saved successfully.");
+                    document.getElementById('speakerId').value = '';
+                    document.getElementById('speechDate').value = '';
+                    document.getElementById('sitzungsnummer').value = '';
+                    document.getElementById('wahlperiode').value = '';
+                    document.getElementById('tagesordnungspunkt').value = '';
+                    document.getElementById('newSpeechText').value = '';
+                })
+                .catch(error => alert('You do not have enough rights for this action', error));
+        }
+
+        function saveEditedSpeech() {
+            const speechId = document.getElementById('redenDropdown').value;
+            const updatedText = document.getElementById('speechEditor').value;
+
+            fetch(`/update-speech/${speechId}`, {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({updatedText: updatedText})
+            })
+                .then(response => {
+                    if (!response.ok) throw new Error("Failed to create new speech.");
+                    return response.json();
+                })
+                .then(data => alert("Speech updated successfully."))
+                .catch(error => alert('You do not have enough rights for this action', error));
         }
 
         //Funktion für das Sitzungsdropdown
@@ -196,11 +361,18 @@
         function displayRede() {
             const redeId = document.getElementById('redenDropdown').value;
             if (!redeId) {
+                console.error("No speech selected.");
                 return;
             }
             fetch(`/rede/${redeId}`)
                 .then(response => response.json())
                 .then(data => {
+                    const editorArea = document.getElementById('editorArea');
+                    const speechEditor = document.getElementById('speechEditor');
+                    speechEditor.value = data.rede.textWithComments;
+                    editorArea.style.display = 'block';
+                    editorArea.setAttribute('data-current-speech', redeId);
+
                     const redeTextContainer = document.getElementById('redeText');
                     redeTextContainer.innerHTML = '';
                     data.parsedRedeWithSentiments.forEach(item => {

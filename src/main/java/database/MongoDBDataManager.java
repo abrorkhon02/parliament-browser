@@ -167,11 +167,40 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         }
     }
 
-    /*
-    @Override
-    public void addNLPResult(Document nlpResult) {
+    public boolean updateSpeechTextById(String redeId, String updatedText) {
+        MongoCollection<Document> redenCollection = database.getCollection("Reden");
+        Bson filter = Filters.eq("ID", redeId);
+        Bson updateOperation = Updates.set("TextWithComments", updatedText);
+        try {
+            UpdateResult result = redenCollection.updateOne(filter, updateOperation);
+            return result.wasAcknowledged() && result.getModifiedCount() > 0;
+        } catch (Exception e) {
+            System.err.println("An error occurred while updating the speech text: " + e.getMessage());
+            return false;
+        }
     }
-     */
+
+    public boolean createNewSpeech(String ID, String rednerID, Date datum, String text, String textWithComments, int sitzungsnummer, int wahlperiode, String tagesordnungspunkt, List<String> kommentare) {
+        MongoCollection<Document> redenCollection = database.getCollection("Reden");
+        Document newSpeechDocument = new Document()
+                .append("ID", ID)
+                .append("RednerID", rednerID)
+                .append("Datum", datum)
+                .append("Text", text)
+                .append("TextWithComments", textWithComments)
+                .append("sitzungsnummer", sitzungsnummer)
+                .append("wahlperiode", wahlperiode)
+                .append("tagesordnungspunkt", tagesordnungspunkt)
+                .append("kommentare", kommentare);
+
+        try {
+            redenCollection.insertOne(newSpeechDocument);
+            return true;
+        } catch (Exception e) {
+            System.err.println("An error occurred while creating a new speech: " + e.getMessage());
+            return false;
+        }
+    }
 
     @Override
     public long countDocs(String collectionName, Bson filter) {
