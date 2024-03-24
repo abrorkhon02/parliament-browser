@@ -1,0 +1,751 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "description": "This is a Parliament Browser API providing endpoints to manage parliamentary debates data.",
+    "version": "1.0.0",
+    "title": "Parliament Browser API"
+  },
+  "host": "localhost:4567",
+  "basePath": "/",
+  "schemes": [
+    "http"
+  ],
+  "paths": {
+    "/home": {
+      "get": {
+        "summary": "Home page with sessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved home page"
+          }
+        }
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "summary": "Dashboard with various data visualizations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved dashboard data"
+          }
+        }
+      }
+    },
+    "/speechesByDate": {
+      "get": {
+        "summary": "Fetch speeches data by date range",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved speeches data"
+          }
+        }
+      }
+    },
+    "/sentimentsByDate": {
+      "get": {
+        "summary": "Fetch sentiment data by date range",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved sentiment data"
+          }
+        }
+      }
+    },
+    "/namedEntitiesByDate": {
+      "get": {
+        "summary": "Fetch named entities data by date range",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved named entities data"
+          }
+        }
+      }
+    },
+    "/posByDate": {
+      "get": {
+        "summary": "Fetch POS data by date range",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved POS data"
+          }
+        }
+      }
+    },
+    "/categoryByDate": {
+      "get": {
+        "summary": "Fetch category data for sunburst visualization by date range",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved category data"
+          }
+        }
+      }
+    },
+    "/abgeordnete": {
+      "get": {
+        "summary": "Fetch members of parliament data with pagination",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved data"
+          }
+        }
+      }
+    },
+    "/abgeordneteData": {
+      "get": {
+        "summary": "Fetch raw members of parliament data with pagination",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved raw data"
+          }
+        }
+      }
+    },
+    "/searchGeneric": {
+      "get": {
+        "summary": "Perform a generic search across different datasets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved search results"
+          }
+        }
+      }
+    },
+    "/searchResults": {
+      "get": {
+        "summary": "Perform a search and return results in a webpage format",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully returned search results page"
+          }
+        }
+      }
+    },
+    "/reden": {
+      "get": {
+        "summary": "Fetch session documents list and return a webpage format",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully returned sessions page"
+          }
+        }
+      }
+    },
+    "/sitzungen-dropdown": {
+      "get": {
+        "summary": "Fetch sessions based on election period for dropdown",
+        "parameters": [
+          {
+            "name": "wahlperiode",
+            "in": "query",
+            "required": false,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully returned sessions for dropdown"
+          }
+        }
+      }
+    },
+    "/reden/{sitzungsnummer}": {
+      "get": {
+        "summary": "Fetch speeches by session number",
+        "parameters": [
+          {
+            "name": "sitzungsnummer",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully returned speeches for the session"
+          },
+          "400": {
+            "description": "Invalid session number"
+          }
+        }
+      }
+    },
+    "/rede/{redeId}": {
+      "get": {
+        "summary": "Fetch a single speech by its ID",
+        "parameters": [
+          {
+            "name": "redeId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully returned a single speech"
+          }
+        }
+      }
+    },
+    "/searchReden": {
+      "get": {
+        "summary": "Search speeches by text and return a webpage format",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully returned search results page"
+          }
+        }
+      }
+    },
+    "/guest-login": {
+      "get": {
+        "summary": "Login as a guest user",
+        "parameters": [],
+        "responses": {
+          "302": {
+            "description": "Redirected to home page as a guest user"
+          }
+        }
+      }
+    },
+    "/login": {
+      "get": {
+        "summary": "Display login page",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully returned login page"
+          }
+        }
+      },
+      "post": {
+        "summary": "Authenticate user and redirect based on role",
+        "parameters": [
+          {
+            "name": "login",
+            "in": "formData",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "password",
+            "in": "formData",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returned login page with error message"
+          },
+          "302": {
+            "description": "Redirect based on user role"
+          }
+        }
+      }
+    },
+    "/logout": {
+      "get": {
+        "summary": "Logout current user and redirect to login page",
+        "parameters": [],
+        "responses": {
+          "302": {
+            "description": "Redirected to login page"
+          }
+        }
+      }
+    },
+    "/my-profile": {
+      "get": {
+        "summary": "Display user profile if authenticated, else redirect",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully returned profile page"
+          },
+          "302": {
+            "description": "Redirected due to lack of authentication or access rights"
+          }
+        }
+      }
+    },
+    "/change-password": {
+      "post": {
+        "summary": "Allow authenticated users to change their password",
+        "parameters": [
+          {
+            "name": "currentPassword",
+            "in": "formData",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "newPassword",
+            "in": "formData",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "confirmPassword",
+            "in": "formData",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returned profile page with error or success message"
+          },
+          "302": {
+            "description": "Redirected after attempting password change"
+          }
+        }
+      }
+    },
+    "/user-add": {
+      "post": {
+        "summary": "Add a new user (admin function)",
+        "parameters": [
+          {
+            "name": "login",
+            "in": "formData",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "password",
+            "in": "formData",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "role",
+            "in": "formData",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirected after adding the user or encountering an error"
+          }
+        }
+      }
+    },
+    "/admin/add-user": {
+      "post": {
+        "summary": "Add a new user by an admin",
+        "parameters": [
+          {
+            "name": "login",
+            "in": "formData",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "password",
+            "in": "formData",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "role",
+            "in": "formData",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirected after adding the user or encountering an error"
+          }
+        }
+      }
+    },
+    "/admin/update-user/{id}": {
+      "post": {
+        "summary": "Update an existing user's details by an admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "login",
+            "in": "formData",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "password",
+            "in": "formData",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "role",
+            "in": "formData",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirected after updating the user or encountering an error"
+          }
+        }
+      }
+    },
+    "/admin/delete-user/{id}": {
+      "post": {
+        "summary": "Delete an existing user by an admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirected after deleting the user or encountering an error"
+          }
+        }
+      }
+    },
+    "/update-feature-role": {
+      "post": {
+        "summary": "Update the features assigned to a role",
+        "consumes": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "roleFeatureUpdate",
+            "description": "The feature update details",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/roleFeatureUpdate"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Role-feature updated successfully"
+          },
+          "400": {
+            "description": "Failed to update role-feature"
+          }
+        }
+      }
+    },
+    "/get-speakers": {
+      "get": {
+        "summary": "Fetch speaker data for management purposes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved speakers data"
+          }
+        }
+      }
+    },
+    "/manage-speakers": {
+      "get": {
+        "summary": "Display speaker management interface",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Speaker management interface loaded successfully"
+          }
+        }
+      }
+    },
+    "/speakers-add": {
+      "post": {
+        "summary": "Add a new speaker",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Speaker added successfully"
+          },
+          "400": {
+            "description": "Failed to add speaker"
+          }
+        }
+      }
+    },
+    "/speakers-update/{id}": {
+      "post": {
+        "summary": "Update speaker information",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Speaker information updated successfully"
+          },
+          "400": {
+            "description": "Failed to update speaker information"
+          }
+        }
+      }
+    },
+    "/speakers-delete/{id}": {
+      "post": {
+        "summary": "Delete a speaker",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Speaker deleted successfully"
+          },
+          "400": {
+            "description": "Failed to delete speaker"
+          }
+        }
+      }
+    },
+    "/loadSpeeches": {
+      "get": {
+        "summary": "Display the page to manually load speeches",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully loaded the page for manually loading speeches"
+          }
+        }
+      }
+    },
+    "/check-and-load-new-protocols": {
+      "get": {
+        "summary": "Check for new protocols and initiate loading process",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Initiated the process to load new protocols and returned initial progress status"
+          }
+        }
+      }
+    },
+    "/stop-loading": {
+      "post": {
+        "summary": "Signal to stop the ongoing loading process of new protocols",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully signalled to stop the loading process"
+          }
+        }
+      }
+    },
+    "/protocol-counts": {
+      "get": {
+        "summary": "Fetch counts of existing, new, and loadable protocols",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved protocol counts"
+          }
+        }
+      }
+    },
+    "/initial-progress": {
+      "get": {
+        "summary": "Get the initial progress status of the loading process",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved the initial progress status"
+          }
+        }
+      }
+    },
+    "/progress-updates": {
+      "get": {
+        "summary": "Get updates on the progress of the loading process",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved progress updates"
+          }
+        }
+      }
+    },
+    "/compile-latex": {
+      "post": {
+        "summary": "Compile LaTeX code into a PDF document",
+        "parameters": [
+          {
+            "name": "latexCode",
+            "in": "formData",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully compiled LaTeX code and returned PDF"
+          },
+          "400": {
+            "description": "Failed to compile LaTeX code"
+          }
+        }
+      }
+    },
+    "/export-latex": {
+      "get": {
+        "summary": "Export protocols to a LaTeX file",
+        "parameters": [
+          {
+            "name": "wahlperiode",
+            "in": "query",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "name": "sitzungsnummer",
+            "in": "query",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully exported protocols to LaTeX"
+          },
+          "500": {
+            "description": "Error generating LaTeX file"
+          }
+        }
+      }
+    },
+    "/api/latex-content/{wahlperiode}/{sitzungsnummer}": {
+      "get": {
+        "summary": "Retrieve LaTeX content for a specific session",
+        "parameters": [
+          {
+            "name": "wahlperiode",
+            "in": "path",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "name": "sitzungsnummer",
+            "in": "path",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved LaTeX content"
+          },
+          "500": {
+            "description": "Error retrieving LaTeX content"
+          }
+        }
+      }
+    },
+    "/access-denied": {
+      "get": {
+        "summary": "Shows access denied page with links to login and home.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully returns a model and view for access denied, using FreeMarker for rendering."
+          },
+          "500": {
+            "description": "Error displaying the access denied page."
+          }
+        }
+      }
+    },
+    "/live-latex": {
+      "get": {
+        "summary": "Handles live LaTeX preview.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successfully returns a model for live LaTeX preview with session information, using FreeMarker for rendering."
+          },
+          "500": {
+            "description": "Error handling live LaTeX preview."
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "roleFeatureUpdate": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string"
+        },
+        "featureName": {
+          "type": "string"
+        },
+        "isChecked": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

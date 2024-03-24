@@ -1,0 +1,809 @@
+\documentclass{article}
+\usepackage[paperwidth=1000mm, paperheight=1000mm, margin=0mm]{geometry}
+
+\title{PRG Abschlussprojekt}
+\author{
+Noah Stein \\ Zhang Kai \\ Azimov Abrorkhon \\ Marius Kurth \\ Giuseppe Abrami (Use-Case diagram)}
+
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{tikz-uml}
+
+%\geometry{top=2cm, bottom=2cm, left=2cm, right=2cm} % Anpassen der Seitenränder
+
+\begin{document}
+\maketitle
+
+
+
+\section{Use-Case diagram}
+\subsection{Modified version from Giuseppe Abrami's original}
+
+\begin{tikzpicture}
+
+\umlactor[x=0, y=0]{Everyone};
+\umlactor[x=0, y=-8]{User};
+\umlactor[x=0, y=-15]{Manager};
+\umlactor[x=0, y=-20]{Admin};
+
+\umlnote[x=-2, y=2]{Everyone}{Means every user without login}
+
+
+\umldep{User}{Everyone}
+\umldep{Manager}{User}
+\umldep{Admin}{Manager}
+
+\begin{umlsystem}[fill=red!10]{Parliament Browser}
+
+\umlusecase[x=5, y=0, name=e1]{Browse Plenary Protocols}
+\umlusecase[x=13, y=0, name=e11]{Search in Protocols}
+\umlusecase[x=13, y=-1, name=e12]{Visualization Protocols}
+
+\umlusecase[x=21, y=1, name=e121]{Visualization NLP-Information}
+\umlusecase[x=21, y=-2, name=e122]{Visualization Comments}
+
+\umlusecase[x=13, y=-2, name=e13]{Visualization Graphs}
+\umlusecase[x=21, y=-4, name=e131]{Visualization Speaker-Information}
+\umlusecase[x=30, y=-4, name=e1311]{Visualization Speaker-Image}
+
+\umlusecase[x=21, y=-6, name=e14]{Visualization Statistics}
+
+
+\umlinclude{e1}{e11}
+\umlinclude{e1}{e12}
+\umlinclude{e1}{e13}
+\umlinclude{e12}{e121}
+\umlinclude{e12}{e122}
+\umlinclude{e121}{e122}
+\umlinclude{e12}{e131}
+\umlinclude{e131}{e1311}
+
+
+\umlinclude{e131}{e14}
+
+
+
+\umlusecase[x=5, y=-2, name=e2]{Browse Speakers}
+\umlinclude{e2}{e13}
+\umlinclude{e2}{e131}
+
+\umlusecase[x=5, y=-4, name=e3]{Login}
+\umlusecase[x=5, y=-5, name=e31]{Logout}
+\umlusecase[x=5, y=-6, name=e32]{Change Password}
+
+
+\umlusecase[x=13, y=-8, name=e4]{Overview Sessions}
+\umlusecase[x=21, y=-8, name=e41]{Overview TOPs}
+\umlusecase[x=21, y=-9, name=e42]{Overview Speeches}
+\umlusecase[x=30, y=-9, name=e421]{Overview Comments}
+
+\umlusecase[x=13, y=-10, name=e5]{Edit Sessions}
+\umlusecase[x=21, y=-10, name=e51]{Edit TOPs}
+\umlusecase[x=21, y=-11, name=e52]{Edit Speeches}
+
+\umlusecase[x=25, y=-12, name=e6]{Edit Comments}
+\umlusecase[x=21, y=-13, name=e61]{Add Speech}
+
+\umlusecase[x=30, y=-11, name=e501]{Save}
+
+\umlinclude{e4}{e41}
+\umlinclude{e4}{e42}
+\umlinclude{e42}{e421}
+\umlinclude{e5}{e51}
+\umlinclude{e5}{e61}
+\umlinclude{e5}{e52}
+\umlinclude{e52}{e6}
+\umlinclude{e51}{e501}
+\umlinclude{e52}{e501}
+\umlinclude{e6}{e501}
+
+
+\umlusecase[x=21, y=-14, name=e6]{Add Sessions}
+
+\umlusecase[x=13, y=-15, name=e7]{Remove Sessions}
+
+\umlusecase[x=13, y=-16, name=e8]{Edit Speaker}
+\umlusecase[x=21, y=-15, name=e81]{Add Speaker}
+\umlusecase[x=21, y=-16, name=e82]{Remove Speaker}
+
+
+\umlinclude{e6}{e501}
+\umlinclude{e8}{e81}
+\umlinclude{e8}{e82}
+
+\umlusecase[x=13, y=-19, name=e9]{Manage Users}
+
+\umlusecase[x=21, y=-18, name=e91]{Add Users}
+\umlusecase[x=21, y=-19, name=e92]{Edit Users}
+\umlusecase[x=21, y=-20, name=e93]{Remove Users}
+
+\umlusecase[x=13, y=-21, name=e10]{Manage Features}
+\umlusecase[x=21, y=-21, name=e101]{Add Features}
+\umlusecase[x=21, y=-22, name=e102]{Edit Features}
+\umlusecase[x=21, y=-23, name=e103]{Remove Features}
+
+\umlinclude{e9}{e91}
+\umlinclude{e9}{e92}
+\umlinclude{e9}{e93}
+
+
+\umlinclude{e10}{e101}
+\umlinclude{e10}{e102}
+\umlinclude{e10}{e103}
+
+
+\umlassoc{Everyone}{e1}
+\umlassoc{Everyone}{e2}
+\umlassoc{Everyone}{e3}
+\umlassoc{User}{e31}
+\umlassoc{User}{e32}
+\umlassoc{User}{e4}
+\umlassoc{User}{e5}
+\umlassoc{Manager}{e6}
+\umlassoc{Manager}{e7}
+\umlassoc{Manager}{e8}
+
+\umlassoc{Admin}{e9}
+\umlassoc{Admin}{e10}
+
+\end{umlsystem}
+
+\end{tikzpicture}
+
+\newpage
+
+\section{Class diagram}
+\begin{tikzpicture}
+\begin{umlpackage}[x=0, y=0, anchor=west]{parliamentBrowser}
+\begin{umlpackage}[x=0, y=0, anchor=west]{data}
+\begin{umlpackage}[x=0, y=0, anchor=west]{api}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%api-Interfaces%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%Abgeordneter%%%
+\umlclass[type = interface, x=0, y=0, anchor=west]{AbgeordneterInterface}{
+\\
+}
+{
+\umlvirt
++ getName() : String \\
++ getVorname() : String \\
++ getOrtszusatz() : String \\
++ getAdelssuffix() : String \\
++ getAnrede() : String \\
++ getAkadTitel() : String \\
++ getGeburtsDatum() : Date \\
++ getGeburtsOrt() : String \\
++ getSterbeDatum() : Date \\
++ getGeschlecht() : String \\
++ getBeruf() : String \\
++ getReligion() : String \\
++ getVita() : String \\
++ getPartei() : String \\
++ toDoc() : Document 
+}
+
+%%%Rede%%%
+\umlclass[type = interface, x=0, y=-10, anchor=west]{RedeInterface}{
+\\
+}
+{
+\umlvirt
++ getTagesordnungspunkt() : TagesordnungspunktImpl\\
++ setTagesordnungspunkt(pTagesordnungspunkt :\\
+ TagesordnungspunktImpl)\\
++ getId() : Object\\
++ getText() : String\\
++ getTextWithComments() : String\\
++ getRednerId() : String\\
++ getSitzung() : SitzungImpl\\
++ getDatum() : Date\\
++ getKommentare() : \texttt{List<KommentarImpl>}
+}
+
+%%%Kommenatre%%%
+\umlclass[type = interface, x=0, y=-20, anchor=west]{KommentarInterface}{
+\\
+}
+{
+\umlvirt
++ getId() : String\\
++ getText() : String\\
++ getRednerId() : String\\
++ getRedeId() : String
+}
+
+%%%Sitzung%%%
+\umlclass[type = interface, x=0, y=-30, anchor=west]{SitzungInterface}{
+\\
+}
+{
+\umlvirt
++ getDatum() : Date\\
++ getWahlperiode() : Integer\\
++ getSitzungsnummer() : Integer\\
++ getSitzungsstart() : Time\\
++ getSitzungsende() : Time\\
++ getTagesordnungspunkte() : \texttt{List<TagesordnungspunktImpl>}\\
++ setTagesordnungspunkte(tagesordnungspunktListe :\\ \texttt{List<TagesordnungspunktImpl>})
+}
+
+%%%Tagesordnungspunkt%%%
+\umlclass[type = interface, x=0, y=-40, anchor=west]{TagesordnungspunktInterface}{
+\\
+}
+{
+\umlvirt
++ getNummer() : Integer\\
++ getEintrag() : String\\
++ getSitzung() : SitzungImpl\\
++ getUniqueName() : String\\
++ getSpeeches() : \texttt{List<RedeImpl>}
++ setNummer(Integer : number)\\
++ setEintrag(String : eintrag)
+}
+
+%%%Tagesordnung%%%
+\umlclass[type = interface, x=0, y=-45, anchor=west]{TagesordnungInterface}{
+\\
+}
+{
+\umlvirt
++ getTagesordnungspunkte() : \texttt{List<TagesordnungspunktImpl>}\\
++ getDate() : Date
+}
+
+%%%Resthandler%%%
+\umlclass[type = interface, x=0, y=-50, anchor=west]{RestHandlerInterface}{
+\\
+}
+{
+\umlvirt
++ init(dataManager : MongoDBDataManager)\\
++ setupFreeMarker()\\
++ getStammdaten(page : int, limit : int) : \texttt{List<Map<String, Object>>}\\
++ getReden() : \texttt{List<Map<String, Object>>}\\
++ getNLP() : \texttt{List<Map<String, Object>>}
+}
+
+
+%%%UserInterface%%%
+\umlclass[type = interface, x=0, y=-60, anchor=west]{UserInterface}{
+\\
+}
+{
+\umlvirt
++ getLogin() : String\\
++ setLogin(login : String)\\
++ getPasswordHash() : String\\
++ setPasswordHash(passwordHash : String)\\
++ getRole() : String\\
++ setRole(role : String)
+}
+
+%%%MongoDBDataManagerInterface%%%
+\umlclass[type = interface, x=0, y=-70, anchor=west]{MongoDBDataManagerInterface}{
+\\
+}
+{
+\umlvirt
++ addAbgeordnete(abgeordnetenSet : \texttt{Set<AbgeordneterImpl>})\\
++ addTagesordnungen(tagesordnungenSet : \texttt{Set<TagesordnungImpl>})\\
++ addRede(redeSet : \texttt{Set<RedeImpl>})\\
++ countDocs(collectionName : String, filter : Bson)
+}
+
+%%%NLPHandlerInterface%%%
+\umlclass[type = interface, x=0, y=-75, anchor=west]{NLPHandlerInterface}{
+\\
+}
+{
+\umlvirt
++ setupDUUIPipeline()\\
++ serializeNLPData(jCas : JCas) : String\\
++ deserializeNLPData(serializedResult : String) : JCas
+}
+\end{umlpackage} %%%%%%%%%%%%%%%%%%%%%%%%End of api package
+
+\begin{umlpackage}[x=15, y=0, anchor=west]{impl}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%implPackage%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%Abgeordneter%%%
+\umlclass[x=0, y=0, anchor=west]{AbgeordnetenImpl}{
+- name : String\\
+- vorname : String\\
+- ortszusatz : String\\
+- adelssuffix : String\\
+- anrede : String\\
+- akadTitel : String\\
+- geburtsDatum : Date\\
+- geburtsOrt : String \\
+- gterbeDatum : Date\\
+- religion : String \\
+- beruf : String \\
+- vita : String \\
+- geschlecht : String\\
+- Id : String\\
+- partei : String\\
+- reden : Set \(<Rede>\)
+- wahlperioden : \texttt{Set<Integer>}
+- bilder : \texttt{List<Document>}
+}
+{
+\umlvirt
++ AbgeordneterImpl(String name, String vorname, String ortszusatz,\\
+String adelssuffix, String anrede, String akadTitel,\\
+java.sql.Date geburtsDatum, String geburtsOrt,\\
+java.sql.Date sterbeDatum, String geschlecht, String religion,\\
+String beruf, String vita, String ID, String partei, \texttt{List<Integer>} wahlperioden)\\
++ AbgeordnetenImpl(String ID)\\
++ AbgeordnetenImpl(Document doc)\\
++ getId() : String\\
++ getReden() : \texttt{Set<RedeImpl>}
++ addRede(rede : RedeImpl)\\
++ getWahlperioden() : \texttt{List<Integer>}\\
++ getBilder() : \texttt{List<Document>}\\
++ setBilder(bilder : \texttt{List<Document>})\\
++ getHighestPriorityUrl() : String
+}
+
+%%%Rede%%%
+\umlclass[x=0, y=-12, anchor=west]{RedeImpl}{
+- id : String\\
+- text : String\\
+- textWithComments : String\\
+- rednerId : String\\
+- sitzung : SitzungImpl\\
+- datum : Date\\
+- pTagesordnungspunkt : TagesordnungspunktImpl\\
+- pKommentare : \texttt{List<KommentarImpl>}\\
+- parsedRedeWithSentiments : \texttt{List<Map<String, Object>>}\\
+- sTotalSentiment : String 
+}
+{
+\umlvirt
++ RedeImpl(String id, String text, String textWithComments,\\
+String rednerId, SitzungImpl sitzung, Date datum,\\
+List<KommentarImpl> pKommentare)\\
++ RedeImpl(Document doc)\\
++ toCAS() : JCas\\
++ toDoc() : Document\\
++ getTotalSentiment() : String\\
++ getParsedRedeWithSentiment() : \texttt{List<Map<String, Object>>}\\
++ setParsedRede(parsedRede : \texttt{List<Map<String, Object>>})
+}
+
+%%%Kommentar%%%
+\umlclass[x=0, y=-20, anchor=west]{KommentarImpl}{
+- id : String\\
+- text : String\\
+- rednerId : String\\
+- redeID : String
+}{
+\umlvirt
++ KommentarImpl(doc : Document)\\
++ KommentarImpl(sText : String, sRedeId : String, sRednerId : String)\\
++ KommentarImpl()\\
++ toDoc() : Document\\
++ setId(id : String)\\
++ setRednerId(rednerId : String)\\
++ setRedeID(redeID : String)
+}
+
+%%%Sitzung%%%
+\umlclass[x=0, y=-30, anchor=west]{SitzungImpl}{
+- pDate : Date\\
+- iSitzungsnummer : Integer\\
+- iWahlperiode : Integer\\
+- pSitzungStart : Time\\
+- pSitzungEnde : Time\\
+- pTagesordnungenStringList : \texttt{List<String>}\\
+- tagesordnungspunktList : \texttt{List<TagesordnungspunktImpl>}
+}{
+\umlvirt
++ SitzungImpl(pDate : Date, iSitzungsnummer : int,\\
+iWahlperiode : int, pSitzungStart : Time, pSitzungEnde : Time,\\ tagesordnungspunktList : \texttt{List<TagesordnungspunktImpl>})\\
++ SitzungImpl()\\
++ SitzungImpl(doc : Document)\\
++ toDoc() : Document\\
++ setiSitzungsnummer(sitzungsnummer : Integer)\\
++ setiWahlperiode(wahlperiode : Integer)\\
++ getpTagesordnungenStringList() : \texttt{List<String>}\\
++ getTabeleOfContent() : \texttt{List<String>}
+}
+
+%%%Tagesordnungspunkt%%%
+\umlclass[x=0, y=-40, anchor=west]{TagesordnungspunktImpl}{
+- nummer : Integer\\
+- eintrag : String\\
+- pRedeListe : \texttt{List<RedeImpl>}\\
+- pSitzung : SitzungImpl\\
+- sUniqueName : String\\
+- pRedenStringList : \texttt{List<String>}
+}{
+\umlvirt
++ TagesordnungspunktImpl(eintrag : String, redeListe : \texttt{List<RedeImpl>},\\
+pSitzung : SitzungImpl, sUniqueName : String)\\
++ TagesordnungspunktImpl(doc : Document)\\
++ toDoc() : Document\\
++ getpRedenStringList() : \texttt{List<String>}\\
++ setpRedeListe(pRedeListe : \texttt{List<RedeImpl>})
+}
+
+%%%Tagesordnung%%%
+\umlclass[x=0, y=-45, anchor=west]{TagesordnungImpl}{
+- tagesordnungspunkte : \texttt{List<TagesordnungspunktImpl>}\\
+- datum : Date
+}{
+\umlvirt
++ TagesordnungImpl(datum : Date,\\
+tagesordnungspunkte : \texttt{List<TagesordnungspunktImpl>})\\
++ toDoc() : Document
+}
+
+%%%UserImpl%%%
+\umlclass[x=0, y=-60, anchor=west]{UserImpl}{
+- \_id : String\\
+- login : String\\
+- passwordHash : String\\
+- role : String\\
+- features : \texttt{Set<String>}
+}{
+\umlvirt
++ UserImpl(\_id : String, login : String, passwordHash : String, role : String)\\
++ getId() : String\\
++ setId(\_id : String)\\
++ addFeature(feature : String)\\
++ removeFeature(feature : String)\\
++ getFeatures() : \texttt{Set<String>}\\
++ hasFeature(feature : String) : boolean
+}
+
+%%%FeaturesImpl%%%
+\umlclass[x=0, y=-70, anchor=west]{FeaturesImpl}{
+- featureName : String\\
+- description : String
+}{
+\umlvirt
++ FeaturesImpl(featureName : String, description : String)\\
++ getFeatureName() : String\\
++ getDescription() : String\\
++ setFeatureName(featureName : String)\\
++ setDescription(description : String)
+}
+
+%%%RoleFeaturesImpl%%%
+\umlclass[x=0, y=-75, anchor=west]{RoleFeaturesImpl}{
+- role : String\\
+- features : \texttt{List<String>}
+}{
+\umlvirt
++ getRole() : String\\
++ setRole(role : String)\\
++ getFeatures() : \texttt{List<String>}\\
++ setFeatures(features : \texttt{List<String>})
+}
+\end{umlpackage} %%%%%%%%%%%%%%%%%%%%%%%%End of impl package
+
+\begin{umlpackage}[x=30, y=5, anchor=west]{importing}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%importPackage%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%AbgeordnetenImport%%%
+\umlclass[x=0, y=0, anchor=west]{AbgeordnetenImport}{
+\\
+}{
+\umlvirt
++ importAbgeordnete() : \texttt{Set<AbgeordnetenImpl>}\\
++ abgeordnetenBilderMatchen(abgeordnetenSet : \texttt{Set<AbgeordnetenImpl>})
+}
+
+%%%BildScraper%%%
+\umlclass[x=0, y=-5, anchor=west]{BildScraper}{
+\\
+}{
+\umlvirt
++ bundestagPictureLinkScraper(name : String, vorname : String) : \texttt{List<org.bson.Document>}\\
++ getFotograf(fullString : String) : String\\
++ extractDescription(text : String) : String
+}
+
+%%%RedenScraper%%%
+\umlclass[x=0, y=-12, anchor=west]{RedenScraper}{
+\\
+}{
+\umlvirt
++ bundestagXmlLinkScraper(rawUrl : String) : \texttt{List<String>}\\
++ bundestagXmlLinkScraperUpdate(rawUrl : String, alreadyProcessedProtocols\\
+ : int) : \texttt{List<String>}
+}
+
+
+%%%RedenImport%%%
+\umlclass[x=0, y=-20, anchor=west]{RedenImport}{
+- redeList : \texttt{List<RedeImpl>}\\
+- kommentarList : \texttt{List<KommentarImpl>}\\
+- sitzungList : \texttt{List<SitzungImpl>}\\
+- tagesordnungspunktList : \texttt{List<TagesordnungspunktImpl>}\\
+}{
+\umlvirt
++ importReden(urlList : \texttt{List<String>})\\
++ getRedeList() : \texttt{List<RedeImpl>}\\
++ getKommentarList() : \texttt{List<KommentarImpl>}\\
++ getSitzungList() : \texttt{List<SitzungImpl>}\\
++ setRedeList(redeList : \texttt{List<RedeImpl>})\\
++ setKommentarList(kommentarList : \texttt{List<KommentarImpl>})\\
++ setSitzungList(sitzungList : \texttt{List<SitzungImpl>})\\
++ getTagesordnungspunktList() : \texttt{List<TagesordnungspunktImpl>}\\
++ setTagesordnungspunktList(tagesordnungspunktList : \texttt{List<TagesordnungspunktImpl>})\\
++ stringToSqlDate(sDate : String) : Date\\
++ stringToSqlTime(sTime : String) : Time
+}
+
+\end{umlpackage} %%%%%%%%%%%%%%%%%%%%%%%%End of importing package
+\end{umlpackage} %End of data package
+
+\begin{umlpackage}[x=50, y=0, anchor=west]{database}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%databasePackage%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%MongoDBDataManager%%%
+\umlclass[x=0, y=0, anchor=west]{MongoDBDataManager}{
+- connectionHandler : MongoDBConnectionHandler\\
+- database : MongoDatabase
+}{
+\umlvirt
++ MongoDBDataManager(connectionHandler : MongoDBConnectionHandler)\\
++ getDatabase() : MongoDatabase\\
++ closeConnection()\\
++ getRolesWithFeatures() : \texttt{List<RoleFeaturesImpl>}\\
++ getFeaturesForRole(role : String) : \texttt{List<String>}\\
++ getAllFeatures() : \texttt{List<FeaturesImpl>}\\
++ addAbgeordnete(abgeordnetenSet : \texttt{Set<AbgeordnetenImpl>})\\
++ addTagesordnung(tagesordnungenSet : \texttt{Set<TagesordnungImpl>})\\
++ addRede(redenSet : \texttt{Set<RedeImpl>})\\
++ addSitzungen(sitzungenList : \texttt{List<SitzungImpl>})\\
++ updateSpeechTextById(redeId : String, updatedText : String) : boolean\\
++ createNewSpeech(ID : String, rednerID : String, datum : Date,\\
+ text : String, textWithComments : String, sitzungsnummer : int,\\ wahlperiode : int, tagesordnungspunkt : String,\\
+kommentare : \texttt{List<String>}) : boolean\\
++ countDocs(collectionName : String, filter : Bson) : long\\
++ findDocs(collectionName : String, filter : Bson) : \texttt{List<Document>}\\
++ updateDoc(collectionName : String, filter : Bson, updateData : Bson) : UpdateResult\\
++ deleteDoc(collectionName : String, filter : Bson) : DeleteResult\\
++ fetchSomeComments(limit : int) : \texttt{List<KommentarImpl>}\\
++ fetchSomeSpeeches(limit : int) : \texttt{List<RedeImpl>}\\
++ authenticateUser(login : String, password : String) : boolean\\
++ getUserRole(login : String) : String\\
++ createUser(login : String, password : String, role : String) : boolean\\
++ changeUserPassword(login : String, currentPassword : String, newPassword : String) : boolean\\
++ getAllUsers() : \texttt{List<UserImpl>}\\
++ addUser(login : String, password : String, role : String) : boolean\\
++ updateUser(userId : String, login : String, password : String, role : String) : boolean\\
++ deleteUser(userId : String) : boolean\\
++ getSitzungenByWahlperiode(wahlperiode : int) : \texttt{List<Document>}\\
++ getRedenBySitzung(sitzungsnummer : int) : \texttt{List<Document>}\\
++ getRedeById(redeId : String) : Document\\
++ getSitzungen() : \texttt{List<Document>}\\
++ parseRedeMitKommentaren(redeMitKommentaren : String) : \texttt{List<Map<String, String>>}\\
++ getAbgeordneterById(abgeordnetenId : String) : Document\\
++ getNLPSentencesById(redeId : String) : \texttt{List<Map<String, Object>>}\\
++ getTotalSentiment(redeId : String) : String
+}
+
+%%%MongoDBConnectionHandler%%%
+\umlclass[x=0, y=-15, anchor=west]{MongoDBConnectionHandler}{
+- abgeordneteCollection : \texttt{MongoCollection<Document>}\\
+- redeCollection : \texttt{MongoCollection<Document>}\\
+- tagesordnungenCollection : \texttt{MongoCollection<Document>}\\
+- tagesordnungPunkteCollection : \texttt{MongoCollection<Document>}\\
+- sitzungenCollection : \texttt{MongoCollection<Document>}\\
+- kommentareCollection : \texttt{MongoCollection<Document>}\\
+- userCollection : \texttt{MongoCollection<Document>}\\
+- nlpAbramiDataNewCollection : \texttt{MongoCollection<Document>}\\
+- mongoClient : MongoClient\\
+- database : MongoDatabase
+}{
+\umlvirt
++ MongoDBConnectionHandler()\\
++ close()\\
++ getDatabase() : MongoDatabase\\
++ getAbgeordnetenCollection() : \texttt{MongoCollection<Document>}\\
++ getRedeCollection() : \texttt{MongoCollection<Document>}\\
++ getTagesordnungenCollection() : \texttt{MongoCollection<Document>}\\
++ getTagesordnungPunkteCollection() : \texttt{MongoCollection<Document>}\\
++ getSitzungenCollection() : \texttt{MongoCollection<Document>}\\
++ getKommentareCollection() : \texttt{MongoCollection<Document>}\\
++ getUserCollection() : \texttt{MongoCollection<Document>}\\
++ getNlpAbramiDataNewCollection() : \texttt{MongoCollection<Document>}
+}
+
+\end{umlpackage} %%%%%%%%%%%%%%%%%%%%%%%%End of database package
+
+
+\begin{umlpackage}[x=50, y=-30, anchor=west]{helper}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%helperPackage%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{umlpackage}[x=0, y=0, anchor=west]{rest}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%restPackage%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%RestHandler%%%
+\umlclass[x=0, y=0, anchor=west]{RestHandler}{
+- gson : \texttt{Gson}\\
+- cf : \texttt{Configuration}\\
+- dataManager : \texttt{MongoDBDataManager}\\
+- nlpHandler : \texttt{NLPHandler}\\
+- abgeordnetenCollection : \texttt{MongoCollection<Document>}\\
+- redenCollection : \texttt{MongoCollection<Document>}\\
+- nlpCollection : \texttt{MongoCollection<Document>}\\
+- progressTracker : \texttt{ProgressTracker}\\
+- isLoading : boolean
+}{
++ init(\texttt{MongoDBDataManager} dataManager) : void\\
++ setupFreeMarker() : void\\
++ updateRoleFeatures(String role, String featureName, boolean isChecked) : boolean\\
++ addSpeaker(\texttt{Map<String, Object>} newSpeakerData) : boolean\\
++ getDateFromISO8601String(String iso8601String) : Date\\
++ updateSpeaker(String id, \texttt{Map<String, Object>} updateData) : boolean\\
++ deleteSpeaker(String id) : boolean\\
++ getModelAndViewWithSession(\texttt{Map<String, Object>} model, Request req, String templateName) : ModelAndView\\
++ formatLaTeXErrorMessage(String latexOutput) : String\\
++ documentToAbgeordneteMap(Document doc) : \texttt{Map<String, Object>}\\
++ searchAbgeordnete(String searchQuery) : \texttt{List<Map<String, Object>>}\\
++ searchSpeeches(String searchQuery) : \texttt{List<Map<String, Object>>}\\
++ getSpeakers(int page, int limit) : \texttt{List<Map<String, Object>>}\\
++ safelyFormatDate(Document document, String fieldName) : String\\
++ fetchSpeechCountBySpeakerAndImage() : \texttt{Map<String, Map<String, Object>>}\\
++ fetchNamedEntitiesFromDB(@Nullable String startDate, @Nullable String endDate) : \texttt{List<Map<String, Object>>}\\
++ fetchSentimentsFromDB(@Nullable String startDate, @Nullable String endDate) : \texttt{List<Map<String, Object>>}\\
++ fetchSpeechCountByDate(String startDate, String endDate) : \texttt{Map<String, Long>}\\
++ fetchPOSData(@Nullable String startDate, @Nullable String endDate) : \texttt{List<Document>}\\
++ fetchCategoryDataForSunburst(@Nullable String startDate, @Nullable String endDate) : String\\
++ getNLP() : \texttt{List<Map<String, Object>>}\\
++ fetchUnsereReden() : \texttt{List<Map<String, Object>>}\\
++ convertDocToSitzung(\texttt{List<Document>} sitzungenDocList) : \texttt{List<SitzungImpl>}\\
++ convertDocsToRede(\texttt{List<Document>} redenDocList) : \texttt{List<RedeImpl>}\\
++ matchNLPSentence(String sentence, \texttt{List<Map<String, Object>>} nlpSentences) : \texttt{Map<String, Object>}\\
++ addSentimentToRede(\texttt{List<Map<String, String>>} parsedRede,\\ \texttt{List<Map<String, Object>>} nlpSentences) : \texttt{List<Map<String, Object>>}\\
++ getStammdaten(int page, int limit) : \texttt{List<Map<String, Object>>}\\
++ getReden() : \texttt{List<Map<String, Object>>}\\
++ searchSpeechById(String speechId) : \texttt{List<Map<String, Object>>}\\
+}
+
+\end{umlpackage} %%%%%%%%%%%%%%%%%%%%%%%%End of rest package
+
+\begin{umlpackage}[x=0, y=-15, anchor=west]{latex}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%latexPackage%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%LatexExporter%%%
+\umlclass[x=0, y=0, anchor=west]{LatexExporter}{
+\\
+}{
+\umlvirt
++ toTexSitzung(wahlPeriode : int, sitzungsNr : int, limitTagesordnungen :\\ int, limitReden : int, outputFile : String) : String\\
++ toTexAllSitzungen() : void\\
++ downloadImage(imageUrl : String, outputFolder : String) : String\\
++ escapeSpecialChars(input : String) : String
+}
+
+\end{umlpackage} %%%%%%%%%%%%%%%%%%%%%%%%End of latex package
+
+
+\begin{umlpackage}[x=20, y=0, anchor=west]{nlp}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%nlpPackage%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%NLPHelper%%%
+\umlclass[x=0, y=0, anchor=west]{NLPHandler}{
+- dataManager : \texttt{MongoDBDataManager}\\
+- composer : \texttt{DUUIComposer}\\
+- currentProgressPercentage : double\\
+- stopRequested : boolean\\
+- progressIncrement : double\\
+- totalSteps : int\\
+- nlpThread : \texttt{Thread}\\
+- currentSpeechId : String\\
+}{
+\umlvirt
++ NLPHandler(outDataManager : \texttt{MongoDBDataManager}) : void\\
++ setupDUUIPipeline() : void\\
++ resetProgress() : void\\
++ requestStop() : void\\
++ getProcessingStatus() : \texttt{Map<String, Object>}\\
++ incrementProcessingPercentage() : void\\
++ processAllComments(limit : int) : void\\
++ processAllSpeeches(limit : int) : void\\
++ processNLP(text : String) : \texttt{JCas}\\
++ processCommentNLP(comment : \texttt{KommentarImpl}) : \texttt{JCas}\\
++ processSpeechNLP(speech : \texttt{RedeImpl}) : \texttt{JCas}\\
++ extractNLPResults(jCas : \texttt{JCas}) : \texttt{Document}\\
++ convertAnnotationsToDocs(annotations : \texttt{List<Annotation>}) : \texttt{List<Document>}\\
++ serializeNLPData(jCas : \texttt{JCas}) : String\\
++ deserializeNLPData(serializedResult : String) : \texttt{JCas}\\
++ displayNLPResults(nlpResults : \texttt{Document}) : void\\
++ updateMongoDBWithNLPResults(nlpResults : \texttt{Document}, documentId :\\ String, inDataManager : \texttt{MongoDBDataManager}) : void\\
+}
+
+\end{umlpackage} %%%%%%%%%%%%%%%%%%%%%%%%End of nlp package
+
+%%%NLPHelper%%%
+\umlclass[x=25, y=-10]{ProgressTracker}{
+- total : int\\
+- current : AtomicInteger\\
+}{
++ ProgressTracker(total : int)\\
++ setTotal(total : int) : void\\
++ updateProgress(current : int) : void\\
++ getInitialProgressStatus() : String\\
++ getProgressStatus() : String\\
+}
+%%%RoleChecker%%%
+\umlclass[x=25, y=-15]{RoleChecker}{
+- dataManager : MongoDBDataManager\\
+}{
++ init(dataManager : MongoDBDataManager) : void\\
++ hasRole(req : Request, role : String) : boolean\\
++ hasFeature(req : Request, featureName : String) : boolean\\
++ \umlvirt{getRoleFeatures(roleName : String) : List<String>}\\
+}
+%%%XMLHelper%%%
+\umlclass[x=25, y=-20]{XMLHelper}{
+\\
+}{
++ getTagValue(tag : String, element : Element) : String\\
+}
+\end{umlpackage} %%%%%%%%%%%%%%%%%%%%%%%%End of helper package
+
+\umlclass[x=50, y=-60]{Main}{
+\\
+}{
++ main(args : String[]) : void\\
+}
+
+
+
+
+
+
+% Inheritance
+\umlHVHinherit{AbgeordnetenImpl}{AbgeordneterInterface}
+\umlHVHinherit{KommentarImpl}{KommentarInterface}
+\umlHVHinherit{MongoDBDataManager}{MongoDBDataManagerInterface}
+\umlHVHinherit{NLPHandler}{NLPHandlerInterface}
+\umlHVHinherit{RedeImpl}{RedeInterface}
+\umlHVHinherit{RestHandler}{RestHandlerInterface}
+\umlHVHinherit{SitzungImpl}{SitzungInterface}
+\umlHVHinherit{TagesordnungImpl}{TagesordnungInterface}
+\umlHVHinherit{TagesordnungspunktImpl}{TagesordnungspunktInterface}
+\umlHVHinherit{UserImpl}{UserInterface}
+
+
+% Compositions
+\umlcompo[mult1=1, mult2=*]{RestHandler}{MongoDBDataManager}
+\umlcompo[mult1=1, mult2=*]{NLPHandler}{MongoDBDataManager}
+\umlcompo[mult1=1, mult2=*]{AbgeordnetenImport}{AbgeordnetenImpl}
+\umlcompo[mult1=1, mult2=*]{RedenImport}{RedeImpl}
+\umlcompo[mult1=1, mult2=*]{RedenImport}{KommentarImpl}
+\umlcompo[mult1=1, mult2=*]{RedenImport}{SitzungImpl}
+\umlcompo[mult1=1, mult2=*]{RedenImport}{TagesordnungspunktImpl}
+\umlcompo[mult1=1, mult2=1]{MongoDBDataManager}{MongoDBConnectionHandler}
+\umlcompo[mult1=1, mult2=*]{AbgeordnetenImpl}{RedeImpl}
+\umlcompo[mult1=1, mult2=*]{RedeImpl}{KommentarImpl}
+\umlcompo[mult1=1, mult2=*]{SitzungImpl}{TagesordnungspunktImpl}
+\umlcompo[mult1=1, mult2=*]{TagesordnungspunktImpl}{RedeImpl}
+
+% Associations
+\umlassoc{AbgeordnetenImpl}{AbgeordneterInterface}
+\umlassoc{LatexExporter}{MongoDBConnectionHandler}
+\umlassoc{LatexExporter}{RedeImpl}
+\umlassoc{LatexExporter}{SitzungImpl}
+\umlassoc{LatexExporter}{TagesordnungspunktImpl}
+\umlassoc{RestHandler}{MongoDBDataManager}
+\umlassoc{RestHandler}{NLPHandler}
+\umlassoc{LatexExporter}{AbgeordnetenImpl}
+\umlassoc{RedeImpl}{SitzungImpl}
+\umlassoc{RedeImpl}{TagesordnungspunktImpl}
+\umlassoc{MongoDBDataManager}{FeaturesImpl}
+\umlassoc{MongoDBDataManager}{RoleFeaturesImpl}
+\umlassoc{Main}{MongoDBConnectionHandler}
+\umlassoc{Main}{MongoDBDataManager}
+\umlassoc{Main}{RestHandler}
+\umldep{AbgeordnetenImport}{BildScraper}
+\umldep{RedenImport}{RedenScraper}
+
+\end{umlpackage} %End of parliamentBrowser package
+
+
+
+\end{tikzpicture}
+
+\end{document}
