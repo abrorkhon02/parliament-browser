@@ -14,10 +14,8 @@ public class Main {
         MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
         MongoDBDataManager dataManager = new MongoDBDataManager(connectionHandler);
 
-        //Testing REST--------------------------------------------------------------------------------------------------
 
         RestHandler restHandler = new RestHandler();
-        System.out.println("Visit Web Server through: http://localhost:8080/home");
         System.out.println("Visit the login page through: http://localhost:8080/login");
 
         connectionHandler.getAbgeordnetenCollection();
