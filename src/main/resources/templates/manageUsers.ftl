@@ -214,7 +214,7 @@
                             <div class="actions">
                                 <form class="update" action="/admin/update-user/${user.id}" method="post">
                                     <input type="text" name="login" value="${user.login}" required>
-                                <input type="password" name="password" placeholder="New Password">
+                                <input type="password" name="password" placeholder="New Password" required>
                                 <select name="role">
                                     <option value="ADMIN" <#if user.role == 'ADMIN'>selected</#if>>Admin</option>
                                     <option value="MANAGER" <#if user.role == 'MANAGER'>selected</#if>>Manager</option>
@@ -246,20 +246,20 @@
 </div>
 <script>
     document.addEventListener('DOMContentLoaded', (event) => {
-        const updateForms = document.querySelectorAll('.update');
-
-        updateForms.forEach(form => {
-            const inputs = form.querySelectorAll('input[type="text"], input[type="password"], select');
-            const updateButton = form.querySelector('input[type="submit"]');
-
-            updateButton.disabled = true;
-
-            inputs.forEach(input => {
-                input.addEventListener('change', () => {
-                    updateButton.disabled = false;
-                });
-            });
-        });
+        // const updateForms = document.querySelectorAll('.update');
+        //
+        // updateForms.forEach(form => {
+        //     const inputs = form.querySelectorAll('input[type="text"], input[type="password"], select');
+        //     const updateButton = form.querySelector('input[type="submit"]');
+        //
+        //     updateButton.disabled = true;
+        //
+        //     inputs.forEach(input => {
+        //         input.addEventListener('change', () => {
+        //             updateButton.disabled = false;
+        //         });
+        //     });
+        // });
 
         const errorMessage = document.querySelector('.error-message');
         if(errorMessage && errorMessage.textContent.trim().length > 0) {

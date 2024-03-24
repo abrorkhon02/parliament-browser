@@ -1,6 +1,5 @@
 import data.impl.AbgeordnetenImpl;
 import data.impl.RedeImpl;
-import data.impl.SitzungImpl;
 import data.importing.AbgeordnetenImport;
 import data.importing.RedenImport;
 import data.importing.RedenScraper;
@@ -13,7 +12,6 @@ import org.bson.Document;
 import java.awt.*;
 import java.net.URI;
 import java.util.Collections;
-import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 
@@ -90,7 +88,7 @@ public class Main {
                 default:
                     System.out.println("Ungültige Eingabe. Bitte erneut versuchen.");
             }
-        } while (choice != 4);
+        } while (choice != 5);
         connectionHandler.close();
         scanner.close();
     }

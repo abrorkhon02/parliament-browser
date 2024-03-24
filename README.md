@@ -18,6 +18,10 @@ Der Parliament Browser Evolved ist eine fortschrittliche Webanwendung, entwickel
 3. Führe `mvn clean install` aus, um die notwendigen Abhängigkeiten zu installieren.
 4. Starte das Backend mit der `Main`-Klasse.
 
+### Datenbank-Setup
+1. ConfigFile.txt (main/resources/database_config/ConfigFile.txt) ist für MongoDB Connection zuständig.
+Die Datenbank Connectionsdetails befinden sich dort.
+
 ### MiKTeX-Installation
 
 - Besuche die [offizielle MiKTeX-Webseite](https://miktex.org) und folge den Installationsanweisungen.
