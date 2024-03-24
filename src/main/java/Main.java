@@ -4,15 +4,33 @@ import database.MongoDBDataManager;
 import helper.nlp.NLPHandler;
 import helper.rest.RestHandler;
 import database.MongoDBConnectionHandler;
-import org.bson.Document;
 
 import java.awt.*;
-import java.io.IOException;
 import java.net.URI;
 import java.util.Scanner;
 import java.util.Set;
 
+
+/**
+ * Hauptklasse des Parliament Browsers.
+ * Diese Klasse initialisiert die Verbindung zur MongoDB, den Datenmanager,
+ * und den NLPHandler. Sie bietet eine einfache Konsolenbenutzeroberfläche,
+ * um verschiedene Aktionen wie den Start des NLP-Prozesses, den Import von
+ * Abgeordnetendaten und das Öffnen der Webanwendung im Browser zu steuern.
+ *
+ * @author Abrorkhon Azimov
+ */
 public class Main {
+
+    /**
+     * Hauptmethode des Programms.
+     * Stellt die Hauptbenutzerschnittstelle bereit und verarbeitet Benutzereingaben
+     * für verschiedene Aktionen: Start des NLP-Prozesses, Import von Abgeordneten,
+     * Öffnen der Webseite und Beenden des Programms.
+     *
+     * @param args Argumente der Kommandozeile (nicht verwendet).
+     * @throws Exception Wird geworfen, wenn eine Ausnahme während der Ausführung auftritt.
+     */
     public static void main(String[] args) throws Exception {
 
         System.out.println("Seid gegrüßt");
@@ -25,7 +43,7 @@ public class Main {
 
         do {
             System.out.println("\nWähle eine Option:");
-            System.out.println("1. NLP Prozess starten (Platzhalter)");
+            System.out.println("1. NLP Prozess starten");
             System.out.println("2. Abgeordneten XML-Import starten");
             System.out.println("3. Webseite im Browser öffnen");
             System.out.println("4. Beenden");
@@ -63,6 +81,13 @@ public class Main {
         scanner.close();
     }
 
+    /**
+     * Importiert Abgeordnetendaten aus einer XML-Quelle.
+     * Diese Methode importiert Abgeordnetendaten und fügt sie in die MongoDB-Datenbank ein.
+     * Der Importprozess wird über eine Instanz von {@link AbgeordnetenImport} gesteuert.
+     *
+     * @param dataManager Der DataManager, der für die Interaktion mit der MongoDB zuständig ist.
+     */
     private static void importAbgeordnete(MongoDBDataManager dataManager) {
         AbgeordnetenImport abgeordnetenImport = new AbgeordnetenImport();
         Set<AbgeordnetenImpl> abgeordnetenSet;
@@ -78,6 +103,13 @@ public class Main {
         }
     }
 
+    /**
+     * Öffnet eine angegebene URL im Webbrowser.
+     * Diese Methode versucht, die Standard-Desktop-Browsing-Funktionalität zu verwenden,
+     * um eine gegebene URL im Webbrowser des Benutzers zu öffnen.
+     *
+     * @param url Die URL der Webseite, die im Browser geöffnet werden soll.
+     */
     private static void openWebPage(String url) {
         try {
             Desktop desktop = Desktop.isDesktopSupported() ? Desktop.getDesktop() : null;
