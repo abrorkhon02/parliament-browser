@@ -240,7 +240,9 @@
         });
 
         function exportLatex() {
-        const wahlperiode = 19; // to be changed later as soon as Noah finishes Wahlperiode Selection
+        alert("Sie werden nun weitergeleitet... Die Bilder der Debatten werden nicht mitgedownloaded, weil es zu viele von denen gibt. \n\nDie sind aber im templates/output zu finden. " +
+            "\n\nExport von allen Protokollen ist auch ausgeschaltet, weil es eine immense Belastung auslöst.")
+        const wahlperiode = 19;
         const sitzungsnummer = document.getElementById('sitzungenDropdown').value;
         if (!sitzungsnummer) {
             alert('Bitte wählen Sie eine Sitzungsnummer aus dem Dropdown.');
