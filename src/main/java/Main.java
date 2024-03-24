@@ -1,6 +1,7 @@
 import data.impl.AbgeordnetenImpl;
 import data.importing.AbgeordnetenImport;
 import database.MongoDBDataManager;
+import helper.nlp.NLPHandler;
 import helper.rest.RestHandler;
 import database.MongoDBConnectionHandler;
 import org.bson.Document;
@@ -12,11 +13,12 @@ import java.util.Scanner;
 import java.util.Set;
 
 public class Main {
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws Exception {
 
         System.out.println("Seid gegrüßt");
         MongoDBConnectionHandler connectionHandler = new MongoDBConnectionHandler();
         MongoDBDataManager dataManager = new MongoDBDataManager(connectionHandler);
+        NLPHandler nlpHandler = new NLPHandler(dataManager);
 
         Scanner scanner = new Scanner(System.in);
         int choice;
@@ -32,8 +34,10 @@ public class Main {
 
             switch (choice) {
                 case 1:
-                    // Placeholder for NLP process
-                    System.out.println("NLP Prozess wurde gestartet (Platzhalter)...");
+                    // Careful there buddy
+                    System.out.println("NLP Prozess wurde mit einer Beispielrede gestartet... es kann sich nur um Stunden handeln...");
+                    nlpHandler.setupDUUIPipeline();
+                    nlpHandler.processAllSpeeches(1);
                     break;
                 case 2:
                     // importAbgeordnete(dataManager);
