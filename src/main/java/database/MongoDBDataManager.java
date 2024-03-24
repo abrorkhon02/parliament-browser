@@ -51,6 +51,24 @@ public class MongoDBDataManager implements MongoDBDataManagerInterface {
         this.connectionHandler.close();
     }
 
+
+    /**
+     * Löscht eine spezifische Collection aus der MongoDB-Datenbank.
+     *
+     * @param collectionName Der Name der Collection, die gelöscht werden soll.
+     */
+    public void dropCollection(String collectionName) {
+        MongoDatabase database = this.connectionHandler.getDatabase();
+        MongoCollection<Document> collection = database.getCollection(collectionName);
+
+        if (collection != null) {
+            database.getCollection(collectionName).drop();
+            System.out.println("Collection '" + collectionName + "' erfolgreich gelöscht.");
+        } else {
+            System.out.println("Collection '" + collectionName + "' existiert nicht und kann daher nicht gelöscht werden.");
+        }
+    }
+
     /**
      * Ruft alle Rollen mit ihren zugehörigen Features aus der Datenbank ab.
      *

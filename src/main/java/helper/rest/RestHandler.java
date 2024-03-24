@@ -860,7 +860,7 @@ public class RestHandler implements RestHandlerInterface {
                                 // FOR TESTING PURPOSES. IF THERE ARE NO MORE NEW PROTOCOLS. USE THE VARIABLES BELOW FOR TESTING THE LOADING OUT:
                                 // dataManager.getDatabase().getCollection("reden_protokolle_nachladen_test").insertOne(redeDoc);
 
-                               dataManager.getDatabase().getCollection("Reden").insertOne(redeDoc);
+                               dataManager.getDatabase().getCollection("Reden2").insertOne(redeDoc);
                             }
                         }
                     } catch (Exception e) {
