@@ -1,0 +1,25 @@
+# Maven
+target/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+out/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# LaTeX build and export output
+src/main/resources/templates/output/*
+!src/main/resources/templates/output/.gitkeep
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+
+# Logs
+*.log
+logs/

@@ -1,6 +1,0 @@
-remote_host = ppr2023.texttechnologylab.org
-remote_database = Project_002_02
-remote_user = Project_002_02
-remote_password = CHANGE_ME
-remote_port = 27020
-remote_collection = insight
